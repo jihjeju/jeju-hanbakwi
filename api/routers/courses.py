@@ -1,0 +1,56 @@
+"""오름 러닝 코스 주소: 목록(거리 칩·정렬), 한 곳. 누구나 볼 수 있습니다. (서비스: 제주오름)
+
+받아 넘기고 돌려주기만 합니다. 거르기·정렬은 services/courses.py, DB 질의는 repo.py 에 있습니다.
+"""
+
+from typing import Literal
+
+from fastapi import APIRouter, Depends, HTTPException, Query
+
+from repo import get_repo
+from schemas import Course, CourseList
+from services import courses
+
+router = APIRouter(tags=["러닝 코스"])
+
+Band = Literal["0-3", "3-5", "5-10", "10-"]
+Sort = Literal["near", "easy", "short", "long"]
+Difficulty = Literal["쉬움", "보통", "어려움"]
+
+
+@router.get("/courses", response_model=CourseList)
+def list_courses(
+    band: Band | None = Query(default=None, description="거리 칩 (km)"),
+    difficulty: Difficulty | None = None,
+    oreum_id: int | None = None,
+    q: str = Query(default="", max_length=30, description="코스·오름 이름 일부"),
+    lat: float | None = Query(default=None, ge=-90, le=90),
+    lng: float | None = Query(default=None, ge=-180, le=180),
+    sort: Sort = "near",
+    size: int = Query(default=30, ge=1, le=200),
+    repo=Depends(get_repo),
+):
+    return courses.find_courses(
+        repo,
+        band=band or "",
+        difficulty=difficulty or "",
+        oreum_id=oreum_id,
+        q=q.strip(),
+        lat=lat,
+        lng=lng,
+        sort=sort,
+        size=size,
+    )
+
+
+@router.get("/courses/{course_id}", response_model=Course)
+def get_course(
+    course_id: int,
+    lat: float | None = Query(default=None, ge=-90, le=90),
+    lng: float | None = Query(default=None, ge=-180, le=180),
+    repo=Depends(get_repo),
+):
+    course = courses.get_course(repo, course_id, lat, lng)
+    if course is None:
+        raise HTTPException(status_code=404, detail="코스를 찾을 수 없습니다.")
+    return course

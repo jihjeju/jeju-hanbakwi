@@ -1,0 +1,61 @@
+// 기준 안내: 코스를 어떻게 만들었는지, 숫자는 어떻게 계산했는지, 달리기 전 주의할 점, 자료 출처
+import type { Metadata } from "next";
+import { card } from "@/components/ui";
+
+export const metadata: Metadata = { title: "기준 안내" };
+
+const SECTIONS = [
+  {
+    title: "코스는 이렇게 만들었어요",
+    items: [
+      "오름 둘레: 오름 꼭대기에서 600m 떨어진 네 점(북·동·남·서)을 실제 걷는 길로 이어 출발점으로 돌아오는 한 바퀴예요.",
+      "오름 잇기: 서로 2.5km 안에 있는 오름 세 곳을 이어 한 바퀴 도는 긴 코스예요.",
+      "길이 너무 멀리 돌아가거나, 근처에 걷는 길이 없는 오름(한라산 안쪽 봉우리 등)은 코스를 만들지 않았어요.",
+    ],
+  },
+  {
+    title: "숫자는 이렇게 계산해요",
+    items: [
+      "예상 시간: 1km 에 6분 30초 + 오르막 20m 마다 1분.",
+      "칼로리: 몸무게 65kg × 거리(km) × 1.036 (달리기 어림식).",
+      "오르막·경사: 길 위 100m 마다 높이를 재서 오른 높이를 더하고, 가장 가파른 곳의 기울기(%)를 구해요.",
+      "난이도: 1km 마다 12m 이상 오르면 보통, 30m 이상이면 어려움. 12% 넘는 비탈이 있으면 적어도 보통이에요.",
+    ],
+  },
+  {
+    title: "달리기 전에 꼭 확인하세요",
+    items: [
+      "오름은 보호를 위해 '자연휴식년제'로 출입을 막는 곳이 있어요. 현장 안내판을 꼭 따라 주세요.",
+      "코스에는 차가 다니는 길이 섞여 있을 수 있어요. 갓길·인도가 없는 곳은 걸어서 지나가세요.",
+      "목장·사유지 길은 출입이 안 될 수 있어요. 해가 진 뒤에는 불빛이 없는 길이 많아요.",
+      "높이 자료는 약 16m 칸의 지형 자료라 실제와 조금 다를 수 있어요.",
+    ],
+  },
+  {
+    title: "자료 출처",
+    items: [
+      "오름 위치·이름과 길: © OpenStreetMap 기여자 (ODbL 1.0)",
+      "길 잇기: FOSSGIS 길찾기 서버(OSRM, 걷는 길)",
+      "높이: AWS Terrain Tiles (Mapzen Terrarium)",
+      "지도 그림: © OpenStreetMap 기여자",
+    ],
+  },
+];
+
+export default function AboutPage() {
+  return (
+    <div className="mx-auto max-w-3xl space-y-5">
+      <h1 className="text-2xl font-extrabold">기준 안내</h1>
+      {SECTIONS.map((s) => (
+        <section key={s.title} className={`${card} space-y-2 p-5`}>
+          <h2 className="font-bold">{s.title}</h2>
+          <ul className="list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-muted">
+            {s.items.map((t) => (
+              <li key={t}>{t}</li>
+            ))}
+          </ul>
+        </section>
+      ))}
+    </div>
+  );
+}

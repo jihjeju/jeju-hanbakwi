@@ -12,12 +12,3 @@ export function buildQuery(
   const text = search.toString();
   return text ? `?${text}` : "";
 }
-
-export type FallbackTone = "sea" | "green" | "sand";
-
-/** 사진이 없을 때 테마 태그로 대체 그림의 색 계열을 고릅니다. (바다=틸, 오름·숲=초록, 그 밖=오렌지·모래) */
-export function pickFallbackTone(tags: string[]): FallbackTone {
-  if (tags.some((t) => t === "바다" || t === "폭포")) return "sea";
-  if (tags.some((t) => t === "오름" || t === "숲")) return "green";
-  return "sand";
-}

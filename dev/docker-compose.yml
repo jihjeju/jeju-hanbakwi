@@ -20,6 +20,12 @@ services:
       - ./00_supabase_stub.sql:/docker-entrypoint-initdb.d/00_supabase_stub.sql:ro
       - ../supabase/migrations/001_init.sql:/docker-entrypoint-initdb.d/01_init.sql:ro
       - ../supabase/migrations/002_image_credit.sql:/docker-entrypoint-initdb.d/02_image_credit.sql:ro
+      - ../supabase/migrations/003_oreums.sql:/docker-entrypoint-initdb.d/03_oreums.sql:ro
+      # 오름 자료(397곳). 처음 만들 때 자동으로 넣습니다. (관광지 임시 자료 seed_step2.sql 은 따로 넣습니다)
+      - ../supabase/seed_oreums.sql:/docker-entrypoint-initdb.d/04_seed_oreums.sql:ro
+      # 오름 러닝 코스 표와 자료(api/sync_courses.py 로 만든 것). 처음 만들 때 자동으로 넣습니다.
+      - ../supabase/migrations/004_courses.sql:/docker-entrypoint-initdb.d/05_courses.sql:ro
+      - ../supabase/seed_courses.sql:/docker-entrypoint-initdb.d/06_seed_courses.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres"]
       interval: 2s

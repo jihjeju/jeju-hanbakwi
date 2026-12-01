@@ -18,3 +18,7 @@ Thumbs.db
 # 도구가 만드는 작업 폴더
 .omc/
 .claude/
+
+# 코스 만들기(api/sync_courses.py)의 길찾기 임시 저장
+.course_cache.json
+.terrain/

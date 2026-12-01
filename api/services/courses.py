@@ -1,0 +1,65 @@
+"""러닝 코스 고르기·정렬 (일). 주소 파일(routers/courses.py)은 이 함수만 부릅니다.
+
+코스는 수백 개라 DB 에서 한 번에 받아 여기서 거르고 정렬합니다.
+(거리 계산이 들어간 "가까운 순"을 DB 질의만으로 하기 어렵기 때문)
+"""
+
+from services.course_math import distance_m, estimate_kcal, estimate_minutes, in_band
+
+COURSE_SOURCE = "길 © OpenStreetMap 기여자 (ODbL) · 높이 AWS Terrain Tiles(Mapzen)"
+
+
+def with_numbers(course: dict, lat: float | None = None, lng: float | None = None) -> dict:
+    """DB 한 줄에 예상 시간·칼로리·(위치를 주면) 출발점까지 거리를 붙입니다."""
+    out = dict(course)
+    out["minutes"] = estimate_minutes(course["distance_m"], course["ascent_m"])
+    out["kcal"] = estimate_kcal(course["distance_m"])
+    out["away_m"] = None
+    if lat is not None and lng is not None:
+        out["away_m"] = round(distance_m(lat, lng, course["start_lat"], course["start_lng"]))
+    return out
+
+
+def climb_per_km(course: dict) -> float:
+    return course["ascent_m"] / max(course["distance_m"] / 1000, 0.1)
+
+
+def find_courses(
+    repo,
+    band: str = "",
+    difficulty: str = "",
+    oreum_id: int | None = None,
+    q: str = "",
+    lat: float | None = None,
+    lng: float | None = None,
+    sort: str = "near",
+    size: int = 30,
+) -> dict:
+    has_position = lat is not None and lng is not None
+    found = []
+    for c in repo.list_courses():
+        if not in_band(c["distance_m"], band):
+            continue
+        if difficulty and c["difficulty"] != difficulty:
+            continue
+        if oreum_id is not None and c["oreum_id"] != oreum_id:
+            continue
+        if q and q not in c["name"] and not any(q in v for v in c["via"]):
+            continue
+        found.append(with_numbers(c, lat, lng))
+
+    if sort == "near" and has_position:
+        found.sort(key=lambda c: (c["away_m"], c["id"]))
+    elif sort == "short":
+        found.sort(key=lambda c: (c["distance_m"], c["id"]))
+    elif sort == "long":
+        found.sort(key=lambda c: (-c["distance_m"], c["id"]))
+    else:  # easy, 또는 위치 없는 near
+        found.sort(key=lambda c: (climb_per_km(c), c["id"]))
+
+    return {"items": found[:size], "total": len(found), "source": COURSE_SOURCE}
+
+
+def get_course(repo, course_id: int, lat: float | None = None, lng: float | None = None) -> dict | None:
+    course = repo.get_course(course_id)
+    return None if course is None else with_numbers(course, lat, lng)

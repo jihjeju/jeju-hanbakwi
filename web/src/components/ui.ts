@@ -6,7 +6,7 @@ const base =
 export const btnPrimary = `${base} bg-primary text-white hover:bg-primary-dark`;
 export const btnOutline = `${base} border border-line bg-surface text-ink hover:bg-sand`;
 
-/** 칩(테마·필터 선택). selected 면 주황색으로 채워집니다. */
+/** 칩(거리·난이도 선택). selected 면 초록으로 채워집니다. */
 export function chip(selected: boolean) {
   return `inline-flex shrink-0 items-center rounded-pill border px-4 py-2 text-sm font-medium transition-colors ${
     selected
@@ -16,5 +16,10 @@ export function chip(selected: boolean) {
 }
 
 export const card = "rounded-card border border-line bg-surface";
-export const inputClass =
-  "w-full rounded-pill border border-line bg-surface px-4 py-2.5 text-sm placeholder:text-muted";
+
+/** 난이도 배지 색 (lib/course.ts difficultyTone 의 결과별) */
+export const difficultyBadge = {
+  easy: "bg-easy/10 text-easy",
+  normal: "bg-normal/15 text-normal-ink",
+  hard: "bg-hard/10 text-hard",
+} as const;

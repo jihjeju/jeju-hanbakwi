@@ -1,18 +1,33 @@
-// docs/api.md 의 "자료 모양"을 그대로 옮긴 타입입니다. (임시 데이터 sample-spots.json 도 이 모양입니다)
+// docs/api.md 의 "자료 모양"을 그대로 옮긴 타입입니다.
 
-export type Spot = {
+export type Difficulty = "쉬움" | "보통" | "어려움";
+
+/** 러닝 코스 (목록용 — 길·높이 자료 없음) */
+export type CourseSummary = {
   id: number;
-  title: string;
-  category: string;
-  area: string;
-  address: string;
-  lat: number;
-  lng: number;
-  image_url: string | null; // 사진이 없으면 null → 대체 그림
-  image_credit: string | null; // 사진 저작자·라이선스. 있으면 상세에서 반드시 표시
-  image_source_url: string | null; // 사진 원본 설명 쪽 주소
-  overview: string;
-  one_liner: string;
-  theme_tags: string[];
-  indoor: boolean;
+  kind: "loop" | "link"; // 오름 둘레 한 바퀴 · 가까운 오름 잇기
+  name: string;
+  oreum_id: number;
+  via: string[]; // 지나는 오름 이름들
+  distance_m: number;
+  ascent_m: number; // 오르막 합계
+  max_grade: number; // 가장 가파른 곳 경사(%)
+  difficulty: Difficulty;
+  minutes: number; // 예상 시간(분)
+  kcal: number; // 65kg 기준
+  start_lat: number; // 출발점 = 도착점
+  start_lng: number;
+  away_m: number | null; // 내 위치에서 출발점까지 (위치를 줬을 때만)
+};
+
+/** 코스 한 곳 — 길과 높이까지 */
+export type Course = CourseSummary & {
+  path: [number, number][]; // [경도, 위도]
+  profile: [number, number][]; // [출발부터 거리 m, 높이 m]
+};
+
+export type CourseList = {
+  items: CourseSummary[];
+  total: number;
+  source: string; // 출처 표시 글 (화면에 꼭 보여 줌)
 };

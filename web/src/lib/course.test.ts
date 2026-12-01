@@ -1,0 +1,80 @@
+import { describe, expect, it } from "vitest";
+import {
+  DEFAULT_POSITION,
+  difficultyTone,
+  directionsUrl,
+  formatAway,
+  formatDistance,
+  formatMinutes,
+  parseFilters,
+  profileChart,
+} from "./course";
+
+describe("parseFilters", () => {
+  it("값이 없으면 기본값과 기준점(제주시청)", () => {
+    expect(parseFilters({})).toEqual({
+      band: "",
+      sort: "near",
+      difficulty: "",
+      lat: DEFAULT_POSITION.lat,
+      lng: DEFAULT_POSITION.lng,
+      myPosition: false,
+    });
+  });
+
+  it("올바른 값은 그대로, 위치가 둘 다 있으면 내 위치", () => {
+    const f = parseFilters({ band: "3-5", sort: "easy", difficulty: "보통", lat: "33.25", lng: "126.56" });
+    expect(f).toMatchObject({ band: "3-5", sort: "easy", difficulty: "보통", lat: 33.25, lng: 126.56, myPosition: true });
+  });
+
+  it("이상한 값은 기본값으로 (위치가 하나만 있거나 범위 밖이어도)", () => {
+    const f = parseFilters({ band: "1-2", sort: "fast", difficulty: "최고", lat: "33.2", lng: "999" });
+    expect(f).toMatchObject({ band: "", sort: "near", difficulty: "", myPosition: false });
+    expect(parseFilters({ lat: "abc", lng: "126" }).myPosition).toBe(false);
+    expect(parseFilters({ band: ["3-5", "0-3"] }).band).toBe(""); // 같은 이름이 두 번이면 무시
+  });
+});
+
+describe("글자 만들기", () => {
+  it("거리", () => {
+    expect(formatDistance(950)).toBe("950m");
+    expect(formatDistance(4820)).toBe("4.8km");
+    expect(formatDistance(12_400)).toBe("12km");
+  });
+  it("시간", () => {
+    expect(formatMinutes(36)).toBe("36분");
+    expect(formatMinutes(95)).toBe("1시간 35분");
+    expect(formatMinutes(120)).toBe("2시간");
+  });
+  it("출발점까지", () => {
+    expect(formatAway(1830, true)).toBe("내 위치에서 1.8km");
+    expect(formatAway(1830, false)).toBe("제주시청에서 1.8km");
+    expect(formatAway(null, true)).toBe("");
+  });
+  it("난이도 색", () => {
+    expect(difficultyTone("쉬움")).toBe("easy");
+    expect(difficultyTone("보통")).toBe("normal");
+    expect(difficultyTone("어려움")).toBe("hard");
+  });
+  it("길 안내 주소는 이름을 인코딩", () => {
+    expect(directionsUrl("새별오름", 33.36, 126.35)).toBe(
+      `https://map.kakao.com/link/to/${encodeURIComponent("새별오름 출발점")},33.36,126.35`,
+    );
+  });
+});
+
+describe("profileChart", () => {
+  it("점이 2개보다 적으면 null", () => {
+    expect(profileChart([[0, 100]], 300, 100)).toBeNull();
+  });
+
+  it("처음은 왼쪽 끝, 마지막은 오른쪽 끝, 높은 곳일수록 위(작은 y)", () => {
+    const c = profileChart([[0, 100], [500, 160], [1000, 120]], 300, 100)!;
+    expect(c.line.startsWith("M0.0 ")).toBe(true);
+    expect(c.line).toContain("L300.0 ");
+    const ys = c.line.split(/[ML]/).filter(Boolean).map((p) => Number(p.trim().split(" ")[1]));
+    expect(ys[1]).toBeLessThan(ys[0]); // 160m 가 100m 보다 위
+    expect(c).toMatchObject({ minEle: 100, maxEle: 160, totalM: 1000 });
+    expect(c.area.endsWith("L300 100 L0 100 Z")).toBe(true);
+  });
+});

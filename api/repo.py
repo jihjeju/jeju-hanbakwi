@@ -6,6 +6,11 @@
 다른 파일이 기대하는 함수는 아래가 전부입니다. 가짜 DB 도 이 이름과 모양만 맞추면 됩니다.
   list_spots(page, size) → (목록, 전체 개수)
   get_spot(spot_id) → 한 곳 또는 None
+  list_oreums(q) → 오름 목록 (이름순, q 가 있으면 이름에 q 가 든 것만)
+  get_oreum(oreum_id) → 한 곳 또는 None
+  list_courses() → 러닝 코스 모두 (길·높이 자료 없이)
+  get_course(course_id) → 한 곳(길·높이 포함) 또는 None
+  export_rows(table) / import_rows(table, rows, on_conflict) → 다른 DB 로 옮길 때만(copy_to_cloud.py)
 """
 
 from functools import lru_cache
@@ -38,6 +43,57 @@ class SupabaseRepo:
     def get_spot(self, spot_id: int):
         result = self.db.table("spots").select("*").eq("id", spot_id).limit(1).execute()
         return result.data[0] if result.data else None
+
+    # ---------- 오름 ----------
+    # DB 칸 이름(source_id)을 화면에 주는 이름(osm_id)으로 바꿔 꺼냅니다.
+    OREUM_COLUMNS = "id,osm_id:source_id,name,name_en,lat,lng,ele,kind"
+
+    def list_oreums(self, q: str = ""):
+        """오름을 이름순으로 모두 돌려줍니다(400곳 안팎이라 한 번에). q 가 있으면 이름에 q 가 든 것만."""
+        query = self.db.table("oreums").select(self.OREUM_COLUMNS)
+        if q:
+            # PostgREST 의 "아무 글자" 표시는 * 입니다(% 는 주소에서 깨질 수 있음).
+            query = query.ilike("name", f"*{q}*")
+        rows = query.execute().data
+        # DB(도커 Postgres)의 기본 정렬 규칙은 한글 가나다순이 아니라서, 여기서 이름순으로 다시 정렬합니다.
+        return sorted(rows, key=lambda r: r["name"])
+
+    def get_oreum(self, oreum_id: int):
+        result = self.db.table("oreums").select(self.OREUM_COLUMNS).eq("id", oreum_id).limit(1).execute()
+        return result.data[0] if result.data else None
+
+
+    # ---------- 러닝 코스 ----------
+    # 목록에는 무거운 길(path)·높이(profile) 자료를 빼고 가져옵니다.
+    COURSE_COLUMNS = (
+        "id,kind,name,oreum_id,via,distance_m,ascent_m,max_grade,difficulty,start_lat,start_lng"
+    )
+
+    def list_courses(self):
+        """러닝 코스를 모두 돌려줍니다(수백 개라 한 번에). 거르기·정렬은 services/courses.py 가 합니다."""
+        return self.db.table("courses").select(self.COURSE_COLUMNS).order("id").execute().data
+
+    def get_course(self, course_id: int):
+        columns = self.COURSE_COLUMNS + ",path,profile"
+        result = self.db.table("courses").select(columns).eq("id", course_id).limit(1).execute()
+        return result.data[0] if result.data else None
+
+
+    # ---------- 다른 DB 로 옮기기 (copy_to_cloud.py 전용) ----------
+    def export_rows(self, table: str, columns: str = "*"):
+        """표의 모든 줄을 200줄씩 나눠 받습니다(Supabase 는 한 번에 1000줄까지만 줌)."""
+        rows, start = [], 0
+        while True:
+            chunk = self.db.table(table).select(columns).order("id").range(start, start + 199).execute().data
+            rows.extend(chunk)
+            if len(chunk) < 200:
+                return rows
+            start += 200
+
+    def import_rows(self, table: str, rows: list[dict], on_conflict: str):
+        """같은 원본(on_conflict 열)이 있으면 덮어쓰고 없으면 넣습니다. 50줄씩."""
+        for i in range(0, len(rows), 50):
+            self.db.table(table).upsert(rows[i : i + 50], on_conflict=on_conflict).execute()
 
 
 def get_repo() -> SupabaseRepo:

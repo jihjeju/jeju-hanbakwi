@@ -1,0 +1,69 @@
+// 코스 카드 한 장. 목록과 "같은 오름의 다른 코스"에서 같이 씁니다.
+import Link from "next/link";
+import { Clock, MapPin, TrendingUp } from "lucide-react";
+import { difficultyTone, formatAway, formatDistance, formatMinutes, kindLabel } from "@/lib/course";
+import type { CourseSummary } from "@/lib/types";
+import { card, difficultyBadge } from "./ui";
+
+type Props = {
+  course: CourseSummary;
+  index?: number; // 지도 번호와 맞추는 순번 (1부터)
+  myPosition?: boolean;
+};
+
+export function DifficultyBadge({ value }: { value: string }) {
+  return (
+    <span className={`rounded-pill px-2.5 py-0.5 text-xs font-bold ${difficultyBadge[difficultyTone(value)]}`}>
+      {value}
+    </span>
+  );
+}
+
+export function CourseCard({ course, index, myPosition = false }: Props) {
+  const away = formatAway(course.away_m, myPosition);
+  return (
+    <article className={`${card} transition-shadow hover:shadow-md`}>
+      <Link href={`/courses/${course.id}`} className="flex gap-3 p-4">
+        {index !== undefined && (
+          <span
+            aria-hidden="true"
+            className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary-soft text-sm font-bold text-primary"
+          >
+            {index}
+          </span>
+        )}
+        <div className="min-w-0 flex-1 space-y-1.5">
+          <div className="flex items-center gap-2 text-xs text-muted">
+            <span>{kindLabel(course.kind)}</span>
+            <DifficultyBadge value={course.difficulty} />
+          </div>
+          <h3 className="truncate font-bold">{course.name}</h3>
+          <dl className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
+            <div className="font-bold text-primary">
+              <dt className="sr-only">거리</dt>
+              <dd>{formatDistance(course.distance_m)}</dd>
+            </div>
+            <div className="flex items-center gap-1 text-muted">
+              <dt>
+                <Clock size={14} aria-label="예상 시간" />
+              </dt>
+              <dd>{formatMinutes(course.minutes)}</dd>
+            </div>
+            <div className="flex items-center gap-1 text-muted">
+              <dt>
+                <TrendingUp size={14} aria-label="오르막" />
+              </dt>
+              <dd>{course.ascent_m}m</dd>
+            </div>
+          </dl>
+          {away && (
+            <p className="flex items-center gap-1 text-xs text-muted">
+              <MapPin size={12} aria-hidden="true" />
+              출발점까지 {away}
+            </p>
+          )}
+        </div>
+      </Link>
+    </article>
+  );
+}

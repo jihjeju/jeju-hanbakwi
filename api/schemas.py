@@ -31,3 +31,54 @@ class Meta(BaseModel):
     themes: list[str]
     areas: list[str]
     categories: list[str]
+
+
+class Oreum(BaseModel):
+    """오름 한 곳 (주제: 오름 368 도장깨기). 자료: OpenStreetMap 기여자(ODbL)."""
+
+    id: int
+    osm_id: str                  # OpenStreetMap 원본 번호 (예: "node/123"). 원본 확인 링크에 씁니다.
+    name: str
+    name_en: str | None = None
+    lat: float
+    lng: float
+    ele: int | None = None       # 해발 높이(m), 모르면 None
+    kind: str = "peak"           # peak · volcano · hill
+
+
+class OreumList(BaseModel):
+    items: list[Oreum]
+    total: int
+    source: str                  # 출처 표시 글 (화면에 꼭 보여 줍니다)
+
+
+class CourseSummary(BaseModel):
+    """오름 러닝 코스 (목록용 — 길·높이 자료 없음). 서비스: 제주오름"""
+
+    id: int
+    kind: str                    # loop(오름 둘레) · link(오름 잇기)
+    name: str
+    oreum_id: int                # 중심 오름
+    via: list[str] = []          # 지나는 오름 이름들
+    distance_m: int
+    ascent_m: int                # 오르막 합계
+    max_grade: float             # 가장 가파른 곳 경사(%)
+    difficulty: str              # 쉬움 · 보통 · 어려움
+    minutes: int                 # 예상 시간(분)
+    kcal: int                    # 예상 칼로리(65kg 기준)
+    start_lat: float             # 출발점 = 도착점
+    start_lng: float
+    away_m: int | None = None    # 요청한 위치에서 출발점까지(위치를 줬을 때만)
+
+
+class Course(CourseSummary):
+    """코스 한 곳 — 길과 높이 자료까지"""
+
+    path: list[list[float]]      # [[경도, 위도], ...]
+    profile: list[list[float]]   # [[출발부터 거리 m, 높이 m], ...]
+
+
+class CourseList(BaseModel):
+    items: list[CourseSummary]
+    total: int
+    source: str                  # 출처 표시 글 (화면에 꼭 보여 줍니다)

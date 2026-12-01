@@ -8,7 +8,8 @@ export const metadata: Metadata = {
   description: BRAND.description,
 };
 
-export const viewport: Viewport = { themeColor: "#F26B1D" };
+// 브라우저 주소창 색 (globals.css 의 primary 와 같은 값)
+export const viewport: Viewport = { themeColor: "#2E9E5B" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -22,8 +23,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body className="min-h-screen antialiased">
         <Header />
-        {/* 아래 pb-24 는 좁은 화면에서 하단 탭에 내용이 가리지 않게 하는 여백 */}
-        <main className="mx-auto w-full max-w-6xl px-4 pb-24 pt-6 md:pb-12">{children}</main>
+        <main className="mx-auto w-full max-w-6xl px-4 pb-12 pt-5">{children}</main>
       </body>
     </html>
   );

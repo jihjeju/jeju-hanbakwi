@@ -38,9 +38,50 @@ SPOTS = [
 ]
 
 
+# 테스트 안에 직접 적은 오름 4곳 (필드는 schemas.Oreum 과 같음)
+OREUMS = [
+    {"id": 1, "osm_id": "node/1", "name": "다랑쉬오름", "name_en": "Darangswi Oreum", "lat": 33.477, "lng": 126.818, "ele": None, "kind": "peak"},
+    {"id": 2, "osm_id": "node/2", "name": "새별오름", "name_en": None, "lat": 33.366, "lng": 126.357, "ele": 519, "kind": "peak"},
+    {"id": 3, "osm_id": "node/3", "name": "성산일출봉", "name_en": None, "lat": 33.458, "lng": 126.942, "ele": 182, "kind": "volcano"},
+    {"id": 4, "osm_id": "node/4", "name": "아끈다랑쉬", "name_en": None, "lat": 33.472, "lng": 126.823, "ele": 186, "kind": "peak"},
+]
+
+
+def make_course(course_id, name, oreum_id, distance, ascent, difficulty, start, kind="loop", via=None):
+    """필드는 DB courses 표와 같습니다(목록용 열 + 길·높이)."""
+    return {
+        "id": course_id,
+        "kind": kind,
+        "name": name,
+        "oreum_id": oreum_id,
+        "via": via or [name.split()[0]],
+        "distance_m": distance,
+        "ascent_m": ascent,
+        "max_grade": 8.0,
+        "difficulty": difficulty,
+        "start_lat": start[0],
+        "start_lng": start[1],
+        "path": [[start[1], start[0]], [start[1] + 0.01, start[0]], [start[1], start[0]]],
+        "profile": [[0, 100], [100, 110], [200, 100]],
+    }
+
+
+# 테스트 안에 직접 적은 러닝 코스 4개 (거리 칩이 모두 다르게)
+COURSES = [
+    make_course(1, "다랑쉬오름 둘레 코스", 1, 4200, 120, "보통", (33.48, 126.82)),
+    make_course(2, "새별오름 둘레 코스", 2, 2600, 20, "쉬움", (33.37, 126.36)),
+    make_course(3, "성산일출봉 둘레 코스", 3, 7400, 40, "쉬움", (33.46, 126.94)),
+    make_course(4, "다랑쉬오름 · 아끈다랑쉬 잇기 코스", 1, 11800, 420, "어려움", (33.47, 126.82),
+                kind="link", via=["다랑쉬오름", "아끈다랑쉬"]),
+]
+LIST_KEYS = ("path", "profile")
+
+
 class FakeRepo:
     def __init__(self):
         self.spots = [dict(spot) for spot in SPOTS]
+        self.oreums = [dict(o) for o in OREUMS]
+        self.courses = [dict(c) for c in COURSES]
 
     def list_spots(self, page=1, size=20):
         start = (page - 1) * size
@@ -48,3 +89,16 @@ class FakeRepo:
 
     def get_spot(self, spot_id):
         return next((s for s in self.spots if s["id"] == spot_id), None)
+
+    def list_oreums(self, q=""):
+        found = [o for o in self.oreums if q in o["name"]]
+        return sorted(found, key=lambda o: o["name"])
+
+    def get_oreum(self, oreum_id):
+        return next((o for o in self.oreums if o["id"] == oreum_id), None)
+
+    def list_courses(self):
+        return [{k: v for k, v in c.items() if k not in LIST_KEYS} for c in self.courses]
+
+    def get_course(self, course_id):
+        return next((dict(c) for c in self.courses if c["id"] == course_id), None)

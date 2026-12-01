@@ -1,0 +1,62 @@
+// 서버(api)를 부르는 곳은 이 파일 하나뿐입니다. 화면 파일에서 fetch 를 직접 쓰지 않습니다.
+//
+// 이 함수들은 Next 서버(서버 컴포넌트)에서 실행됩니다. 브라우저가 아니라 Next 서버가 api 를 부르므로
+// api 의 CORS 허용 목록에 이 사이트 주소를 넣지 않아도 됩니다.
+
+import type { CourseFilters } from "./course";
+import { buildQuery } from "./format";
+import type { Course, CourseList } from "./types";
+
+// .env.local 에서 바꿉니다. 비어 있으면 내 컴퓨터의 서버를 부릅니다.
+const API_URL = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000").replace(/\/+$/, "");
+
+export class ApiError extends Error {
+  constructor(
+    public status: number,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+async function getJson<T>(path: string, revalidateSeconds: number): Promise<T> {
+  let res: Response;
+  try {
+    res = await fetch(`${API_URL}${path}`, {
+      // 코스 자료는 자주 바뀌지 않아 잠시 기억해 둡니다.
+      next: { revalidate: revalidateSeconds },
+      // 서버가 응답하지 않을 때 화면이 끝없이 기다리지 않게 합니다.
+      signal: AbortSignal.timeout(10_000),
+    });
+  } catch {
+    throw new ApiError(0, "서버에 연결하지 못했어요. api 서버가 켜져 있는지 확인해 주세요.");
+  }
+  if (!res.ok) {
+    throw new ApiError(res.status, `서버가 요청을 처리하지 못했어요. (${res.status})`);
+  }
+  return (await res.json()) as T;
+}
+
+/** 코스 목록 (거리 칩·난이도·정렬·기준 위치) */
+export function getCourses(f: Partial<CourseFilters> & { oreum_id?: number }, size = 60): Promise<CourseList> {
+  const query = buildQuery({
+    band: f.band,
+    difficulty: f.difficulty,
+    sort: f.sort,
+    lat: f.lat,
+    lng: f.lng,
+    oreum_id: f.oreum_id,
+    size,
+  });
+  return getJson<CourseList>(`/courses${query}`, 600);
+}
+
+/** 코스 한 곳. 없는 코스면 null, 그 밖의 문제는 ApiError 를 던집니다. */
+export async function getCourse(id: number): Promise<Course | null> {
+  try {
+    return await getJson<Course>(`/courses/${id}`, 600);
+  } catch (e) {
+    if (e instanceof ApiError && e.status === 404) return null;
+    throw e;
+  }
+}

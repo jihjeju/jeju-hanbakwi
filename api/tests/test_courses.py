@@ -1,0 +1,113 @@
+"""러닝 코스 주소와 계산. docs/api.md 의 약속을 지키는지 확인합니다."""
+
+import pytest
+
+from services.course_math import (
+    circle_points,
+    climb_stats,
+    difficulty,
+    distance_m,
+    estimate_kcal,
+    estimate_minutes,
+    in_band,
+    path_length,
+    resample,
+)
+
+JEJU_CITY = {"lat": 33.4996, "lng": 126.5312}  # 제주시청
+
+
+# ---------- 계산 (순수 함수) ----------
+def test_distance_one_degree_latitude_is_about_111km():
+    assert distance_m(33.0, 126.5, 34.0, 126.5) == pytest.approx(111_195, rel=0.001)
+
+
+def test_circle_points_are_radius_away_and_start_north():
+    points = circle_points(33.4, 126.5, 600)
+    assert len(points) == 4
+    for lat, lng in points:
+        assert distance_m(33.4, 126.5, lat, lng) == pytest.approx(600, rel=0.01)
+    assert points[0][0] > 33.4  # 첫 점은 북쪽
+
+
+def test_resample_keeps_start_end_and_step():
+    path = [[126.5, 33.4], [126.5, 33.41]]  # 북쪽으로 약 1.1km
+    total = path_length(path)
+    samples = resample(path, 100)
+    assert samples[0][0] == 0 and samples[-1][0] == pytest.approx(total)
+    assert [round(d) for d, _ in samples[:3]] == [0, 100, 200]
+
+
+def test_climb_stats_counts_only_uphill_and_skips_tiny_segments():
+    profile = [[0, 100], [100, 110], [200, 105], [210, 115], [300, 120]]
+    ascent, max_grade = climb_stats(profile)
+    assert ascent == 10 + 10 + 5
+    assert max_grade == 10.0  # 10m 짜리 구간(200→210)은 경사에서 뺌
+
+
+def test_difficulty_rules():
+    assert difficulty(5000, 30, 5) == "쉬움"
+    assert difficulty(5000, 30, 13) == "보통"   # 가파른 곳이 있으면
+    assert difficulty(5000, 70, 5) == "보통"    # 14 m/km
+    assert difficulty(5000, 160, 5) == "어려움"  # 32 m/km
+
+
+def test_minutes_kcal_and_bands():
+    assert estimate_minutes(5000, 100) == round(32.5 + 5)
+    assert estimate_kcal(5000) == round(65 * 5 * 1.036)
+    assert in_band(2999, "0-3") and not in_band(3000, "0-3") and in_band(3000, "3-5")
+    assert in_band(25000, "10-") and in_band(1, "")
+
+
+# ---------- 주소 ----------
+def test_courses_list_shape_and_source(client):
+    body = client.get("/courses").json()
+    assert body["total"] == 4
+    assert "OpenStreetMap" in body["source"]
+    first = body["items"][0]
+    assert "path" not in first and "profile" not in first  # 목록은 가볍게
+    assert {"minutes", "kcal", "away_m", "difficulty", "via"} <= set(first)
+    assert first["away_m"] is None  # 위치를 주지 않았으면 없음
+
+
+def test_courses_without_position_sorted_easy(client):
+    names = [c["id"] for c in client.get("/courses").json()["items"]]
+    # 1km 당 오르막: 3번(5.4) < 2번(7.7) < 1번(28.6) < 4번(35.6)
+    assert names == [3, 2, 1, 4]
+
+
+def test_courses_near_sort_uses_position(client):
+    items = client.get("/courses", params={**JEJU_CITY, "sort": "near"}).json()["items"]
+    aways = [c["away_m"] for c in items]
+    assert aways == sorted(aways) and all(a > 0 for a in aways)
+
+
+def test_courses_band_difficulty_oreum_and_q(client):
+    assert [c["id"] for c in client.get("/courses", params={"band": "0-3"}).json()["items"]] == [2]
+    assert [c["id"] for c in client.get("/courses", params={"band": "10-"}).json()["items"]] == [4]
+    assert client.get("/courses", params={"difficulty": "쉬움"}).json()["total"] == 2
+    assert {c["id"] for c in client.get("/courses", params={"oreum_id": 1}).json()["items"]} == {1, 4}
+    # 지나는 오름 이름으로도 찾음
+    assert [c["id"] for c in client.get("/courses", params={"q": "아끈"}).json()["items"]] == [4]
+
+
+def test_courses_sort_short_long_and_size(client):
+    assert [c["id"] for c in client.get("/courses", params={"sort": "short"}).json()["items"]] == [2, 1, 3, 4]
+    body = client.get("/courses", params={"sort": "long", "size": 2}).json()
+    assert [c["id"] for c in body["items"]] == [4, 3] and body["total"] == 4
+
+
+def test_courses_bad_query_is_rejected(client):
+    assert client.get("/courses", params={"band": "1-2"}).status_code == 422
+    assert client.get("/courses", params={"sort": "fast"}).status_code == 422
+    assert client.get("/courses", params={"difficulty": "최고"}).status_code == 422
+    assert client.get("/courses", params={"size": 0}).status_code == 422
+
+
+def test_course_detail_has_path_profile_and_404(client):
+    one = client.get("/courses/3", params=JEJU_CITY).json()
+    assert one["name"] == "성산일출봉 둘레 코스"
+    assert one["path"][0] == [126.94, 33.46] and len(one["profile"]) == 3
+    assert one["away_m"] > 0 and one["minutes"] > 0
+    missing = client.get("/courses/9999")
+    assert missing.status_code == 404 and "detail" in missing.json()

@@ -1,0 +1,120 @@
+// 러닝 코스 화면에서 쓰는 순수 함수(같은 입력 → 같은 출력). 화면 없이 테스트합니다(course.test.ts).
+
+import type { Difficulty } from "./types";
+
+/** 거리 칩. value 는 서버 /courses 의 band 값과 같습니다. */
+export const BANDS = [
+  { value: "", label: "전체" },
+  { value: "0-3", label: "~3km" },
+  { value: "3-5", label: "3~5km" },
+  { value: "5-10", label: "5~10km" },
+  { value: "10-", label: "10km~" },
+] as const;
+
+export const SORTS = [
+  { value: "near", label: "가까운 순" },
+  { value: "easy", label: "완만한 순" },
+  { value: "short", label: "짧은 순" },
+  { value: "long", label: "긴 순" },
+] as const;
+
+export const DIFFICULTIES: Difficulty[] = ["쉬움", "보통", "어려움"];
+
+/** 위치를 모를 때 기준점: 제주시청 */
+export const DEFAULT_POSITION = { lat: 33.4996, lng: 126.5312, label: "제주시청" };
+
+export type CourseFilters = {
+  band: string;
+  sort: string;
+  difficulty: string;
+  lat: number;
+  lng: number;
+  myPosition: boolean; // true = 브라우저에서 받은 내 위치, false = 기준점(제주시청)
+};
+
+const pick = (value: string | undefined, allowed: readonly string[], fallback: string) =>
+  value !== undefined && allowed.includes(value) ? value : fallback;
+
+function coord(value: string | undefined, min: number, max: number): number | null {
+  if (!value) return null;
+  const n = Number(value);
+  return Number.isFinite(n) && n >= min && n <= max ? n : null;
+}
+
+/** 주소의 쿼리(?band=3-5&lat=..)를 안전한 필터로 바꿉니다. 이상한 값은 기본값으로. */
+export function parseFilters(sp: Record<string, string | string[] | undefined>): CourseFilters {
+  const one = (k: string) => (typeof sp[k] === "string" ? (sp[k] as string) : undefined);
+  const lat = coord(one("lat"), -90, 90);
+  const lng = coord(one("lng"), -180, 180);
+  const mine = lat !== null && lng !== null;
+  return {
+    band: pick(one("band"), BANDS.map((b) => b.value), ""),
+    sort: pick(one("sort"), SORTS.map((s) => s.value), "near"),
+    difficulty: pick(one("difficulty"), DIFFICULTIES, ""),
+    lat: mine ? lat : DEFAULT_POSITION.lat,
+    lng: mine ? lng : DEFAULT_POSITION.lng,
+    myPosition: mine,
+  };
+}
+
+/** 4820 → "4.8km", 950 → "950m" */
+export function formatDistance(m: number): string {
+  if (m < 1000) return `${Math.round(m)}m`;
+  return `${(m / 1000).toFixed(m < 10_000 ? 1 : 0)}km`;
+}
+
+/** 36 → "36분", 95 → "1시간 35분" */
+export function formatMinutes(min: number): string {
+  if (min < 60) return `${min}분`;
+  const h = Math.floor(min / 60);
+  const m = min % 60;
+  return m ? `${h}시간 ${m}분` : `${h}시간`;
+}
+
+/** 출발점까지 거리 안내. 기준점이 내 위치가 아니면 기준점 이름을 붙입니다. */
+export function formatAway(m: number | null, myPosition: boolean): string {
+  if (m === null) return "";
+  return `${myPosition ? "내 위치" : DEFAULT_POSITION.label}에서 ${formatDistance(m)}`;
+}
+
+export function kindLabel(kind: string): string {
+  return kind === "link" ? "오름 잇기" : "오름 둘레";
+}
+
+/** 난이도 → globals.css 의 색 토큰 이름 (easy · normal · hard) */
+export function difficultyTone(d: string): "easy" | "normal" | "hard" {
+  return d === "어려움" ? "hard" : d === "보통" ? "normal" : "easy";
+}
+
+export type ProfileChart = {
+  line: string; // SVG <path d> — 높이 선
+  area: string; // 선 아래를 채우는 면
+  minEle: number;
+  maxEle: number;
+  totalM: number;
+};
+
+/**
+ * 높이 자료 [[거리, 높이], ...] → width×height 칸에 맞춘 SVG 경로.
+ * 높이 축은 가장 낮은 곳~가장 높은 곳이 꽉 차지 않게 위아래로 여유를 둡니다(평평한 길도 납작하게 보이도록 최소 40m 폭).
+ */
+export function profileChart(profile: [number, number][], width: number, height: number): ProfileChart | null {
+  if (profile.length < 2) return null;
+  const totalM = profile[profile.length - 1][0] || 1;
+  const eles = profile.map((p) => p[1]);
+  const minEle = Math.min(...eles);
+  const maxEle = Math.max(...eles);
+  const span = Math.max(maxEle - minEle, 40);
+  const bottom = minEle - span * 0.15;
+  const top = bottom + span * 1.3;
+  const x = (d: number) => ((d / totalM) * width).toFixed(1);
+  const y = (e: number) => (height - ((e - bottom) / (top - bottom)) * height).toFixed(1);
+  const line = profile.map(([d, e], i) => `${i ? "L" : "M"}${x(d)} ${y(e)}`).join(" ");
+  const area = `${line} L${width} ${height} L0 ${height} Z`;
+  return { line, area, minEle, maxEle, totalM };
+}
+
+/** 출발점까지 길 안내(카카오맵). 이름과 좌표만 주소에 넣습니다. */
+export function directionsUrl(name: string, lat: number, lng: number): string {
+  return `https://map.kakao.com/link/to/${encodeURIComponent(name + " 출발점")},${lat},${lng}`;
+}

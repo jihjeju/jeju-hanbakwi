@@ -53,6 +53,59 @@
 - `time`: 오전 · 점심 · 오후 · 저녁
 - `date`, `weather` 는 `null` 일 수 있습니다.
 
+### Oreum (오름) — 주제: 오름 368 도장깨기
+
+```json
+{
+  "id": 255,
+  "osm_id": "node/330006952",
+  "name": "성산일출봉",
+  "name_en": "Seongsan Ilchulbong Peak",
+  "lat": 33.458889,
+  "lng": 126.940818,
+  "ele": 182,
+  "kind": "peak"
+}
+```
+
+- 자료는 OpenStreetMap 에서 받은 제주의 봉우리·화산입니다(`supabase/seed_oreums.sql`, 397곳). **화면에 출처 "© OpenStreetMap 기여자"를 꼭 보여 줍니다.**
+- 공식 "368개 오름" 목록이 아니라서 한라산 봉우리·바위 등 오름이 아닌 봉우리가 섞여 있고, 빠진 오름이 있을 수 있습니다.
+- `osm_id`: 원본 번호. `https://www.openstreetmap.org/{osm_id}` 로 원본을 볼 수 있습니다.
+- `ele`(해발 높이 m), `name_en` 은 `null` 일 수 있습니다. `kind`: `peak` · `volcano` · `hill`
+
+### Course (오름 러닝 코스) — 서비스: 제주오름
+
+목록(`CourseSummary`)에는 길·높이 자료가 없고, 한 곳(`Course`)에만 `path`·`profile` 이 더 들어 있습니다.
+
+```json
+{
+  "id": 12,
+  "kind": "loop",
+  "name": "새별오름 둘레 코스",
+  "oreum_id": 251,
+  "via": ["새별오름"],
+  "distance_m": 4820,
+  "ascent_m": 96,
+  "max_grade": 9.5,
+  "difficulty": "보통",
+  "minutes": 36,
+  "kcal": 325,
+  "start_lat": 33.3612,
+  "start_lng": 126.3601,
+  "away_m": 1830,
+  "path": [[126.3601, 33.3612], [126.3605, 33.3618]],
+  "profile": [[0, 410], [100, 418]]
+}
+```
+
+- `kind`: `loop`(오름 하나 둘레 한 바퀴) · `link`(가까운 오름 2~3곳을 잇는 한 바퀴). 출발점 = 도착점.
+- `difficulty`: `쉬움` · `보통` · `어려움`. 1km 마다 오르는 높이로 정하고(12m↑ 보통, 30m↑ 어려움), 12% 넘는 비탈이 있으면 적어도 `보통`.
+- `minutes`(예상 분): 1km 6분 30초 + 오르막 20m 마다 1분. `kcal`: 몸무게 65kg 기준(65 × km × 1.036). 화면에 이 기준을 함께 적습니다.
+- `max_grade`: 100m 간격 높이로 잰 가장 가파른 곳의 경사(%).
+- `away_m`: 요청에 `lat`·`lng` 을 주었을 때만 그 위치에서 출발점까지 곧은 거리(m). 없으면 `null`.
+- `path`: 길 `[경도, 위도]` 목록(GeoJSON 순서). `profile`: `[출발부터 거리 m, 높이 m]` 목록(100m 간격).
+- 자료: 길 © OpenStreetMap 기여자(ODbL), 높이 AWS Terrain Tiles(Mapzen). `api/sync_courses.py` 로 만들어 `supabase/seed_courses.sql` 에 저장합니다.
+
 ## 주소 목록
 
 | 방법 | 주소 | 로그인 | 설명 |
@@ -62,6 +115,10 @@
 | GET | `/meta` | - | 화면에서 쓰는 선택지 |
 | GET | `/spots` | - | 관광지 목록 |
 | GET | `/spots/{id}` | - | 관광지 한 곳 (없으면 404) |
+| GET | `/oreums` | - | 오름 목록 (이름순, 이름 검색) |
+| GET | `/oreums/{id}` | - | 오름 한 곳 (없으면 404) |
+| GET | `/courses` | - | 오름 러닝 코스 목록 (거리 칩·정렬) |
+| GET | `/courses/{id}` | - | 코스 한 곳, 길·높이 포함 (없으면 404) |
 | GET | `/weather` | - | 제주시·서귀포시 오늘부터 4일 날씨 |
 | POST | `/agent/plan` | - | AI 일정 짜기 |
 | GET | `/me` | 필요 | 로그인한 사용자 |
@@ -115,6 +172,49 @@
 ```json
 { "items": [ Spot, ... ], "total": 42, "page": 1, "size": 20 }
 ```
+
+### GET /oreums
+
+쿼리(선택): `q` — 이름 일부(예: `다랑쉬`, 30자까지, 앞뒤 빈칸 무시). 없으면 전체.
+
+400곳 안팎이라 쪽을 나누지 않고 한 번에 이름순(가나다)으로 돌려줍니다.
+
+```json
+{ "items": [ Oreum, ... ], "total": 397, "source": "© OpenStreetMap 기여자 (ODbL)" }
+```
+
+- `source` 는 출처 표시 글입니다. 화면은 이 글을 그대로 보여 줍니다.
+
+### GET /oreums/{id}
+
+`Oreum` 하나. 없으면 `404` `{ "detail": "오름을 찾을 수 없습니다." }`
+
+### GET /courses
+
+쿼리(모두 선택):
+
+| 이름 | 예 | 뜻 |
+|---|---|---|
+| `band` | `3-5` | 거리 칩: `0-3`(3km 미만) · `3-5` · `5-10` · `10-`(10km 이상). 없으면 전체 |
+| `difficulty` | `쉬움` | `쉬움` · `보통` · `어려움` |
+| `oreum_id` | `251` | 이 오름을 지나는 코스만(중심 오름 기준) |
+| `q` | `새별` | 코스 이름·지나는 오름 이름에서 찾기(30자까지) |
+| `lat`, `lng` | `33.4996`, `126.5312` | 내 위치. 둘 다 있어야 `away_m` 과 가까운 순이 됩니다 |
+| `sort` | `near` | `near`(가까운 순, 기본) · `easy`(완만한 순: 1km 당 오르막) · `short`(짧은 순) · `long`(긴 순). 위치가 없는데 `near` 면 `easy` 로 정렬 |
+| `size` | `30` | 개수(1~200, 기본 30) |
+
+응답:
+
+```json
+{ "items": [ CourseSummary, ... ], "total": 512, "source": "길 © OpenStreetMap 기여자 (ODbL) · 높이 AWS Terrain Tiles(Mapzen)" }
+```
+
+- `total` 은 조건에 맞는 전체 수, `items` 는 그중 앞에서 `size` 개입니다.
+- 잘못된 `band`·`sort`·`difficulty` 는 `422`.
+
+### GET /courses/{id}
+
+`Course` 하나(`path`·`profile` 포함). `lat`·`lng` 을 주면 `away_m` 도 채웁니다. 없으면 `404` `{ "detail": "코스를 찾을 수 없습니다." }`
 
 ### GET /weather
 
