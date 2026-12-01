@@ -4,7 +4,7 @@
 // 필터를 주소에 두면 새로 고침·뒤로 가기·링크 공유를 해도 같은 결과가 나옵니다.
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { locateFailure, type CourseFilters, type LocateStatus } from "@/lib/course";
+import { LIST_SIZE, locateFailure, type CourseFilters, type LocateStatus } from "@/lib/course";
 import { buildQuery } from "@/lib/format";
 
 export function useCourseFilters(current: CourseFilters) {
@@ -12,8 +12,13 @@ export function useCourseFilters(current: CourseFilters) {
   const [pending, startTransition] = useTransition();
   const [locate, setLocate] = useState<LocateStatus>("idle");
 
+  /**
+   * 필터를 바꿔 이동합니다. 거리·난이도·정렬·검색·위치를 바꾸면 "더 보기"와 "고른 코스"는 처음으로 돌립니다.
+   * (개수·고른 코스만 바꿀 때는 { size } / { pick } 만 넘깁니다)
+   */
   function go(next: Partial<CourseFilters>) {
-    const f = { ...current, ...next };
+    const onlyListChange = Object.keys(next).every((k) => k === "size" || k === "pick");
+    const f = { ...current, ...(onlyListChange ? {} : { size: LIST_SIZE, pick: null }), ...next };
     const query = buildQuery({
       band: f.band,
       difficulty: f.difficulty,
@@ -22,6 +27,8 @@ export function useCourseFilters(current: CourseFilters) {
       lat: f.myPosition ? f.lat.toFixed(3) : "",
       lng: f.myPosition ? f.lng.toFixed(3) : "",
       q: f.q,
+      size: f.size === LIST_SIZE ? "" : f.size, // 기본 10개는 주소에서 생략
+      pick: f.pick ?? "",
     });
     startTransition(() => router.replace(`/${query}`, { scroll: false }));
   }

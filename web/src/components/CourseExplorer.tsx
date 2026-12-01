@@ -1,25 +1,29 @@
 "use client";
 
-// 코스 찾기 본문: [코스 목록 | 지도]. 지도 번호를 누르면 그 코스가 목록 맨 위로 오고,
-// 그 아래에 고른 코스 출발점에서 가까운 코스들이 이어집니다. 카드 번호는 지도 번호와 계속 같습니다.
-import { RotateCcw } from "lucide-react";
-import { useCoursePick } from "@/hooks/useCoursePick";
-import { formatDistance } from "@/lib/course";
+// 코스 찾기 본문: [코스 목록 | 지도].
+//  - 한 번에 10개, 아래 "더 보기" 로 10개씩 더
+//  - 지도 번호를 누르면 그 코스가 맨 위, 그 아래에 모든 코스 중 그 코스 출발점에서 가까운 10개(서버에서 찾음)
+import { ChevronDown, RotateCcw } from "lucide-react";
+import { useCourseFilters } from "@/hooks/useCourseFilters";
+import { LIST_MAX, LIST_SIZE, formatDistance, type CourseFilters } from "@/lib/course";
 import type { CourseSummary } from "@/lib/types";
 import { CourseCard } from "./CourseCard";
 import { CourseMap } from "./CourseMap";
 import { Empty } from "./States";
+import { btnOutline } from "./ui";
 
 type Props = {
   courses: CourseSummary[];
   total: number;
   source: string;
   center: { lat: number; lng: number; label: string };
-  myPosition: boolean;
+  filters: CourseFilters;
+  picked: CourseSummary | null; // 지도에서 고른 코스(있으면 courses = 고른 코스 + 가까운 10개)
 };
 
-export function CourseExplorer({ courses, total, source, center, myPosition }: Props) {
-  const { rows, picked, pick, reset } = useCoursePick(courses);
+export function CourseExplorer({ courses, total, source, center, filters, picked }: Props) {
+  const { go, pending } = useCourseFilters(filters);
+  const canMore = !picked && total > courses.length && filters.size < LIST_MAX;
 
   return (
     <div className="grid grid-cols-1 gap-5 md:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
@@ -28,50 +32,62 @@ export function CourseExplorer({ courses, total, source, center, myPosition }: P
         <CourseMap
           markers={courses}
           center={center}
-          onPick={pick}
+          pickedId={picked?.id ?? null}
+          onPick={(id) => go({ pick: id })}
           className="h-[42vh] min-h-64 md:sticky md:top-20 md:h-[calc(100vh-7rem)]"
         />
       </div>
 
-      <section aria-label="러닝코스 목록" className="space-y-3 md:order-1">
+      <section aria-label="러닝코스 목록" className="space-y-3 md:order-1" aria-busy={pending}>
         <h2 className="flex flex-wrap items-baseline gap-2 font-bold">
           러닝코스 목록
           <span className="text-sm font-medium text-muted">
-            {total}개{total > courses.length && ` 중 ${courses.length}개`}
+            {picked ? `가까운 코스 ${courses.length - 1}개` : `${total}개${total > courses.length ? ` 중 ${courses.length}개` : ""}`}
           </span>
           {picked && (
             <button
               type="button"
-              onClick={reset}
+              onClick={() => go({ pick: null })}
               className="ml-auto inline-flex items-center gap-1 rounded-pill border border-line bg-surface px-3 py-1 text-xs font-medium hover:border-primary"
             >
-              <RotateCcw size={12} aria-hidden="true" /> 원래 순서로
+              <RotateCcw size={12} aria-hidden="true" /> 원래 목록으로
             </button>
           )}
         </h2>
         {picked && (
           <p className="text-xs text-muted" aria-live="polite">
-            지도에서 고른 <b className="text-ink">{picked.name}</b> 과(와) 가까운 코스 순이에요.
+            지도에서 고른 <b className="text-ink">{picked.name}</b> 과(와) 가장 가까운 코스 {LIST_SIZE}개예요. (전체 코스 중)
           </p>
         )}
         {courses.length === 0 ? (
           <Empty title="조건에 맞는 코스가 없어요" hint="거리나 난이도를 바꿔 보세요." />
         ) : (
           <ol className="space-y-3">
-            {rows.map((r, i) => (
-              <li key={r.course.id}>
+            {courses.map((c, i) => (
+              <li key={c.id}>
                 <CourseCard
-                  course={r.course}
-                  index={r.number}
-                  myPosition={myPosition}
+                  course={c}
+                  index={i + 1}
+                  myPosition={filters.myPosition}
                   highlight={picked !== null && i === 0}
                   note={
-                    picked && i > 0 && r.fromPicked !== null ? `고른 코스 출발점에서 ${formatDistance(r.fromPicked)}` : undefined
+                    picked && i > 0 && c.away_m !== null ? `고른 코스 출발점에서 ${formatDistance(c.away_m)}` : undefined
                   }
                 />
               </li>
             ))}
           </ol>
+        )}
+        {canMore && (
+          <button
+            type="button"
+            onClick={() => go({ size: filters.size + LIST_SIZE })}
+            disabled={pending}
+            className={`${btnOutline} w-full`}
+          >
+            <ChevronDown size={16} aria-hidden="true" />
+            {pending ? "불러오는 중..." : `더 보기 (${Math.min(LIST_SIZE, total - courses.length)}개 더)`}
+          </button>
         )}
         <p className="pt-2 text-xs text-muted">{source}</p>
       </section>

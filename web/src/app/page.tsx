@@ -3,10 +3,10 @@
 import { CourseExplorer } from "@/components/CourseExplorer";
 import { FilterBar } from "@/components/FilterBar";
 import { ErrorState } from "@/components/States";
-import { getCourses } from "@/lib/api";
+import { getCourse, getCourses } from "@/lib/api";
 import { BRAND } from "@/lib/brand";
-import { DEFAULT_POSITION, parseFilters } from "@/lib/course";
-import type { CourseList } from "@/lib/types";
+import { DEFAULT_POSITION, LIST_SIZE, parseFilters, pickedFirst, summaryOf } from "@/lib/course";
+import type { CourseList, CourseSummary } from "@/lib/types";
 
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 
@@ -15,9 +15,18 @@ export default async function HomePage({ searchParams }: Props) {
   const center = { lat: filters.lat, lng: filters.lng, label: filters.myPosition ? "내 위치" : DEFAULT_POSITION.label };
 
   let data: CourseList | null = null;
+  let picked: CourseSummary | null = null;
   let error = "";
   try {
-    data = await getCourses(filters);
+    const one = filters.pick ? await getCourse(filters.pick) : null;
+    if (one) {
+      // 지도에서 고른 코스: 모든 코스 중 그 코스 출발점에서 가까운 10개(필터와 상관없이)
+      picked = summaryOf(one); // 길·높이는 목록에 필요 없어 뺌
+      const near = await getCourses({ lat: one.start_lat, lng: one.start_lng, sort: "near" }, LIST_SIZE + 1);
+      data = { ...near, items: pickedFirst(picked, near.items), total: near.total };
+    } else {
+      data = await getCourses(filters, filters.size);
+    }
   } catch (e) {
     error = e instanceof Error ? e.message : "알 수 없는 문제가 생겼어요.";
   }
@@ -39,7 +48,8 @@ export default async function HomePage({ searchParams }: Props) {
           total={data!.total}
           source={data!.source}
           center={center}
-          myPosition={filters.myPosition}
+          filters={filters}
+          picked={picked}
         />
       )}
     </div>

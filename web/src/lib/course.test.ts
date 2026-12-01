@@ -10,9 +10,8 @@ import {
   locateFailure,
   coursePopupHtml,
   shapeDrawing,
-  orderAround,
+  pickedFirst,
   cleanSearch,
-  distanceM,
   parseFilters,
   profileChart,
 } from "./course";
@@ -27,6 +26,8 @@ describe("parseFilters", () => {
       lng: DEFAULT_POSITION.lng,
       myPosition: false,
       q: "",
+      size: 10,
+      pick: null,
     });
   });
 
@@ -205,36 +206,28 @@ describe("코스 모양 그림의 오름 ▲", () => {
   });
 });
 
-describe("orderAround (지도에서 고른 코스 기준 정렬)", () => {
-  const c = (id: number, lat: number, lng: number) => ({ id, start_lat: lat, start_lng: lng });
-  // 1번 제주시, 2번 서귀포, 3번 제주시 바로 옆, 4번 성산
-  const list = [c(1, 33.5, 126.53), c(2, 33.25, 126.56), c(3, 33.51, 126.54), c(4, 33.46, 126.93)];
+describe("pickedFirst (고른 코스 + 가까운 코스)", () => {
+  const near = [{ id: 7 }, { id: 3 }, { id: 9 }, { id: 4 }];
 
-  it("고른 것이 없으면 처음 순서, 번호 1부터", () => {
-    const out = orderAround(list, null);
-    expect(out.map((r) => r.course.id)).toEqual([1, 2, 3, 4]);
-    expect(out.map((r) => r.number)).toEqual([1, 2, 3, 4]);
-    expect(out[0].fromPicked).toBeNull();
+  it("고른 코스가 맨 위, 가까운 목록에 섞인 자기 자신은 빼고 limit 개", () => {
+    expect(pickedFirst({ id: 3 }, near, 2).map((c) => c.id)).toEqual([3, 7, 9]);
+    expect(pickedFirst({ id: 5 }, near).map((c) => c.id)).toEqual([5, 7, 3, 9, 4]);
   });
+});
 
-  it("고른 코스가 맨 위, 나머지는 가까운 순, 번호는 처음 번호 그대로", () => {
-    const out = orderAround(list, 2);
-    expect(out.map((r) => r.course.id)).toEqual([2, 1, 3, 4]);
-    expect(out.map((r) => r.number)).toEqual([2, 1, 3, 4]);
-    expect(out[0].fromPicked).toBe(0);
-    const near = orderAround(list, 1);
-    expect(near.map((r) => r.course.id)).toEqual([1, 3, 2, 4]); // 3번(1.4km)이 2번(28km)보다 먼저
-    expect(near[1].fromPicked).toBeGreaterThan(1000);
-    expect(near[1].fromPicked).toBeLessThan(2000);
+describe("parseFilters — 개수·고른 코스", () => {
+  it("size 는 10 의 배수(10~200), 이상하면 10", () => {
+    expect(parseFilters({}).size).toBe(10);
+    expect(parseFilters({ size: "30" }).size).toBe(30);
+    expect(parseFilters({ size: "25" }).size).toBe(10);
+    expect(parseFilters({ size: "990" }).size).toBe(200);
+    expect(parseFilters({ size: "-10" }).size).toBe(10);
   });
-
-  it("없는 번호를 고르면 처음 순서", () => {
-    expect(orderAround(list, 99).map((r) => r.course.id)).toEqual([1, 2, 3, 4]);
-  });
-
-  it("distanceM: 위도 1도 ≈ 111km", () => {
-    expect(distanceM(33, 126.5, 34, 126.5)).toBeGreaterThan(111_000);
-    expect(distanceM(33, 126.5, 34, 126.5)).toBeLessThan(111_400);
+  it("pick 은 양의 정수만", () => {
+    expect(parseFilters({ pick: "178" }).pick).toBe(178);
+    expect(parseFilters({ pick: "0" }).pick).toBeNull();
+    expect(parseFilters({ pick: "x" }).pick).toBeNull();
+    expect(parseFilters({}).pick).toBeNull();
   });
 });
 

@@ -1,6 +1,6 @@
 // 러닝 코스 화면에서 쓰는 순수 함수(같은 입력 → 같은 출력). 화면 없이 테스트합니다(course.test.ts).
 
-import type { CourseSummary, Difficulty, ViaOreum } from "./types";
+import type { Course, CourseSummary, Difficulty, ViaOreum } from "./types";
 
 /** 거리 칩. value 는 서버 /courses 의 band 값과 같습니다. */
 export const BANDS = [
@@ -34,7 +34,12 @@ export type CourseFilters = {
   lng: number;
   myPosition: boolean; // true = 브라우저에서 받은 내 위치, false = 기준점(제주시청)
   q: string; // 검색어 (코스·오름 이름 일부). 위쪽 줄 검색 칸에서 넣습니다
+  size: number; // 보여 줄 코스 수 (10, 20, 30 … "더 보기" 마다 10개씩)
+  pick: number | null; // 지도에서 고른 코스 번호(id). 있으면 그 코스 + 가까운 코스 10개를 보여 줌
 };
+
+/** "더 보기" 로 늘릴 수 있는 최대 개수 (서버 /courses 의 size 최대와 같음) */
+export const LIST_MAX = 200;
 
 /** 검색어 최대 길이 (서버 /courses 의 q 와 같음) */
 export const SEARCH_MAX = 30;
@@ -67,7 +72,21 @@ export function parseFilters(sp: Record<string, string | string[] | undefined>):
     lng: mine ? lng : DEFAULT_POSITION.lng,
     myPosition: mine,
     q: cleanSearch(one("q")),
+    size: listSize(one("size")),
+    pick: positiveInt(one("pick")),
   };
+}
+
+function positiveInt(value: string | undefined): number | null {
+  const n = Number(value);
+  return value && Number.isInteger(n) && n > 0 ? n : null;
+}
+
+/** 주소의 size → 10 의 배수(10~200). 이상한 값은 10. */
+function listSize(value: string | undefined): number {
+  const n = positiveInt(value);
+  if (!n || n % LIST_SIZE !== 0) return LIST_SIZE;
+  return Math.min(n, LIST_MAX);
 }
 
 /** 4820 → "4.8km", 950 → "950m" */
@@ -262,28 +281,18 @@ export function coursePopupHtml(c: PopupCourse): string {
   );
 }
 
-/** 두 점 사이 거리(m). 지구를 공으로 보는 하버사인 공식 (서버 course_math.distance_m 과 같음) */
-export function distanceM(lat1: number, lng1: number, lat2: number, lng2: number): number {
-  const r = (d: number) => (d * Math.PI) / 180;
-  const a = Math.sin(r(lat2 - lat1) / 2) ** 2 + Math.cos(r(lat1)) * Math.cos(r(lat2)) * Math.sin(r(lng2 - lng1) / 2) ** 2;
-  return 2 * 6_371_000 * Math.asin(Math.sqrt(a));
+/**
+ * 지도에서 고른 코스를 맨 위에, 그 아래에 서버가 찾은 가까운 코스(고른 코스 출발점에서 가까운 순)를 limit 개.
+ * 가까운 코스 목록에 고른 코스 자신이 섞여 있으면 뺍니다.
+ */
+export function pickedFirst<T extends { id: number }>(picked: T, nearby: T[], limit = LIST_SIZE): T[] {
+  return [picked, ...nearby.filter((c) => c.id !== picked.id).slice(0, limit)];
 }
 
-/** 목록 한 줄: 코스 + 지도 번호(처음 순서, 1부터) + 고른 코스 출발점에서의 거리(m) */
-export type OrderedCourse<T> = { course: T; number: number; fromPicked: number | null };
-
-/**
- * 지도에서 고른 코스를 맨 위에, 나머지는 그 코스 출발점에서 가까운 순으로 늘어놓습니다.
- * 고른 코스가 없으면 처음 순서 그대로. 지도 번호(number)는 처음 순서를 지켜 지도의 번호와 계속 맞습니다.
- */
-export function orderAround<T extends { id: number; start_lat: number; start_lng: number }>(
-  courses: T[],
-  pickedId: number | null,
-): OrderedCourse<T>[] {
-  const rows = courses.map((course, i) => ({ course, number: i + 1, fromPicked: null as number | null }));
-  const picked = rows.find((r) => r.course.id === pickedId);
-  if (!picked) return rows;
-  const { start_lat: lat, start_lng: lng } = picked.course;
-  for (const r of rows) r.fromPicked = Math.round(distanceM(lat, lng, r.course.start_lat, r.course.start_lng));
-  return [picked, ...rows.filter((r) => r !== picked).sort((a, b) => a.fromPicked! - b.fromPicked! || a.number - b.number)];
+/** 코스 한 곳(길·높이 포함) → 목록용 모양(길·높이 뺌). 화면으로 보내는 자료를 가볍게 합니다. */
+export function summaryOf(course: Course): CourseSummary {
+  const copy: Partial<Course> = { ...course };
+  delete copy.path;
+  delete copy.profile;
+  return copy as CourseSummary;
 }
