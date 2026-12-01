@@ -153,3 +153,8 @@ body {
 .leaflet-marker-icon:focus-visible .course-pin {
   transform: scale(1.3);
 }
+
+/* 검색 추천에서 맞은 글자: 주황색 글씨 */
+.match-hit {
+  color: var(--color-accent);
+}

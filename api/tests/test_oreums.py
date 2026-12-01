@@ -29,3 +29,17 @@ def test_oreum_detail_and_404(client):
     missing = client.get("/oreums/9999")
     assert missing.status_code == 404
     assert "detail" in missing.json()
+
+
+def test_oreums_only_with_courses(client):
+    # 가짜 코스는 다랑쉬오름·새별오름·성산일출봉·아끈다랑쉬를 지남 → 4곳 모두
+    body = client.get("/oreums", params={"has_course": "true"}).json()
+    assert body["total"] == 4
+    # 이름 검색과 함께
+    assert [o["name"] for o in client.get("/oreums", params={"has_course": "true", "q": "다랑쉬"}).json()["items"]] == ["다랑쉬오름", "아끈다랑쉬"]
+
+
+def test_oreums_has_course_excludes_oreums_without_course(client, repo):
+    repo.courses = [c for c in repo.courses if c["id"] == 2]  # 새별오름 코스만 남김
+    names = [o["name"] for o in client.get("/oreums", params={"has_course": "true"}).json()["items"]]
+    assert names == ["새별오름"]

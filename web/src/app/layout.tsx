@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { Header } from "@/components/Header";
+import { getOreumNames } from "@/lib/api";
 import { BRAND } from "@/lib/brand";
 
 export const metadata: Metadata = {
@@ -11,7 +12,9 @@ export const metadata: Metadata = {
 // 브라우저 주소창 색 (globals.css 의 primary 와 같은 값)
 export const viewport: Viewport = { themeColor: "#2E9E5B" };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  // 검색 칸 추천용 오름 이름 (서버에서 한 번 받아 1시간 기억)
+  const oreumNames = await getOreumNames();
   return (
     <html lang="ko">
       <head>
@@ -22,7 +25,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         />
       </head>
       <body className="min-h-screen antialiased">
-        <Header />
+        <Header oreumNames={oreumNames} />
         <main className="mx-auto w-full max-w-6xl px-4 pb-12 pt-5">{children}</main>
       </body>
     </html>

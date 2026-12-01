@@ -61,3 +61,16 @@ export async function getCourse(id: number): Promise<Course | null> {
     throw e;
   }
 }
+
+/**
+ * 러닝 코스가 지나는 오름 이름들(이름순). 위쪽 줄 검색 칸의 추천 목록에 씁니다.
+ * 서버가 꺼져 있어도 화면이 멈추지 않게, 실패하면 빈 목록(추천 없이 검색만)을 돌려줍니다.
+ */
+export async function getOreumNames(): Promise<string[]> {
+  try {
+    const body = await getJson<{ items: { name: string }[] }>("/oreums?has_course=true", 3600);
+    return body.items.map((o) => o.name);
+  } catch {
+    return [];
+  }
+}

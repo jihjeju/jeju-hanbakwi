@@ -7,6 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 
 from repo import get_repo
 from schemas import Oreum, OreumList
+from services.oreums import find_oreums
 
 router = APIRouter(tags=["오름"])
 
@@ -17,9 +18,10 @@ OREUM_SOURCE = "© OpenStreetMap 기여자 (ODbL)"
 @router.get("/oreums", response_model=OreumList)
 def list_oreums(
     q: str = Query(default="", max_length=30, description="이름 일부 (예: 다랑쉬)"),
+    has_course: bool = Query(default=False, description="true 면 러닝 코스가 지나는 오름만"),
     repo=Depends(get_repo),
 ):
-    items = repo.list_oreums(q=q.strip())
+    items = find_oreums(repo, q=q.strip(), has_course=has_course)
     return {"items": items, "total": len(items), "source": OREUM_SOURCE}
 
 

@@ -1,37 +1,62 @@
 "use client";
 
 // 위쪽 줄 검색 칸: 안으로 살짝 파인 칸 + 흐린 "검색하기" + 오른쪽 돋보기.
-// 코스·오름 이름 일부를 넣고 Enter(또는 돋보기)를 누르면 코스 찾기 화면에서 ?q= 로 찾습니다.
+// 글자를 쓰면(초성만 맞아도) 러닝 코스가 지나는 오름을 5개까지 추천하고, 맞은 글자는 주황색 글씨로 보입니다.
+// 추천을 고르거나 Enter(돋보기)를 누르면 코스 찾기 화면에서 ?q= 로 찾습니다.
 import { useRouter, useSearchParams } from "next/navigation";
-import { Search } from "lucide-react";
+import { Mountain, Search } from "lucide-react";
+import { useOreumSuggest } from "@/hooks/useOreumSuggest";
 import { SEARCH_MAX, cleanSearch } from "@/lib/course";
 import { buildQuery } from "@/lib/format";
+import { splitByMatch } from "@/lib/hangul";
 
-export function SearchBox() {
-  const router = useRouter();
+const LIST_ID = "oreum-suggest";
+
+export function SearchBox({ oreumNames = [] }: { oreumNames?: string[] }) {
   const current = cleanSearch(useSearchParams().get("q") ?? "");
+  // 주소의 검색어가 바뀌면(검색 지우기 등) 칸을 새로 만들어 같은 글자를 보여 줍니다.
+  return <SearchForm key={current} initial={current} names={oreumNames} />;
+}
 
-  function submit(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const q = cleanSearch(String(new FormData(e.currentTarget).get("q") ?? ""));
+function SearchForm({ initial, names }: { initial: string; names: string[] }) {
+  const router = useRouter();
+  const s = useOreumSuggest(names, initial);
+
+  function go(text: string) {
+    const q = cleanSearch(text);
+    s.setText(q);
+    s.close();
     router.push(`/${buildQuery({ q })}`);
   }
 
   return (
-    <form role="search" onSubmit={submit} className="relative">
+    <form
+      role="search"
+      onSubmit={(e) => {
+        e.preventDefault();
+        go(s.chosen);
+      }}
+      className="relative"
+    >
       <label htmlFor="site-search" className="sr-only">
         코스·오름 이름으로 검색
       </label>
       <input
-        // 주소의 검색어가 바뀌면(검색 지우기 등) 칸도 새로 그려 같은 글자를 보여 줍니다.
-        key={current}
         id="site-search"
         name="q"
         type="search"
-        defaultValue={current}
+        value={s.text}
+        onChange={(e) => s.change(e.target.value)}
+        onKeyDown={s.keyDown}
+        onBlur={() => setTimeout(s.close, 150)} // 추천을 누를 시간을 조금 줌
         maxLength={SEARCH_MAX}
         placeholder="검색하기"
         autoComplete="off"
+        role="combobox"
+        aria-expanded={s.items.length > 0}
+        aria-controls={LIST_ID}
+        aria-autocomplete="list"
+        aria-activedescendant={s.active >= 0 ? `${LIST_ID}-${s.active}` : undefined}
         className="h-9 w-28 rounded-pill border border-line bg-sand pl-3.5 pr-9 text-sm shadow-[inset_0_1px_3px_rgb(0_0_0_/_0.12)] placeholder:text-muted/50 focus:bg-surface sm:w-44"
       />
       <button
@@ -41,6 +66,43 @@ export function SearchBox() {
       >
         <Search size={16} aria-hidden="true" />
       </button>
+
+      {s.items.length > 0 && (
+        <ul
+          id={LIST_ID}
+          role="listbox"
+          aria-label="오름 추천"
+          className="absolute right-0 top-11 z-[1100] w-56 overflow-hidden rounded-card border border-line bg-surface py-1 shadow-lg"
+        >
+          {s.items.map((item, i) => {
+            const [before, hit, after] = splitByMatch(item.name, item.match);
+            return (
+              <li
+                key={item.name}
+                id={`${LIST_ID}-${i}`}
+                role="option"
+                aria-selected={i === s.active}
+                // 누르는 순간 칸이 포커스를 잃어 목록이 닫히기 전에 고르도록 mousedown 에서 처리
+                onMouseDown={(e) => {
+                  e.preventDefault();
+                  go(item.name);
+                }}
+                onMouseEnter={() => s.setActive(i)}
+                className={`flex cursor-pointer items-center gap-2 px-3 py-2 text-sm ${
+                  i === s.active ? "bg-primary-soft" : ""
+                }`}
+              >
+                <Mountain size={14} className="shrink-0 text-oreum" aria-hidden="true" />
+                <span>
+                  {before}
+                  <mark className="match-hit bg-transparent">{hit}</mark>
+                  {after}
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+      )}
     </form>
   );
 }

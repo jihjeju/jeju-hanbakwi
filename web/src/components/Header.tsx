@@ -14,7 +14,7 @@ function isActive(pathname: string, href: string) {
   return pathname === href;
 }
 
-export function Header() {
+export function Header({ oreumNames = [] }: { oreumNames?: string[] }) {
   const pathname = usePathname();
 
   return (
@@ -28,7 +28,7 @@ export function Header() {
         <div className="flex min-w-0 items-center gap-2">
           {/* 검색 칸은 주소의 검색어를 읽어서 Suspense 로 감쌉니다(정적 화면도 미리 만들 수 있게) */}
           <Suspense fallback={<div className="h-9 w-28 sm:w-44" />}>
-            <SearchBox />
+            <SearchBox oreumNames={oreumNames} />
           </Suspense>
           <nav aria-label="주요 메뉴" className="flex shrink-0 gap-1">
             {NAV_ITEMS.map((item) => {
