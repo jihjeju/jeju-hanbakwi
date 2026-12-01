@@ -18,6 +18,7 @@ export type CourseSummary = {
   start_lat: number; // 출발점 = 도착점
   start_lng: number;
   away_m: number | null; // 내 위치에서 출발점까지 (위치를 줬을 때만)
+  shape: [number, number][]; // 그 코스의 실제 길을 48점 안팎으로 줄인 것 [경도, 위도] — 코스 모양 그림
   image_url: string | null; // 중심 오름 사진 (없으면 null → 대체 그림)
   image_credit: string | null; // 저작자 · 라이선스 — 사진과 함께 꼭 보여 줌
   image_source_url: string | null; // 사진 원본 설명 쪽 주소

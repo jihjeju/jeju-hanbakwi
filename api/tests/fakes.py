@@ -71,6 +71,7 @@ def make_course(course_id, name, oreum_id, distance, ascent, difficulty, start, 
         "start_lat": start[0],
         "start_lng": start[1],
         "path": [[start[1], start[0]], [start[1] + 0.01, start[0]], [start[1], start[0]]],
+        "shape": [[start[1], start[0]], [start[1] + 0.01, start[0]], [start[1], start[0]]],
         "profile": [[0, 100], [100, 110], [200, 100]],
     }
 

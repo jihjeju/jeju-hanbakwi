@@ -9,6 +9,7 @@ import {
   LOCATE_MESSAGE,
   locateFailure,
   coursePopupHtml,
+  shapeDrawing,
   parseFilters,
   profileChart,
 } from "./course";
@@ -125,5 +126,43 @@ describe("coursePopupHtml", () => {
     expect(html).toContain("&lt;b&gt;&quot;x&quot;&lt;/b&gt;");
     expect(html).not.toContain("javascript:");
     expect(html).not.toContain("<img");
+  });
+});
+
+describe("shapeDrawing (코스 모양 그림)", () => {
+  // 동서로 긴 직사각형 코스: 출발(서남) → 동남 → 동북 → 서북 → 출발
+  const rect: [number, number][] = [
+    [126.5, 33.4],
+    [126.52, 33.4],
+    [126.52, 33.405],
+    [126.5, 33.405],
+    [126.5, 33.4],
+  ];
+
+  it("점이 2개보다 적으면 null", () => {
+    expect(shapeDrawing([[126.5, 33.4]])).toBeNull();
+    expect(shapeDrawing([])).toBeNull();
+  });
+
+  it("코스 모양 그대로: 출발점은 왼쪽 아래, 동쪽은 오른쪽, 북쪽은 위", () => {
+    const g = shapeDrawing(rect, 100, 10)!;
+    const pts = g.d.split(/[ML]/).filter(Boolean).map((p) => p.trim().split(" ").map(Number));
+    expect(g.start).toEqual([pts[0][0], pts[0][1]]);
+    expect(pts[1][0]).toBeGreaterThan(pts[0][0]); // 동쪽 → 오른쪽
+    expect(pts[2][1]).toBeLessThan(pts[1][1]); // 북쪽 → 위
+    // 가로가 긴 코스는 가로를 칸 폭(여백 빼고 80)에 맞추고, 세로는 실제 비율대로 짧게
+    const width = pts[1][0] - pts[0][0];
+    const height = pts[1][1] - pts[2][1];
+    expect(width).toBeCloseTo(80, 0);
+    expect(height / width).toBeCloseTo((0.005 * 1) / (0.02 * Math.cos((33.402 * Math.PI) / 180)), 1);
+  });
+
+  it("말풍선: 사진이 없으면 코스 모양 그림", () => {
+    const html = coursePopupHtml({
+      id: 1, name: "x 코스", via: ["x"], distance_m: 3000, minutes: 20, difficulty: "쉬움",
+      image_url: null, image_credit: null, image_source_url: null, shape: rect,
+    });
+    expect(html).toContain('viewBox="0 0 100 100"');
+    expect(html).toContain("x 코스 코스 모양");
   });
 });

@@ -80,6 +80,8 @@ export default async function CoursePage({ params }: Props) {
           <OreumPhoto
             url={course.image_url}
             name={course.via[0] ?? course.name}
+            shape={course.shape}
+            shapeLabel={course.name}
             className="aspect-[4/3] w-full rounded-card"
           />
           <PhotoCredit credit={course.image_credit} sourceUrl={course.image_source_url} />

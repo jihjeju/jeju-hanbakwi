@@ -144,6 +144,42 @@ const escapeHtml = (s: string) =>
 /** https 주소만 통과 (지도 말풍선 HTML 에 넣기 전 확인) */
 const safeUrl = (u: string | null) => (u && /^https:\/\//.test(u) ? escapeHtml(u) : null);
 
+export type ShapeDrawing = { d: string; start: [number, number] };
+
+/**
+ * 코스 모양 그림: 그 코스의 실제 길(shape, [경도, 위도])을 size×size 칸 안에 맞춰 그릴 SVG 경로로 바꿉니다.
+ * 위도에 따라 경도 1도의 실제 거리가 달라서(제주 ≈ 0.84배) 가로를 줄여 실제 모양과 같게 하고,
+ * 가로·세로 비율을 지킨 채 가운데에 놓습니다. 북쪽이 위. 점이 2개보다 적으면 null.
+ */
+export function shapeDrawing(shape: [number, number][], size = 100, pad = 12): ShapeDrawing | null {
+  if (!shape || shape.length < 2) return null;
+  const lat0 = shape.reduce((sum, p) => sum + p[1], 0) / shape.length;
+  const k = Math.cos((lat0 * Math.PI) / 180);
+  const xs = shape.map((p) => p[0] * k);
+  const ys = shape.map((p) => -p[1]); // 위도가 클수록(북쪽) 위
+  const minX = Math.min(...xs), maxX = Math.max(...xs);
+  const minY = Math.min(...ys), maxY = Math.max(...ys);
+  const span = Math.max(maxX - minX, maxY - minY) || 1;
+  const scale = (size - pad * 2) / span;
+  const offX = (size - (maxX - minX) * scale) / 2;
+  const offY = (size - (maxY - minY) * scale) / 2;
+  const pts = xs.map((x, i) => [offX + (x - minX) * scale, offY + (ys[i] - minY) * scale] as [number, number]);
+  const d = pts.map(([x, y], i) => `${i ? "L" : "M"}${x.toFixed(1)} ${y.toFixed(1)}`).join(" ");
+  return { d, start: [Number(pts[0][0].toFixed(1)), Number(pts[0][1].toFixed(1))] };
+}
+
+/** 코스 모양 그림 SVG 글자 (지도 말풍선용 — 화면의 CourseShape 컴포넌트와 같은 모양) */
+function shapeSvg(shape: [number, number][]): string | null {
+  const g = shapeDrawing(shape);
+  if (!g) return null;
+  return (
+    `<svg viewBox="0 0 100 100" aria-hidden="true">` +
+    `<path d="${g.d}" fill="none" stroke="#fff" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>` +
+    `<path d="${g.d}" fill="none" stroke="var(--color-primary)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>` +
+    `<circle cx="${g.start[0]}" cy="${g.start[1]}" r="4.5" fill="var(--color-accent)" stroke="#fff" stroke-width="2"/></svg>`
+  );
+}
+
 /** 사진이 없을 때 쓰는 초록 언덕 그림 (OreumPhoto 의 대체 그림과 같은 모양) */
 const HILL_SVG =
   '<svg viewBox="0 0 64 40" aria-hidden="true"><path d="M2 40 Q12 14 24 9 Q32 5 40 9 Q52 14 62 40 Z" fill="var(--color-primary)"/><path d="M24 10 Q32 17 40 10 Q32 6 24 10 Z" fill="var(--color-primary-dark)"/></svg>';
@@ -151,19 +187,20 @@ const HILL_SVG =
 type PopupCourse = Pick<
   CourseSummary,
   "id" | "name" | "via" | "distance_m" | "minutes" | "difficulty" | "image_url" | "image_credit" | "image_source_url"
->;
+> & { shape?: [number, number][] };
 
 /**
  * 지도 번호를 눌렀을 때 뜨는 말풍선(HTML 글자). 오름 사진 → 이름 → 거리·시간·난이도 → 사진 출처 → "코스 보기".
  * 지도(Leaflet)가 HTML 글자를 받으므로, 이름·출처 같은 글자는 모두 escape 하고 주소는 https 만 넣습니다.
- * 사진을 불러오지 못하면 그 자리에 초록 언덕 그림이 보이게 합니다.
+ * 사진이 없거나 불러오지 못하면 그 자리에 그 코스의 실제 길 모양 그림(없으면 초록 언덕)이 보이게 합니다.
  */
 export function coursePopupHtml(c: PopupCourse): string {
   const oreum = escapeHtml(c.via[0] ?? c.name);
   const img = safeUrl(c.image_url);
+  const fallback = shapeSvg(c.shape ?? []) ?? HILL_SVG;
   const photo = img
-    ? `<img src="${img}" alt="${oreum} 사진" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"><div class="pop-hill" style="display:none">${HILL_SVG}</div>`
-    : `<div class="pop-hill" role="img" aria-label="${oreum} (사진 없음)">${HILL_SVG}</div>`;
+    ? `<img src="${img}" alt="${oreum} 사진" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"><div class="pop-hill" style="display:none">${fallback}</div>`
+    : `<div class="pop-hill" role="img" aria-label="${escapeHtml(c.name)} 코스 모양">${fallback}</div>`;
   const source = safeUrl(c.image_source_url);
   const credit = c.image_credit
     ? `<p class="pop-credit">사진: ${source ? `<a href="${source}" target="_blank" rel="noreferrer">${escapeHtml(c.image_credit)}</a>` : escapeHtml(c.image_credit)}</p>`

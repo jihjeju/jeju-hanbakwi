@@ -12,6 +12,7 @@ from services.course_math import (
     in_band,
     path_length,
     resample,
+    shape_of,
 )
 
 JEJU_CITY = {"lat": 33.4996, "lng": 126.5312}  # 제주시청
@@ -123,3 +124,17 @@ def test_courses_carry_center_oreum_photo(client):
     assert items[2]["image_url"] is None and items[2]["image_source_url"] is None
     detail = client.get("/courses/4").json()
     assert detail["image_source_url"].startswith("https://commons.wikimedia.org/")
+
+
+def test_shape_of_keeps_ends_and_count():
+    path = [[126.5 + i * 0.0001, 33.4 + (i % 7) * 0.0001] for i in range(300)]  # 300점 길
+    shape = shape_of(path, 48)
+    assert 46 <= len(shape) <= 49
+    assert shape[0] == [round(path[0][0], 5), round(path[0][1], 5)]
+    assert shape[-1] == [round(path[-1][0], 5), round(path[-1][1], 5)]
+    assert shape_of(path[:5]) == [[round(x, 5), round(y, 5)] for x, y in path[:5]]  # 짧으면 그대로
+
+
+def test_course_list_has_shape_but_not_path(client):
+    first = client.get("/courses").json()["items"][0]
+    assert len(first["shape"]) >= 2 and "path" not in first

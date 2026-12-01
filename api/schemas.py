@@ -72,6 +72,7 @@ class CourseSummary(BaseModel):
     start_lat: float             # 출발점 = 도착점
     start_lng: float
     away_m: int | None = None    # 요청한 위치에서 출발점까지(위치를 줬을 때만)
+    shape: list[list[float]] = []         # 코스 실제 길을 48점 안팎으로 줄인 것 [[경도, 위도], ...] (모양 그림용)
     image_url: str | None = None          # 중심 오름의 사진 (없으면 None)
     image_credit: str | None = None
     image_source_url: str | None = None

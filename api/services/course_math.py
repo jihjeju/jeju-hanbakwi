@@ -103,3 +103,15 @@ def in_band(distance: float, band: str) -> bool:
         return True
     low, high = BANDS[band]
     return low <= distance < high
+
+
+def shape_of(path: list[list[float]], count: int = 48) -> list[list[float]]:
+    """코스 모양 그림용으로 길을 count 점 안팎으로 줄입니다. 길을 따라 고른 간격으로 점을 찍고, 처음·끝 점을 꼭 넣습니다.
+
+    목록 화면에서 코스마다 작은 그림을 그릴 때 쓰므로, 전체 길(path) 대신 이것만 보냅니다.
+    """
+    if len(path) <= count:
+        return [[round(x, 5), round(y, 5)] for x, y in path]
+    step = path_length(path) / (count - 1)
+    points = [p for _, p in resample(path, step)]
+    return [[round(x, 5), round(y, 5)] for x, y in points]

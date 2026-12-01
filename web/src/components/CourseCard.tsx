@@ -64,11 +64,13 @@ export function CourseCard({ course, index, myPosition = false }: Props) {
             </p>
           )}
         </div>
-        {/* 오른쪽: 중심 오름 사진(없으면 초록 언덕 그림). 출처는 마우스를 올리면 보이고, 상세 화면에 글자로 나옵니다. */}
+        {/* 오른쪽: 중심 오름 사진(없으면 그 코스의 실제 길 모양 그림). 출처는 마우스를 올리면 보이고, 상세 화면에 글자로 나옵니다. */}
         <OreumPhoto
           url={course.image_url}
           name={course.via[0] ?? course.name}
           credit={course.image_credit}
+          shape={course.shape}
+          shapeLabel={course.name}
           className="size-24 shrink-0 self-center rounded-xl md:size-28"
         />
       </Link>
