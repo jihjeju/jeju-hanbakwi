@@ -55,6 +55,14 @@ class OreumList(BaseModel):
     source: str                  # 출처 표시 글 (화면에 꼭 보여 줍니다)
 
 
+class ViaOreum(BaseModel):
+    """코스가 지나는 오름 하나 (코스 모양 그림에 ▲ 로 표시)"""
+
+    name: str
+    lat: float
+    lng: float
+
+
 class CourseSummary(BaseModel):
     """오름 러닝 코스 (목록용 — 길·높이 자료 없음). 서비스: 제주오름"""
 
@@ -72,6 +80,7 @@ class CourseSummary(BaseModel):
     start_lat: float             # 출발점 = 도착점
     start_lng: float
     away_m: int | None = None    # 요청한 위치에서 출발점까지(위치를 줬을 때만)
+    via_oreums: list[ViaOreum] = []       # 지나는 오름의 이름·꼭대기 위치
     shape: list[list[float]] = []         # 코스 실제 길을 48점 안팎으로 줄인 것 [[경도, 위도], ...] (모양 그림용)
     image_url: str | None = None          # 중심 오름의 사진 (없으면 None)
     image_credit: str | None = None

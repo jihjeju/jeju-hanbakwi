@@ -81,6 +81,8 @@ export default async function CoursePage({ params }: Props) {
             url={course.image_url}
             name={course.via[0] ?? course.name}
             shape={course.shape}
+            oreums={course.via_oreums}
+            showNames
             shapeLabel={course.name}
             className="aspect-[4/3] w-full rounded-card"
           />

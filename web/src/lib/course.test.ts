@@ -166,3 +166,37 @@ describe("shapeDrawing (코스 모양 그림)", () => {
     expect(html).toContain("x 코스 코스 모양");
   });
 });
+
+describe("코스 모양 그림의 오름 ▲", () => {
+  const loop: [number, number][] = [
+    [126.5, 33.4],
+    [126.51, 33.4],
+    [126.51, 33.41],
+    [126.5, 33.41],
+    [126.5, 33.4],
+  ];
+
+  it("고리 안의 오름은 그림 가운데, 이름도 함께", () => {
+    const g = shapeDrawing(loop, 100, 10, [{ name: "가운데오름", lat: 33.405, lng: 126.505 }])!;
+    expect(g.oreums).toHaveLength(1);
+    expect(g.oreums[0].name).toBe("가운데오름");
+    expect(g.oreums[0].x).toBeCloseTo(50, 0);
+    expect(g.oreums[0].y).toBeCloseTo(50, 0);
+  });
+
+  it("길 밖의 오름도 칸 안에 들어오도록 범위를 넓힘", () => {
+    const g = shapeDrawing(loop, 100, 10, [{ name: "북쪽오름", lat: 33.43, lng: 126.505 }])!;
+    expect(g.oreums[0].y).toBeGreaterThanOrEqual(10); // 여백 안쪽
+    expect(g.oreums[0].y).toBeLessThan(20); // 가장 북쪽 → 맨 위
+  });
+
+  it("말풍선 그림에 ▲ 와 오름 이름", () => {
+    const html = coursePopupHtml({
+      id: 2, name: "y 코스", via: ["가운데오름"], distance_m: 3000, minutes: 20, difficulty: "쉬움",
+      image_url: null, image_credit: null, image_source_url: null, shape: loop,
+      via_oreums: [{ name: "가운데오름", lat: 33.405, lng: 126.505 }],
+    });
+    expect(html).toContain("var(--color-oreum)");
+    expect(html).toContain(">가운데오름</text>");
+  });
+});

@@ -98,6 +98,7 @@
   "start_lng": 126.3601,
   "away_m": 1830,
   "shape": [[126.3601, 33.3612], [126.3622, 33.3640]],
+  "via_oreums": [{ "name": "새별오름", "lat": 33.3663, "lng": 126.3577 }],
   "image_url": "https://upload.wikimedia.org/...jpg",
   "image_credit": "홍길동 · CC BY-SA 4.0",
   "image_source_url": "https://commons.wikimedia.org/wiki/File:...jpg",
@@ -111,6 +112,7 @@
 - `minutes`(예상 분): 1km 6분 30초 + 오르막 20m 마다 1분. `kcal`: 몸무게 65kg 기준(65 × km × 1.036). 화면에 이 기준을 함께 적습니다.
 - `max_grade`: 100m 간격 높이로 잰 가장 가파른 곳의 경사(%).
 - `away_m`: 요청에 `lat`·`lng` 을 주었을 때만 그 위치에서 출발점까지 곧은 거리(m). 없으면 `null`.
+- `via_oreums`: 지나는 오름(`via`)의 이름과 꼭대기 위치. 코스 모양 그림에 오름(▲)을 표시할 때 씁니다. 같은 이름의 오름이 여럿이면 출발점에서 가장 가까운 곳(10km 안)이고, 못 찾은 이름은 빠집니다.
 - `shape`: **그 코스의 실제 길 모양**을 48점 안팎으로 줄인 `[경도, 위도]` 목록(출발점부터 길을 따라 고르게). 목록에서도 오기 때문에 사진이 없는 코스는 이것으로 코스 모양 그림을 그립니다. 자세한 길은 상세의 `path`.
 - `image_url`·`image_credit`·`image_source_url`: 중심 오름(`oreum_id`)의 사진. 모양·규칙은 `Oreum` 과 같고, 없으면 `null`.
 - `path`: 길 `[경도, 위도]` 목록(GeoJSON 순서). `profile`: `[출발부터 거리 m, 높이 m]` 목록(100m 간격).

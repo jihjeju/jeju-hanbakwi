@@ -24,6 +24,30 @@ def with_numbers(course: dict, lat: float | None = None, lng: float | None = Non
     return out
 
 
+VIA_NEAR_M = 10_000  # 같은 이름 오름 중 출발점에서 이 거리 안의 것만
+
+
+def oreum_index(repo) -> dict[str, list[dict]]:
+    """오름 이름 → 그 이름의 오름들(이름이 같은 오름이 여러 곳 있음, 예: 알오름)"""
+    index: dict[str, list[dict]] = {}
+    for o in repo.list_oreums():
+        index.setdefault(o["name"], []).append(o)
+    return index
+
+
+def with_via_oreums(course: dict, index: dict[str, list[dict]]) -> dict:
+    """지나는 오름 이름(via)마다 위치를 붙입니다. 같은 이름이 여럿이면 출발점에서 가장 가까운 것."""
+    points = []
+    for name in course.get("via", []):
+        candidates = index.get(name, [])
+        if not candidates:
+            continue
+        best = min(candidates, key=lambda o: distance_m(course["start_lat"], course["start_lng"], o["lat"], o["lng"]))
+        if distance_m(course["start_lat"], course["start_lng"], best["lat"], best["lng"]) <= VIA_NEAR_M:
+            points.append({"name": name, "lat": best["lat"], "lng": best["lng"]})
+    return course | {"via_oreums": points}
+
+
 def climb_per_km(course: dict) -> float:
     return course["ascent_m"] / max(course["distance_m"] / 1000, 0.1)
 
@@ -61,9 +85,12 @@ def find_courses(
     else:  # easy, 또는 위치 없는 near
         found.sort(key=lambda c: (climb_per_km(c), c["id"]))
 
-    return {"items": found[:size], "total": len(found), "source": COURSE_SOURCE}
+    # 지나는 오름 위치는 돌려줄 코스에만 붙입니다(오름 목록은 한 번만 읽음).
+    index = oreum_index(repo)
+    items = [with_via_oreums(c, index) for c in found[:size]]
+    return {"items": items, "total": len(found), "source": COURSE_SOURCE}
 
 
 def get_course(repo, course_id: int, lat: float | None = None, lng: float | None = None) -> dict | None:
     course = repo.get_course(course_id)
-    return None if course is None else with_numbers(course, lat, lng)
+    return None if course is None else with_via_oreums(with_numbers(course, lat, lng), oreum_index(repo))

@@ -4,6 +4,7 @@
 // 사진 출처(저작자 · 라이선스)는 credit 이 있으면 마우스를 올렸을 때·화면 읽기 프로그램에 알려 주고,
 // 상세 화면과 지도 말풍선에서는 글자로 보여 줍니다(PhotoCredit).
 import { useState } from "react";
+import type { ViaOreum } from "@/lib/types";
 import { CourseShape } from "./CourseShape";
 
 type Props = {
@@ -11,11 +12,13 @@ type Props = {
   name: string;
   credit?: string | null;
   shape?: [number, number][]; // 사진이 없을 때 그릴 코스 모양
+  oreums?: ViaOreum[]; // 코스 모양 그림에 ▲ 로 표시할 오름
+  showNames?: boolean; // 오름 이름도 적기(큰 그림)
   shapeLabel?: string; // 코스 이름 (코스 모양 그림의 설명)
   className?: string; // 크기·모서리는 부르는 쪽에서 정합니다
 };
 
-export function OreumPhoto({ url, name, credit, shape, shapeLabel, className = "" }: Props) {
+export function OreumPhoto({ url, name, credit, shape, oreums, showNames, shapeLabel, className = "" }: Props) {
   // "어떤 주소가 실패했는지"를 기억해 두면, 주소가 바뀔 때 따로 초기화하지 않아도 됩니다.
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
 
@@ -33,7 +36,9 @@ export function OreumPhoto({ url, name, credit, shape, shapeLabel, className = "
   }
 
   if (shape && shape.length >= 2) {
-    return <CourseShape shape={shape} label={shapeLabel ?? name} className={className} />;
+    return (
+      <CourseShape shape={shape} oreums={oreums} showNames={showNames} label={shapeLabel ?? name} className={className} />
+    );
   }
 
   return (

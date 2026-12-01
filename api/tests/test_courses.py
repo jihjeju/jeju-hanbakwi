@@ -138,3 +138,14 @@ def test_shape_of_keeps_ends_and_count():
 def test_course_list_has_shape_but_not_path(client):
     first = client.get("/courses").json()["items"][0]
     assert len(first["shape"]) >= 2 and "path" not in first
+
+
+def test_courses_carry_via_oreum_positions(client):
+    items = {c["id"]: c for c in client.get("/courses").json()["items"]}
+    # 잇기 코스(4번)는 지나는 오름 두 곳의 위치가 모두 옴
+    assert [v["name"] for v in items[4]["via_oreums"]] == ["다랑쉬오름", "아끈다랑쉬"]
+    assert items[4]["via_oreums"][1] == {"name": "아끈다랑쉬", "lat": 33.472, "lng": 126.823}
+    # 둘레 코스(2번): 새별오름 하나
+    assert [v["name"] for v in items[2]["via_oreums"]] == ["새별오름"]
+    detail = client.get("/courses/3").json()
+    assert detail["via_oreums"][0]["name"] == "성산일출봉"

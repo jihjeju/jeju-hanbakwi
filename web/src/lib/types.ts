@@ -2,6 +2,9 @@
 
 export type Difficulty = "쉬움" | "보통" | "어려움";
 
+/** 코스가 지나는 오름 하나 (코스 모양 그림에 ▲ 로 표시) */
+export type ViaOreum = { name: string; lat: number; lng: number };
+
 /** 러닝 코스 (목록용 — 길·높이 자료 없음) */
 export type CourseSummary = {
   id: number;
@@ -18,6 +21,7 @@ export type CourseSummary = {
   start_lat: number; // 출발점 = 도착점
   start_lng: number;
   away_m: number | null; // 내 위치에서 출발점까지 (위치를 줬을 때만)
+  via_oreums: ViaOreum[]; // 지나는 오름의 이름·꼭대기 위치
   shape: [number, number][]; // 그 코스의 실제 길을 48점 안팎으로 줄인 것 [경도, 위도] — 코스 모양 그림
   image_url: string | null; // 중심 오름 사진 (없으면 null → 대체 그림)
   image_credit: string | null; // 저작자 · 라이선스 — 사진과 함께 꼭 보여 줌

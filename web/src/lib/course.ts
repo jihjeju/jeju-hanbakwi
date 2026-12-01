@@ -1,6 +1,6 @@
 // 러닝 코스 화면에서 쓰는 순수 함수(같은 입력 → 같은 출력). 화면 없이 테스트합니다(course.test.ts).
 
-import type { CourseSummary, Difficulty } from "./types";
+import type { CourseSummary, Difficulty, ViaOreum } from "./types";
 
 /** 거리 칩. value 는 서버 /courses 의 band 값과 같습니다. */
 export const BANDS = [
@@ -144,39 +144,74 @@ const escapeHtml = (s: string) =>
 /** https 주소만 통과 (지도 말풍선 HTML 에 넣기 전 확인) */
 const safeUrl = (u: string | null) => (u && /^https:\/\//.test(u) ? escapeHtml(u) : null);
 
-export type ShapeDrawing = { d: string; start: [number, number] };
+export type ShapeDrawing = {
+  d: string; // 길 SVG 경로
+  start: [number, number]; // 출발점
+  oreums: { name: string; x: number; y: number }[]; // 지나는 오름 꼭대기 위치(▲)
+};
 
 /**
  * 코스 모양 그림: 그 코스의 실제 길(shape, [경도, 위도])을 size×size 칸 안에 맞춰 그릴 SVG 경로로 바꿉니다.
  * 위도에 따라 경도 1도의 실제 거리가 달라서(제주 ≈ 0.84배) 가로를 줄여 실제 모양과 같게 하고,
  * 가로·세로 비율을 지킨 채 가운데에 놓습니다. 북쪽이 위. 점이 2개보다 적으면 null.
+ * 지나는 오름(oreums)도 같은 자리 계산으로 올려 ▲ 를 찍고, 칸 밖으로 나가지 않도록 범위에 함께 넣습니다.
  */
-export function shapeDrawing(shape: [number, number][], size = 100, pad = 12): ShapeDrawing | null {
+export function shapeDrawing(
+  shape: [number, number][],
+  size = 100,
+  pad = 12,
+  oreums: ViaOreum[] = [],
+): ShapeDrawing | null {
   if (!shape || shape.length < 2) return null;
   const lat0 = shape.reduce((sum, p) => sum + p[1], 0) / shape.length;
   const k = Math.cos((lat0 * Math.PI) / 180);
   const xs = shape.map((p) => p[0] * k);
   const ys = shape.map((p) => -p[1]); // 위도가 클수록(북쪽) 위
-  const minX = Math.min(...xs), maxX = Math.max(...xs);
-  const minY = Math.min(...ys), maxY = Math.max(...ys);
+  const ox = oreums.map((o) => o.lng * k);
+  const oy = oreums.map((o) => -o.lat);
+  const minX = Math.min(...xs, ...ox), maxX = Math.max(...xs, ...ox);
+  const minY = Math.min(...ys, ...oy), maxY = Math.max(...ys, ...oy);
   const span = Math.max(maxX - minX, maxY - minY) || 1;
   const scale = (size - pad * 2) / span;
   const offX = (size - (maxX - minX) * scale) / 2;
   const offY = (size - (maxY - minY) * scale) / 2;
   const pts = xs.map((x, i) => [offX + (x - minX) * scale, offY + (ys[i] - minY) * scale] as [number, number]);
   const d = pts.map(([x, y], i) => `${i ? "L" : "M"}${x.toFixed(1)} ${y.toFixed(1)}`).join(" ");
-  return { d, start: [Number(pts[0][0].toFixed(1)), Number(pts[0][1].toFixed(1))] };
+  const at = (x: number, y: number) => ({
+    x: Number((offX + (x - minX) * scale).toFixed(1)),
+    y: Number((offY + (y - minY) * scale).toFixed(1)),
+  });
+  return {
+    d,
+    start: [Number(pts[0][0].toFixed(1)), Number(pts[0][1].toFixed(1))],
+    oreums: oreums.map((o, i) => ({ name: o.name, ...at(ox[i], oy[i]) })),
+  };
 }
 
-/** 코스 모양 그림 SVG 글자 (지도 말풍선용 — 화면의 CourseShape 컴포넌트와 같은 모양) */
-function shapeSvg(shape: [number, number][]): string | null {
-  const g = shapeDrawing(shape);
+/** 오름 표시 ▲ 의 SVG 경로 (꼭대기 x,y 를 가운데로) */
+export function oreumMarkPath(x: number, y: number, r = 5): string {
+  const f = (n: number) => n.toFixed(1);
+  return `M${f(x)} ${f(y - r)} L${f(x + r)} ${f(y + r * 0.7)} L${f(x - r)} ${f(y + r * 0.7)} Z`;
+}
+
+/** 코스 모양 그림 SVG 글자 (지도 말풍선용 — 화면의 CourseShape 컴포넌트와 같은 모양, 오름 ▲·이름 포함) */
+function shapeSvg(shape: [number, number][], oreums: ViaOreum[] = []): string | null {
+  const g = shapeDrawing(shape, 100, 14, oreums);
   if (!g) return null;
+  const marks = g.oreums
+    .map(
+      (o) =>
+        `<path d="${oreumMarkPath(o.x, o.y)}" fill="var(--color-oreum)" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/>` +
+        `<text x="${o.x}" y="${(o.y + 15).toFixed(1)}" text-anchor="middle" font-size="6" font-weight="700" fill="var(--color-ink)" stroke="#fff" stroke-width="2" paint-order="stroke">${escapeHtml(o.name)}</text>`,
+    )
+    .join("");
   return (
     `<svg viewBox="0 0 100 100" aria-hidden="true">` +
     `<path d="${g.d}" fill="none" stroke="#fff" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>` +
     `<path d="${g.d}" fill="none" stroke="var(--color-primary)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>` +
-    `<circle cx="${g.start[0]}" cy="${g.start[1]}" r="4.5" fill="var(--color-accent)" stroke="#fff" stroke-width="2"/></svg>`
+    marks +
+    `<circle cx="${g.start[0]}" cy="${g.start[1]}" r="7" fill="none" stroke="#fff" stroke-width="4"/>` +
+    `<circle cx="${g.start[0]}" cy="${g.start[1]}" r="7" fill="none" stroke="var(--color-accent)" stroke-width="2.2"/></svg>`
   );
 }
 
@@ -187,7 +222,7 @@ const HILL_SVG =
 type PopupCourse = Pick<
   CourseSummary,
   "id" | "name" | "via" | "distance_m" | "minutes" | "difficulty" | "image_url" | "image_credit" | "image_source_url"
-> & { shape?: [number, number][] };
+> & { shape?: [number, number][]; via_oreums?: ViaOreum[] };
 
 /**
  * 지도 번호를 눌렀을 때 뜨는 말풍선(HTML 글자). 오름 사진 → 이름 → 거리·시간·난이도 → 사진 출처 → "코스 보기".
@@ -197,7 +232,7 @@ type PopupCourse = Pick<
 export function coursePopupHtml(c: PopupCourse): string {
   const oreum = escapeHtml(c.via[0] ?? c.name);
   const img = safeUrl(c.image_url);
-  const fallback = shapeSvg(c.shape ?? []) ?? HILL_SVG;
+  const fallback = shapeSvg(c.shape ?? [], c.via_oreums ?? []) ?? HILL_SVG;
   const photo = img
     ? `<img src="${img}" alt="${oreum} 사진" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"><div class="pop-hill" style="display:none">${fallback}</div>`
     : `<div class="pop-hill" role="img" aria-label="${escapeHtml(c.name)} 코스 모양">${fallback}</div>`;
