@@ -15,6 +15,7 @@ type Props = {
   markers?: CourseSummary[]; // 목록 화면의 출발점들 (순서 = 카드 번호)
   path?: [number, number][]; // 상세 화면의 길 [경도, 위도]
   center: { lat: number; lng: number; label: string }; // 기준 위치(내 위치 또는 제주시청)
+  onPick?: (courseId: number) => void; // 번호를 눌렀을 때(목록을 그 코스 기준으로 다시 늘어놓기)
   className?: string;
 };
 
@@ -23,9 +24,14 @@ function token(name: string): string {
   return getComputedStyle(document.documentElement).getPropertyValue(`--color-${name}`).trim();
 }
 
-export function CourseMap({ markers = [], path, center, className = "" }: Props) {
+export function CourseMap({ markers = [], path, center, onPick, className = "" }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const router = useRouter();
+  // onPick 이 바뀌어도 지도를 다시 만들지 않도록 최신 함수만 ref 에 담아 둡니다.
+  const pickRef = useRef(onPick);
+  useEffect(() => {
+    pickRef.current = onPick;
+  }, [onPick]);
 
   useEffect(() => {
     let map: import("leaflet").Map | null = null;
@@ -94,7 +100,10 @@ export function CourseMap({ markers = [], path, center, className = "" }: Props)
         L.marker(at, { icon, title: c.name, keyboard: true, zIndexOffset: 1000 })
           .bindPopup(coursePopupHtml(c), { minWidth: 220, maxWidth: 240, className: "oreum-popup" })
           // 보던 확대 정도는 그대로 두고 길만 그립니다(말풍선이 잘리면 Leaflet 이 지도를 조금 옮김).
-          .on("popupopen", () => drawCourse(c))
+          .on("popupopen", () => {
+            drawCourse(c);
+            pickRef.current?.(c.id);
+          })
           .on("popupclose", () => picked.clearLayers())
           .addTo(map!);
         bounds.extend(at);

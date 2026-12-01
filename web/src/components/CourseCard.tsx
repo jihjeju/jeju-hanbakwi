@@ -10,6 +10,8 @@ type Props = {
   course: CourseSummary;
   index?: number; // 지도 번호와 맞추는 순번 (1부터)
   myPosition?: boolean;
+  highlight?: boolean; // 지도에서 고른 코스(초록 테두리)
+  note?: string; // 출발점 거리 대신 보여 줄 안내 (예: "고른 코스 출발점에서 1.2km")
 };
 
 export function DifficultyBadge({ value }: { value: string }) {
@@ -20,10 +22,13 @@ export function DifficultyBadge({ value }: { value: string }) {
   );
 }
 
-export function CourseCard({ course, index, myPosition = false }: Props) {
-  const away = formatAway(course.away_m, myPosition);
+export function CourseCard({ course, index, myPosition = false, highlight = false, note }: Props) {
+  const away = note ?? (course.away_m !== null ? `출발점까지 ${formatAway(course.away_m, myPosition)}` : "");
   return (
-    <article className={`${card} transition-shadow hover:shadow-md`}>
+    <article
+      aria-current={highlight ? "true" : undefined}
+      className={`${card} transition-shadow hover:shadow-md ${highlight ? "border-primary ring-2 ring-primary" : ""}`}
+    >
       <Link href={`/courses/${course.id}`} className="flex gap-3 p-4">
         {index !== undefined && (
           <span
@@ -60,7 +65,7 @@ export function CourseCard({ course, index, myPosition = false }: Props) {
           {away && (
             <p className="flex items-center gap-1 text-xs text-muted">
               <MapPin size={12} aria-hidden="true" />
-              출발점까지 {away}
+              {away}
             </p>
           )}
         </div>

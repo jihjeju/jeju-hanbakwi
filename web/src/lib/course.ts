@@ -248,3 +248,29 @@ export function coursePopupHtml(c: PopupCourse): string {
     `<a class="pop-go" href="/courses/${c.id}" data-course="${c.id}">코스 보기 →</a></div>`
   );
 }
+
+/** 두 점 사이 거리(m). 지구를 공으로 보는 하버사인 공식 (서버 course_math.distance_m 과 같음) */
+export function distanceM(lat1: number, lng1: number, lat2: number, lng2: number): number {
+  const r = (d: number) => (d * Math.PI) / 180;
+  const a = Math.sin(r(lat2 - lat1) / 2) ** 2 + Math.cos(r(lat1)) * Math.cos(r(lat2)) * Math.sin(r(lng2 - lng1) / 2) ** 2;
+  return 2 * 6_371_000 * Math.asin(Math.sqrt(a));
+}
+
+/** 목록 한 줄: 코스 + 지도 번호(처음 순서, 1부터) + 고른 코스 출발점에서의 거리(m) */
+export type OrderedCourse<T> = { course: T; number: number; fromPicked: number | null };
+
+/**
+ * 지도에서 고른 코스를 맨 위에, 나머지는 그 코스 출발점에서 가까운 순으로 늘어놓습니다.
+ * 고른 코스가 없으면 처음 순서 그대로. 지도 번호(number)는 처음 순서를 지켜 지도의 번호와 계속 맞습니다.
+ */
+export function orderAround<T extends { id: number; start_lat: number; start_lng: number }>(
+  courses: T[],
+  pickedId: number | null,
+): OrderedCourse<T>[] {
+  const rows = courses.map((course, i) => ({ course, number: i + 1, fromPicked: null as number | null }));
+  const picked = rows.find((r) => r.course.id === pickedId);
+  if (!picked) return rows;
+  const { start_lat: lat, start_lng: lng } = picked.course;
+  for (const r of rows) r.fromPicked = Math.round(distanceM(lat, lng, r.course.start_lat, r.course.start_lng));
+  return [picked, ...rows.filter((r) => r !== picked).sort((a, b) => a.fromPicked! - b.fromPicked! || a.number - b.number)];
+}
