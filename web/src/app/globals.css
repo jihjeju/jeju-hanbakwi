@@ -144,3 +144,12 @@ body {
 .leaflet-tooltip.oreum-label::before {
   display: none;
 }
+
+/* 지도 코스 번호(원): 마우스를 올리거나 키보드로 고르면 조금 커짐 */
+.course-pin {
+  transition: transform 0.15s ease;
+}
+.leaflet-marker-icon:hover .course-pin,
+.leaflet-marker-icon:focus-visible .course-pin {
+  transform: scale(1.3);
+}

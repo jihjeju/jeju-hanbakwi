@@ -93,11 +93,12 @@ export function CourseMap({ markers = [], path, center, onPick, className = "" }
         const color = token(difficultyTone(c.difficulty));
         const icon = L.divIcon({
           className: "",
-          html: `<span style="display:flex;width:26px;height:26px;align-items:center;justify-content:center;border-radius:999px;background:${color};color:#fff;font:700 12px/1 var(--font-sans);border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.35)">${i + 1}</span>`,
+          html: `<span class="course-pin" style="display:flex;width:26px;height:26px;align-items:center;justify-content:center;border-radius:999px;background:${color};color:#fff;font:700 12px/1 var(--font-sans);border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.35)">${i + 1}</span>`,
           iconSize: [26, 26],
           iconAnchor: [13, 13],
         });
-        L.marker(at, { icon, title: c.name, keyboard: true, zIndexOffset: 1000 })
+        // riseOnHover: 마우스를 올린 번호를 다른 번호보다 위로(커질 때 가려지지 않게)
+        L.marker(at, { icon, title: c.name, keyboard: true, zIndexOffset: 1000, riseOnHover: true })
           .bindPopup(coursePopupHtml(c), { minWidth: 220, maxWidth: 240, className: "oreum-popup" })
           // 보던 확대 정도는 그대로 두고 길만 그립니다(말풍선이 잘리면 Leaflet 이 지도를 조금 옮김).
           .on("popupopen", () => {
