@@ -32,7 +32,9 @@ VS Code 에서는 `Ctrl+Shift+P` → `Tasks: Run Task` 의 "검사: …" 작업�
 | 서버 꺼졌을 때 안내 | — | ✅ 다른 서버 주소(404)일 때 "코스를 불러오지 못했어요" | ✅ |
 | 오름 사진 `api/sync_oreum_images.py` (위키백과 글 사진 + 위키미디어 공용 이름 맞는 사진) | — | ✅ 397곳 중 19곳(코스 23개)에 사진, 출처 함께 저장. 이름 없이 가까운 사진은 엉뚱해서(뱀·화장실 등) 뺌 | — |
 | 웹 카드 오른쪽 사진 · 지도 번호 말풍선(사진·숫자·출처·코스 보기) · 상세 사진 | ✅ 말풍선 3건 | ✅ | ✅ 새별오름: 카드 사진, 말풍선 → 코스 보기 → 상세 사진·출처 / 사진 없는 코스는 초록 언덕 그림 |
-| 로컬 → Supabase 옮기기 `api/copy_to_cloud.py` | — | ⏳ Supabase 프로젝트 준비 뒤 | — |
+| 로컬 → Supabase 옮기기 `api/copy_to_cloud.py` (키 입력 `api/set_cloud_env.ps1`) | — | ✅ 관광지 12 · 오름 397(사진 19) · 코스 485, Supabase 에서 다시 읽어 확인 | — |
+| 배포: api `jeju-oreum-api-blue.vercel.app` + Supabase | — | ✅ /health, /courses?band=3-5 (82개 중 1번 새별오름·사진), /oreums 397, /courses/{id} 200·404 | — |
+| 배포: web `jeju-oreum-web-six.vercel.app` | — | ✅ | ✅ 목록 485개·카드 사진·지도 번호 60개·말풍선(사진·출처)·상세(사진·숫자 6칸·지도 선·높이 그래프) |
 
 검사: 서버 pytest 23건 · 웹 lint 0건 · 타입 오류 0건 · 테스트 17건 · 빌드 성공
 
