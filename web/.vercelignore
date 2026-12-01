@@ -1,0 +1,5 @@
+# Vercel 에 올리지 않을 파일 (로컬 설정·빌드 결과)
+.env*.local
+.env.local
+.next
+node_modules
