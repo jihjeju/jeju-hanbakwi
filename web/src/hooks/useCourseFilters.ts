@@ -4,10 +4,8 @@
 // 필터를 주소에 두면 새로 고침·뒤로 가기·링크 공유를 해도 같은 결과가 나옵니다.
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import type { CourseFilters } from "@/lib/course";
+import { locateFailure, type CourseFilters, type LocateStatus } from "@/lib/course";
 import { buildQuery } from "@/lib/format";
-
-export type LocateStatus = "idle" | "finding" | "denied" | "unsupported";
 
 export function useCourseFilters(current: CourseFilters) {
   const router = useRouter();
@@ -39,7 +37,8 @@ export function useCourseFilters(current: CourseFilters) {
         setLocate("idle");
         go({ lat: pos.coords.latitude, lng: pos.coords.longitude, myPosition: true, sort: "near" });
       },
-      () => setLocate("denied"),
+      // 실패 이유(권한 거부 · 위치 못 찾음 · 시간 초과)마다 안내를 다르게 보여 줍니다.
+      (err) => setLocate(locateFailure(err.code)),
       { enableHighAccuracy: false, timeout: 10_000, maximumAge: 60_000 },
     );
   }

@@ -3,15 +3,8 @@
 // 코스 찾기 위쪽: 거리 칩 · 난이도 칩 · 정렬 · 내 위치 버튼 (루트런처럼 칩 한 줄 + 정렬)
 import { Loader2, LocateFixed } from "lucide-react";
 import { useCourseFilters } from "@/hooks/useCourseFilters";
-import { BANDS, DEFAULT_POSITION, DIFFICULTIES, SORTS, type CourseFilters } from "@/lib/course";
+import { BANDS, DEFAULT_POSITION, DIFFICULTIES, LOCATE_MESSAGE, SORTS, type CourseFilters } from "@/lib/course";
 import { chip } from "./ui";
-
-const LOCATE_MESSAGE = {
-  idle: "",
-  finding: "내 위치를 찾는 중이에요...",
-  denied: "위치를 받지 못했어요. 브라우저에서 위치 권한을 허용해 주세요.",
-  unsupported: "이 브라우저는 위치 찾기를 지원하지 않아요.",
-};
 
 export function FilterBar({ filters }: { filters: CourseFilters }) {
   const { go, locateMe, locate, pending } = useCourseFilters(filters);

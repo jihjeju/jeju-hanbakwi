@@ -118,3 +118,22 @@ export function profileChart(profile: [number, number][], width: number, height:
 export function directionsUrl(name: string, lat: number, lng: number): string {
   return `https://map.kakao.com/link/to/${encodeURIComponent(name + " 출발점")},${lat},${lng}`;
 }
+
+export type LocateStatus = "idle" | "finding" | "denied" | "unavailable" | "timeout" | "unsupported";
+
+/** 브라우저 위치 오류 번호(GeolocationPositionError.code) → 화면 상태. 1 권한 거부, 2 위치 못 찾음, 3 시간 초과 */
+export function locateFailure(code: number): LocateStatus {
+  if (code === 1) return "denied";
+  if (code === 3) return "timeout";
+  return "unavailable";
+}
+
+/** 상태별 안내 문구 */
+export const LOCATE_MESSAGE: Record<LocateStatus, string> = {
+  idle: "",
+  finding: "내 위치를 찾는 중이에요...",
+  denied: "위치 권한이 꺼져 있어요. 주소창 왼쪽 자물쇠(사이트 설정)에서 '위치'를 허용한 뒤 다시 눌러 주세요.",
+  unavailable: "이 기기에서 위치를 찾지 못했어요. (PC 는 Windows 설정 > 개인 정보 > 위치를 켜 주세요)",
+  timeout: "위치를 찾는 데 너무 오래 걸렸어요. 잠시 뒤 다시 눌러 주세요.",
+  unsupported: "이 브라우저는 위치 찾기를 지원하지 않아요.",
+};

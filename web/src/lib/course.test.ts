@@ -6,6 +6,8 @@ import {
   formatAway,
   formatDistance,
   formatMinutes,
+  LOCATE_MESSAGE,
+  locateFailure,
   parseFilters,
   profileChart,
 } from "./course";
@@ -76,5 +78,14 @@ describe("profileChart", () => {
     expect(ys[1]).toBeLessThan(ys[0]); // 160m 가 100m 보다 위
     expect(c).toMatchObject({ minEle: 100, maxEle: 160, totalM: 1000 });
     expect(c.area.endsWith("L300 100 L0 100 Z")).toBe(true);
+  });
+});
+
+describe("locateFailure", () => {
+  it("오류 번호마다 다른 상태와 안내", () => {
+    expect(locateFailure(1)).toBe("denied");
+    expect(locateFailure(2)).toBe("unavailable");
+    expect(locateFailure(3)).toBe("timeout");
+    expect(LOCATE_MESSAGE[locateFailure(2)]).not.toBe(LOCATE_MESSAGE.denied);
   });
 });
