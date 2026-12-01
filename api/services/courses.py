@@ -12,6 +12,10 @@ COURSE_SOURCE = "길 © OpenStreetMap 기여자 (ODbL) · 높이 AWS Terrain Til
 def with_numbers(course: dict, lat: float | None = None, lng: float | None = None) -> dict:
     """DB 한 줄에 예상 시간·칼로리·(위치를 주면) 출발점까지 거리를 붙입니다."""
     out = dict(course)
+    # DB 에서 붙여 온 중심 오름의 사진 칸을 코스 칸으로 펼칩니다.
+    oreum = out.pop("oreum", None) or {}
+    for key in ("image_url", "image_credit", "image_source_url"):
+        out[key] = oreum.get(key)
     out["minutes"] = estimate_minutes(course["distance_m"], course["ascent_m"])
     out["kcal"] = estimate_kcal(course["distance_m"])
     out["away_m"] = None

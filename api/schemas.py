@@ -44,6 +44,9 @@ class Oreum(BaseModel):
     lng: float
     ele: int | None = None       # 해발 높이(m), 모르면 None
     kind: str = "peak"           # peak · volcano · hill
+    image_url: str | None = None          # 오름 사진(위키미디어 공용 자유 라이선스)
+    image_credit: str | None = None       # 저작자 · 라이선스 (사진과 함께 꼭 보여 줌)
+    image_source_url: str | None = None   # 사진 원본 설명 쪽 주소
 
 
 class OreumList(BaseModel):
@@ -69,6 +72,9 @@ class CourseSummary(BaseModel):
     start_lat: float             # 출발점 = 도착점
     start_lng: float
     away_m: int | None = None    # 요청한 위치에서 출발점까지(위치를 줬을 때만)
+    image_url: str | None = None          # 중심 오름의 사진 (없으면 None)
+    image_credit: str | None = None
+    image_source_url: str | None = None
 
 
 class Course(CourseSummary):

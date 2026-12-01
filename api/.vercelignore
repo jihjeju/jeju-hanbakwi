@@ -11,3 +11,4 @@ tests
 # 코스 만들기(sync_courses.py)의 임시 파일
 .terrain
 .course_cache.json
+.photo_cache.json

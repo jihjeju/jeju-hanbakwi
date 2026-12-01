@@ -8,6 +8,7 @@ import {
   formatMinutes,
   LOCATE_MESSAGE,
   locateFailure,
+  coursePopupHtml,
   parseFilters,
   profileChart,
 } from "./course";
@@ -87,5 +88,42 @@ describe("locateFailure", () => {
     expect(locateFailure(2)).toBe("unavailable");
     expect(locateFailure(3)).toBe("timeout");
     expect(LOCATE_MESSAGE[locateFailure(2)]).not.toBe(LOCATE_MESSAGE.denied);
+  });
+});
+
+describe("coursePopupHtml", () => {
+  const base = {
+    id: 7,
+    name: "새별오름 둘레 코스",
+    via: ["새별오름"],
+    distance_m: 4820,
+    minutes: 36,
+    difficulty: "보통" as const,
+    image_url: "https://upload.wikimedia.org/a.jpg",
+    image_credit: "홍길동 · CC BY-SA 4.0",
+    image_source_url: "https://commons.wikimedia.org/wiki/File:A.jpg",
+  };
+
+  it("사진·이름·숫자·출처·코스 링크가 들어 있음", () => {
+    const html = coursePopupHtml(base);
+    expect(html).toContain('src="https://upload.wikimedia.org/a.jpg"');
+    expect(html).toContain("새별오름 둘레 코스");
+    expect(html).toContain("4.8km · 36분 · 보통");
+    expect(html).toContain('href="https://commons.wikimedia.org/wiki/File:A.jpg"');
+    expect(html).toContain('href="/courses/7"');
+  });
+
+  it("사진이 없으면 초록 언덕 그림, 출처 줄 없음", () => {
+    const html = coursePopupHtml({ ...base, image_url: null, image_credit: null, image_source_url: null });
+    expect(html).not.toContain("<img");
+    expect(html).toContain("pop-hill");
+    expect(html).not.toContain("사진:");
+  });
+
+  it("글자는 escape 하고 https 가 아닌 주소는 넣지 않음", () => {
+    const html = coursePopupHtml({ ...base, name: '<b>"x"</b>', image_url: "javascript:alert(1)" });
+    expect(html).toContain("&lt;b&gt;&quot;x&quot;&lt;/b&gt;");
+    expect(html).not.toContain("javascript:");
+    expect(html).not.toContain("<img");
   });
 });

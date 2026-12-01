@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Clock, MapPin, TrendingUp } from "lucide-react";
 import { difficultyTone, formatAway, formatDistance, formatMinutes, kindLabel } from "@/lib/course";
 import type { CourseSummary } from "@/lib/types";
+import { OreumPhoto } from "./OreumPhoto";
 import { card, difficultyBadge } from "./ui";
 
 type Props = {
@@ -63,6 +64,13 @@ export function CourseCard({ course, index, myPosition = false }: Props) {
             </p>
           )}
         </div>
+        {/* 오른쪽: 중심 오름 사진(없으면 초록 언덕 그림). 출처는 마우스를 올리면 보이고, 상세 화면에 글자로 나옵니다. */}
+        <OreumPhoto
+          url={course.image_url}
+          name={course.via[0] ?? course.name}
+          credit={course.image_credit}
+          className="size-24 shrink-0 self-center rounded-xl md:size-28"
+        />
       </Link>
     </article>
   );

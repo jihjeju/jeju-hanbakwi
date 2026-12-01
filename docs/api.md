@@ -64,7 +64,10 @@
   "lat": 33.458889,
   "lng": 126.940818,
   "ele": 182,
-  "kind": "peak"
+  "kind": "peak",
+  "image_url": "https://upload.wikimedia.org/wikipedia/commons/thumb/.../480px-....jpg",
+  "image_credit": "홍길동 · CC BY-SA 4.0",
+  "image_source_url": "https://commons.wikimedia.org/wiki/File:...jpg"
 }
 ```
 
@@ -72,6 +75,7 @@
 - 공식 "368개 오름" 목록이 아니라서 한라산 봉우리·바위 등 오름이 아닌 봉우리가 섞여 있고, 빠진 오름이 있을 수 있습니다.
 - `osm_id`: 원본 번호. `https://www.openstreetmap.org/{osm_id}` 로 원본을 볼 수 있습니다.
 - `ele`(해발 높이 m), `name_en` 은 `null` 일 수 있습니다. `kind`: `peak` · `volcano` · `hill`
+- `image_url`·`image_credit`·`image_source_url`: 오름 사진(위키미디어 공용의 자유 라이선스 사진, 가로 480px). 없으면 셋 다 `null` → 화면은 대체 그림. **사진을 보여 줄 때 `image_credit`(저작자 · 라이선스)을 함께 보여 주고 `image_source_url` 로 원본을 연결합니다.** `api/sync_oreum_images.py` 로 받습니다.
 
 ### Course (오름 러닝 코스) — 서비스: 제주오름
 
@@ -93,6 +97,9 @@
   "start_lat": 33.3612,
   "start_lng": 126.3601,
   "away_m": 1830,
+  "image_url": "https://upload.wikimedia.org/...jpg",
+  "image_credit": "홍길동 · CC BY-SA 4.0",
+  "image_source_url": "https://commons.wikimedia.org/wiki/File:...jpg",
   "path": [[126.3601, 33.3612], [126.3605, 33.3618]],
   "profile": [[0, 410], [100, 418]]
 }
@@ -103,6 +110,7 @@
 - `minutes`(예상 분): 1km 6분 30초 + 오르막 20m 마다 1분. `kcal`: 몸무게 65kg 기준(65 × km × 1.036). 화면에 이 기준을 함께 적습니다.
 - `max_grade`: 100m 간격 높이로 잰 가장 가파른 곳의 경사(%).
 - `away_m`: 요청에 `lat`·`lng` 을 주었을 때만 그 위치에서 출발점까지 곧은 거리(m). 없으면 `null`.
+- `image_url`·`image_credit`·`image_source_url`: 중심 오름(`oreum_id`)의 사진. 모양·규칙은 `Oreum` 과 같고, 없으면 `null`.
 - `path`: 길 `[경도, 위도]` 목록(GeoJSON 순서). `profile`: `[출발부터 거리 m, 높이 m]` 목록(100m 간격).
 - 자료: 길 © OpenStreetMap 기여자(ODbL), 높이 AWS Terrain Tiles(Mapzen). `api/sync_courses.py` 로 만들어 `supabase/seed_courses.sql` 에 저장합니다.
 

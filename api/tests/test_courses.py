@@ -111,3 +111,15 @@ def test_course_detail_has_path_profile_and_404(client):
     assert one["away_m"] > 0 and one["minutes"] > 0
     missing = client.get("/courses/9999")
     assert missing.status_code == 404 and "detail" in missing.json()
+
+
+def test_courses_carry_center_oreum_photo(client):
+    items = {c["id"]: c for c in client.get("/courses").json()["items"]}
+    # 1번·4번은 다랑쉬오름이 중심 → 사진과 출처가 함께 옴
+    assert items[1]["image_url"].endswith("darangswi.jpg")
+    assert items[4]["image_credit"] == "홍길동 · CC BY-SA 4.0"
+    assert "oreum" not in items[1]  # 안쪽 자료 모양은 밖으로 내보내지 않음
+    # 사진 없는 오름의 코스는 셋 다 None
+    assert items[2]["image_url"] is None and items[2]["image_source_url"] is None
+    detail = client.get("/courses/4").json()
+    assert detail["image_source_url"].startswith("https://commons.wikimedia.org/")

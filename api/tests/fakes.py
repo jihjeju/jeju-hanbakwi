@@ -45,6 +45,15 @@ OREUMS = [
     {"id": 3, "osm_id": "node/3", "name": "성산일출봉", "name_en": None, "lat": 33.458, "lng": 126.942, "ele": 182, "kind": "volcano"},
     {"id": 4, "osm_id": "node/4", "name": "아끈다랑쉬", "name_en": None, "lat": 33.472, "lng": 126.823, "ele": 186, "kind": "peak"},
 ]
+# 사진은 다랑쉬오름(1번)에만 있습니다. 나머지는 사진 없음(None)
+for _o in OREUMS:
+    _o |= {"image_url": None, "image_credit": None, "image_source_url": None}
+OREUMS[0] |= {
+    "image_url": "https://upload.wikimedia.org/darangswi.jpg",
+    "image_credit": "홍길동 · CC BY-SA 4.0",
+    "image_source_url": "https://commons.wikimedia.org/wiki/File:Darangswi.jpg",
+}
+PHOTO_KEYS = ("image_url", "image_credit", "image_source_url")
 
 
 def make_course(course_id, name, oreum_id, distance, ascent, difficulty, start, kind="loop", via=None):
@@ -97,8 +106,14 @@ class FakeRepo:
     def get_oreum(self, oreum_id):
         return next((o for o in self.oreums if o["id"] == oreum_id), None)
 
+    def _with_oreum_photo(self, course):
+        """진짜 repo 처럼 중심 오름의 사진 칸을 "oreum" 으로 붙입니다."""
+        oreum = next(o for o in self.oreums if o["id"] == course["oreum_id"])
+        return course | {"oreum": {k: oreum[k] for k in PHOTO_KEYS}}
+
     def list_courses(self):
-        return [{k: v for k, v in c.items() if k not in LIST_KEYS} for c in self.courses]
+        return [self._with_oreum_photo({k: v for k, v in c.items() if k not in LIST_KEYS}) for c in self.courses]
 
     def get_course(self, course_id):
-        return next((dict(c) for c in self.courses if c["id"] == course_id), None)
+        found = next((dict(c) for c in self.courses if c["id"] == course_id), None)
+        return found and self._with_oreum_photo(found)

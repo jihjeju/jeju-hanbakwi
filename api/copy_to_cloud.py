@@ -1,7 +1,7 @@
 """로컬 DB(도커)의 자료를 진짜 Supabase 프로젝트로 옮깁니다: 관광지(spots) · 오름(oreums) · 러닝 코스(courses).
 
 준비
-  1. Supabase 대시보드 > SQL Editor 에서 supabase/migrations/001 ~ 004 를 차례로 실행해 표를 만듭니다.
+  1. Supabase 대시보드 > SQL Editor 에서 supabase/migrations/001 ~ 005 를 차례로 실행해 표를 만듭니다.
   2. api/.env.cloud 파일을 만들고 진짜 프로젝트의 값을 넣습니다. (.env.* 는 git 에 올라가지 않습니다)
         SUPABASE_URL=https://xxxx.supabase.co
         SUPABASE_SERVICE_ROLE_KEY=...

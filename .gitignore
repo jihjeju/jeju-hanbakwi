@@ -25,3 +25,4 @@ Thumbs.db
 
 # Vercel CLI 연결 정보
 .vercel/
+.photo_cache.json

@@ -1,14 +1,14 @@
 "use client";
 
 // 코스 지도 (Leaflet + OpenStreetMap 지도 그림).
-//  - 목록 화면: 코스 출발점에 번호 동그라미. 누르면 코스 상세로.
+//  - 목록 화면: 코스 출발점에 번호 동그라미. 누르면 오름 사진이 든 말풍선 → "코스 보기" 로 상세.
 //  - 상세 화면: 코스 길(초록 선)과 출발점.
 // Leaflet 은 브라우저(window)가 있어야 해서, 화면이 뜬 뒤 useEffect 안에서 불러옵니다.
 import "leaflet/dist/leaflet.css";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
 import type { CourseSummary } from "@/lib/types";
-import { difficultyTone } from "@/lib/course";
+import { coursePopupHtml, difficultyTone } from "@/lib/course";
 
 type Props = {
   markers?: CourseSummary[]; // 목록 화면의 출발점들 (순서 = 카드 번호)
@@ -21,8 +21,6 @@ type Props = {
 function token(name: string): string {
   return getComputedStyle(document.documentElement).getPropertyValue(`--color-${name}`).trim();
 }
-
-const escapeHtml = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 export function CourseMap({ markers = [], path, center, className = "" }: Props) {
   const box = useRef<HTMLDivElement>(null);
@@ -71,10 +69,18 @@ export function CourseMap({ markers = [], path, center, className = "" }: Props)
           iconAnchor: [13, 13],
         });
         L.marker(at, { icon, title: c.name, keyboard: true })
-          .bindTooltip(escapeHtml(c.name))
-          .on("click", () => router.push(`/courses/${c.id}`))
+          .bindPopup(coursePopupHtml(c), { minWidth: 220, maxWidth: 240, className: "oreum-popup" })
           .addTo(map!);
         bounds.extend(at);
+      });
+
+      // 말풍선의 "코스 보기" 는 페이지를 새로 읽지 않고 Next 화면 이동으로 엽니다.
+      map.on("popupopen", (e) => {
+        const link = e.popup.getElement()?.querySelector<HTMLAnchorElement>("a[data-course]");
+        link?.addEventListener("click", (ev) => {
+          ev.preventDefault();
+          router.push(`/courses/${link.dataset.course}`);
+        });
       });
 
       map.fitBounds(bounds.pad(0.1), { maxZoom: path ? 16 : 13 });

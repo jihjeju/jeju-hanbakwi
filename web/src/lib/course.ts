@@ -1,6 +1,6 @@
 // 러닝 코스 화면에서 쓰는 순수 함수(같은 입력 → 같은 출력). 화면 없이 테스트합니다(course.test.ts).
 
-import type { Difficulty } from "./types";
+import type { CourseSummary, Difficulty } from "./types";
 
 /** 거리 칩. value 는 서버 /courses 의 band 값과 같습니다. */
 export const BANDS = [
@@ -137,3 +137,42 @@ export const LOCATE_MESSAGE: Record<LocateStatus, string> = {
   timeout: "위치를 찾는 데 너무 오래 걸렸어요. 잠시 뒤 다시 눌러 주세요.",
   unsupported: "이 브라우저는 위치 찾기를 지원하지 않아요.",
 };
+
+const escapeHtml = (s: string) =>
+  s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
+
+/** https 주소만 통과 (지도 말풍선 HTML 에 넣기 전 확인) */
+const safeUrl = (u: string | null) => (u && /^https:\/\//.test(u) ? escapeHtml(u) : null);
+
+/** 사진이 없을 때 쓰는 초록 언덕 그림 (OreumPhoto 의 대체 그림과 같은 모양) */
+const HILL_SVG =
+  '<svg viewBox="0 0 64 40" aria-hidden="true"><path d="M2 40 Q12 14 24 9 Q32 5 40 9 Q52 14 62 40 Z" fill="var(--color-primary)"/><path d="M24 10 Q32 17 40 10 Q32 6 24 10 Z" fill="var(--color-primary-dark)"/></svg>';
+
+type PopupCourse = Pick<
+  CourseSummary,
+  "id" | "name" | "via" | "distance_m" | "minutes" | "difficulty" | "image_url" | "image_credit" | "image_source_url"
+>;
+
+/**
+ * 지도 번호를 눌렀을 때 뜨는 말풍선(HTML 글자). 오름 사진 → 이름 → 거리·시간·난이도 → 사진 출처 → "코스 보기".
+ * 지도(Leaflet)가 HTML 글자를 받으므로, 이름·출처 같은 글자는 모두 escape 하고 주소는 https 만 넣습니다.
+ * 사진을 불러오지 못하면 그 자리에 초록 언덕 그림이 보이게 합니다.
+ */
+export function coursePopupHtml(c: PopupCourse): string {
+  const oreum = escapeHtml(c.via[0] ?? c.name);
+  const img = safeUrl(c.image_url);
+  const photo = img
+    ? `<img src="${img}" alt="${oreum} 사진" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"><div class="pop-hill" style="display:none">${HILL_SVG}</div>`
+    : `<div class="pop-hill" role="img" aria-label="${oreum} (사진 없음)">${HILL_SVG}</div>`;
+  const source = safeUrl(c.image_source_url);
+  const credit = c.image_credit
+    ? `<p class="pop-credit">사진: ${source ? `<a href="${source}" target="_blank" rel="noreferrer">${escapeHtml(c.image_credit)}</a>` : escapeHtml(c.image_credit)}</p>`
+    : "";
+  return (
+    `<div class="oreum-pop">${photo}` +
+    `<strong>${escapeHtml(c.name)}</strong>` +
+    `<p class="pop-meta">${formatDistance(c.distance_m)} · ${formatMinutes(c.minutes)} · ${escapeHtml(c.difficulty)}</p>` +
+    credit +
+    `<a class="pop-go" href="/courses/${c.id}" data-course="${c.id}">코스 보기 →</a></div>`
+  );
+}

@@ -7,7 +7,8 @@ def test_oreums_all_sorted_with_source(client):
     assert [o["name"] for o in body["items"]] == ["다랑쉬오름", "새별오름", "성산일출봉", "아끈다랑쉬"]
     assert "OpenStreetMap" in body["source"]
     first = body["items"][0]
-    assert set(first) == {"id", "osm_id", "name", "name_en", "lat", "lng", "ele", "kind"}
+    assert set(first) == {"id", "osm_id", "name", "name_en", "lat", "lng", "ele", "kind",
+                          "image_url", "image_credit", "image_source_url"}
 
 
 def test_oreums_search_by_name(client):

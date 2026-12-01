@@ -53,3 +53,63 @@ body {
 .leaflet-container {
   font-family: var(--font-sans);
 }
+
+/* 지도 번호를 누르면 뜨는 오름 말풍선 (내용: lib/course.ts coursePopupHtml) */
+.oreum-popup .leaflet-popup-content-wrapper {
+  border-radius: var(--radius-card);
+  padding: 0;
+  overflow: hidden;
+}
+.oreum-popup .leaflet-popup-content {
+  margin: 0;
+  width: 240px !important;
+}
+.oreum-pop {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-bottom: 12px;
+  color: var(--color-ink);
+}
+.oreum-pop img,
+.oreum-pop .pop-hill {
+  width: 100%;
+  height: 140px;
+  object-fit: cover;
+  background: var(--color-primary-soft);
+  margin-bottom: 6px;
+}
+.oreum-pop .pop-hill {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+.oreum-pop .pop-hill svg {
+  width: 60%;
+}
+.oreum-pop strong,
+.oreum-pop p,
+.oreum-pop .pop-go {
+  margin: 0 12px !important;
+}
+.oreum-pop strong {
+  font-size: 14px;
+  line-height: 1.35;
+}
+.oreum-pop .pop-meta {
+  color: var(--color-primary);
+  font-weight: 700;
+}
+.oreum-pop .pop-credit {
+  font-size: 11px;
+  color: var(--color-muted);
+}
+.oreum-pop .pop-credit a {
+  color: inherit;
+  text-decoration: underline;
+}
+.oreum-pop .pop-go {
+  margin-top: 4px !important;
+  font-weight: 700;
+  color: var(--color-primary-dark) !important;
+}

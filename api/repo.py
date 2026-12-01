@@ -46,7 +46,7 @@ class SupabaseRepo:
 
     # ---------- 오름 ----------
     # DB 칸 이름(source_id)을 화면에 주는 이름(osm_id)으로 바꿔 꺼냅니다.
-    OREUM_COLUMNS = "id,osm_id:source_id,name,name_en,lat,lng,ele,kind"
+    OREUM_COLUMNS = "id,osm_id:source_id,name,name_en,lat,lng,ele,kind,image_url,image_credit,image_source_url"
 
     def list_oreums(self, q: str = ""):
         """오름을 이름순으로 모두 돌려줍니다(400곳 안팎이라 한 번에). q 가 있으면 이름에 q 가 든 것만."""
@@ -65,8 +65,10 @@ class SupabaseRepo:
 
     # ---------- 러닝 코스 ----------
     # 목록에는 무거운 길(path)·높이(profile) 자료를 빼고 가져옵니다.
+    # oreum:oreums(...) 는 중심 오름(oreum_id)의 사진 칸을 함께 붙여 가져오는 PostgREST 문법입니다.
     COURSE_COLUMNS = (
-        "id,kind,name,oreum_id,via,distance_m,ascent_m,max_grade,difficulty,start_lat,start_lng"
+        "id,kind,name,oreum_id,via,distance_m,ascent_m,max_grade,difficulty,start_lat,start_lng,"
+        "oreum:oreums(image_url,image_credit,image_source_url)"
     )
 
     def list_courses(self):

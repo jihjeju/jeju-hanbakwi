@@ -1,4 +1,4 @@
-// 코스 상세: 제목·난이도 → 숫자 6칸(거리·시간·오르막·경사·칼로리·지나는 오름) → 지도(길) → 높이 그래프
+// 코스 상세: 제목·난이도·오름 사진 → 숫자 6칸(거리·시간·오르막·경사·칼로리·지나는 오름) → 지도(길) → 높이 그래프
 //            → 출발점 길 안내 → 같은 오름의 다른 코스 → 기준·출처
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -7,6 +7,7 @@ import { ArrowLeft, Navigation } from "lucide-react";
 import { CourseCard, DifficultyBadge } from "@/components/CourseCard";
 import { CourseMap } from "@/components/CourseMap";
 import { ElevationChart } from "@/components/ElevationChart";
+import { OreumPhoto, PhotoCredit } from "@/components/OreumPhoto";
 import { ErrorState } from "@/components/States";
 import { btnOutline, btnPrimary, card } from "@/components/ui";
 import { getCourse, getCourses } from "@/lib/api";
@@ -60,20 +61,30 @@ export default async function CoursePage({ params }: Props) {
         <ArrowLeft size={16} aria-hidden="true" /> 코스 목록
       </Link>
 
-      <header className="space-y-2">
-        <div className="flex items-center gap-2 text-sm text-muted">
-          <span>{kindLabel(course.kind)}</span>
-          <DifficultyBadge value={course.difficulty} />
-        </div>
-        <h1 className="text-2xl font-extrabold md:text-3xl">{course.name}</h1>
-        <ul className="flex flex-wrap gap-1.5" aria-label="지나는 오름">
-          {course.via.map((name) => (
-            <li key={name} className="rounded-pill bg-primary-soft px-3 py-1 text-xs font-semibold text-primary">
-              {name}
-            </li>
-          ))}
-        </ul>
-      </header>
+      <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-[minmax(0,1fr)_20rem]">
+        <header className="space-y-2">
+          <div className="flex items-center gap-2 text-sm text-muted">
+            <span>{kindLabel(course.kind)}</span>
+            <DifficultyBadge value={course.difficulty} />
+          </div>
+          <h1 className="text-2xl font-extrabold md:text-3xl">{course.name}</h1>
+          <ul className="flex flex-wrap gap-1.5" aria-label="지나는 오름">
+            {course.via.map((name) => (
+              <li key={name} className="rounded-pill bg-primary-soft px-3 py-1 text-xs font-semibold text-primary">
+                {name}
+              </li>
+            ))}
+          </ul>
+        </header>
+        <figure className="space-y-1.5">
+          <OreumPhoto
+            url={course.image_url}
+            name={course.via[0] ?? course.name}
+            className="aspect-[4/3] w-full rounded-card"
+          />
+          <PhotoCredit credit={course.image_credit} sourceUrl={course.image_source_url} />
+        </figure>
+      </div>
 
       <dl className="grid grid-cols-3 gap-2 md:grid-cols-6">
         {stats.map((s) => (
