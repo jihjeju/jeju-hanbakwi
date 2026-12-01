@@ -20,6 +20,9 @@ export const SORTS = [
 
 export const DIFFICULTIES: Difficulty[] = ["쉬움", "보통", "어려움"];
 
+/** 코스 찾기 목록·지도에 한 번에 보여 줄 코스 수 */
+export const LIST_SIZE = 10;
+
 /** 위치를 모를 때 기준점: 제주시청 */
 export const DEFAULT_POSITION = { lat: 33.4996, lng: 126.5312, label: "제주시청" };
 
