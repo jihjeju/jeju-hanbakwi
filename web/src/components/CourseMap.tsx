@@ -2,7 +2,7 @@
 
 // 코스 지도 (Leaflet + OpenStreetMap 지도 그림).
 //  - 목록 화면: 코스 출발점에 번호 동그라미. 누르면 그 코스의 길(초록 선)과 지나는 오름(▲)을 지도에 그리고
-//    코스에 맞춰 확대 + 오름 사진이 든 말풍선 → "코스 보기" 로 상세. 말풍선을 닫으면 길을 지웁니다.
+//    (지도 확대 정도는 그대로) 오름 사진이 든 말풍선 → "코스 보기" 로 상세. 말풍선을 닫으면 길을 지웁니다.
 //  - 상세 화면: 코스 길(초록 선)과 출발점.
 // Leaflet 은 브라우저(window)가 있어야 해서, 화면이 뜬 뒤 useEffect 안에서 불러옵니다.
 import "leaflet/dist/leaflet.css";
@@ -66,7 +66,7 @@ export function CourseMap({ markers = [], path, center, className = "" }: Props)
         picked.clearLayers();
         // 목록에는 줄인 길(shape, 48점)이 있어 서버를 다시 부르지 않고 바로 그립니다. (자세한 길은 상세 화면)
         const line = c.shape.map(([lng, lat]) => L.latLng(lat, lng));
-        if (line.length < 2) return null;
+        if (line.length < 2) return;
         L.polyline(line, { color: "#fff", weight: 8, opacity: 0.9, interactive: false }).addTo(picked);
         L.polyline(line, { color: token("primary"), weight: 4.5, interactive: false }).addTo(picked);
         c.via_oreums.forEach((o) => {
@@ -80,9 +80,6 @@ export function CourseMap({ markers = [], path, center, className = "" }: Props)
             .bindTooltip(o.name, { permanent: true, direction: "bottom", offset: [0, 4], className: "oreum-label" })
             .addTo(picked);
         });
-        const area = L.latLngBounds(line);
-        c.via_oreums.forEach((o) => area.extend([o.lat, o.lng]));
-        return area;
       };
 
       markers.forEach((c, i) => {
@@ -96,14 +93,8 @@ export function CourseMap({ markers = [], path, center, className = "" }: Props)
         });
         L.marker(at, { icon, title: c.name, keyboard: true, zIndexOffset: 1000 })
           .bindPopup(coursePopupHtml(c), { minWidth: 220, maxWidth: 240, className: "oreum-popup" })
-          .on("popupopen", (e) => {
-            const area = drawCourse(c);
-            if (!area) return;
-            // 코스가 다 보이게 확대한 뒤, 말풍선이 잘리지 않게 출발점을 조금 아래로 옮깁니다.
-            map!.fitBounds(area, { padding: [30, 30], maxZoom: 15, animate: false });
-            const h = e.popup.getElement()?.offsetHeight ?? 0;
-            map!.panInside(at, { paddingTopLeft: [20, h + 30], paddingBottomRight: [20, 20], animate: false });
-          })
+          // 보던 확대 정도는 그대로 두고 길만 그립니다(말풍선이 잘리면 Leaflet 이 지도를 조금 옮김).
+          .on("popupopen", () => drawCourse(c))
           .on("popupclose", () => picked.clearLayers())
           .addTo(map!);
         bounds.extend(at);
