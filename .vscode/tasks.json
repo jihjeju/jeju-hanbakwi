@@ -2,13 +2,53 @@
   "version": "2.0.0",
   "tasks": [
     {
-      "label": "웹 실행 (web · localhost:3000)",
+      "label": "1. 서버 실행 (api · localhost:8000)",
+      "type": "shell",
+      "command": ".venv/bin/python -m uvicorn main:app --reload",
+      "windows": {
+        "command": ".venv\\Scripts\\python.exe -m uvicorn main:app --reload"
+      },
+      "options": {
+        "cwd": "${workspaceFolder}/api",
+        "env": {
+          "PYTHONUTF8": "1"
+        }
+      },
+      "isBackground": true,
+      "problemMatcher": []
+    },
+    {
+      "label": "2. 웹 실행 (web · localhost:3000)",
       "type": "shell",
       "command": "npm run dev",
       "options": {
         "cwd": "${workspaceFolder}/web"
       },
       "isBackground": true,
+      "problemMatcher": []
+    },
+    {
+      "label": "서버 + 웹 함께 실행",
+      "dependsOn": [
+        "1. 서버 실행 (api · localhost:8000)",
+        "2. 웹 실행 (web · localhost:3000)"
+      ],
+      "problemMatcher": []
+    },
+    {
+      "label": "검사: 서버 테스트 (pytest)",
+      "type": "shell",
+      "command": ".venv/bin/python -m pytest -q",
+      "windows": {
+        "command": ".venv\\Scripts\\python.exe -m pytest -q"
+      },
+      "options": {
+        "cwd": "${workspaceFolder}/api",
+        "env": {
+          "PYTHONUTF8": "1"
+        }
+      },
+      "group": "test",
       "problemMatcher": []
     },
     {
