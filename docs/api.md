@@ -75,7 +75,7 @@
 - 공식 "368개 오름" 목록이 아니라서 한라산 봉우리·바위 등 오름이 아닌 봉우리가 섞여 있고, 빠진 오름이 있을 수 있습니다.
 - `osm_id`: 원본 번호. `https://www.openstreetmap.org/{osm_id}` 로 원본을 볼 수 있습니다.
 - `ele`(해발 높이 m), `name_en` 은 `null` 일 수 있습니다. `kind`: `peak` · `volcano` · `hill`
-- `image_url`·`image_credit`·`image_source_url`: 오름 사진(위키미디어 공용의 자유 라이선스 사진, 가로 480px). 없으면 셋 다 `null` → 화면은 대체 그림. **사진을 보여 줄 때 `image_credit`(저작자 · 라이선스)을 함께 보여 주고 `image_source_url` 로 원본을 연결합니다.** `api/sync_oreum_images.py` 로 받습니다.
+- `image_url`·`image_credit`·`image_source_url`: 오름 사진(위키미디어 공용의 자유 라이선스 사진 또는 한국관광공사 포토코리아의 공공누리 1유형 사진). 없으면 셋 다 `null` → 화면은 대체 그림. **사진을 보여 줄 때 `image_credit`(저작자 · 라이선스)을 함께 보여 주고 `image_source_url` 로 원본을 연결합니다.** `api/sync_oreum_images.py` 로 받습니다.
 
 ### Course (오름 러닝 코스) — 서비스: 제주오름
 

@@ -8,7 +8,9 @@
      이름이 같은 다른 산(동명이산)을 고르지 않도록, 글의 좌표가 오름에서 3km 안일 때만 씁니다.
      (좌표가 없는 글은 이름에 '오름'이 들어 있을 때만)
   2. 없으면 위키미디어 공용의 위치 있는 사진 중, 오름 2km 안에서 찍었고 파일 이름에 오름 이름이 들어간 가장 가까운 것.
-  3. 그래도 없으면 사진 없음(null) → 화면은 대체 그림.
+  3. 없으면 한국관광공사 관광사진(포토코리아, 공공누리 1유형)에서 오름 이름으로 찾은 사진.
+     사진 제목에 오름 이름이 들어 있고 촬영지가 제주인 것만 씁니다. (api/.env 의 TOUR_API_KEY 가 있을 때만)
+  4. 그래도 없으면 사진 없음(null) → 화면은 대체 그림.
      (이름 없이 "가장 가까운 사진"을 고르면 뱀·도롱뇽·화장실 사진처럼 오름과 상관없는 사진이 섞여서 쓰지 않습니다)
 위키미디어는 자주 부르면 막으므로, 공용 사진 위치는 오름마다 묻지 않고 제주를 칸으로 나눠 한꺼번에 받습니다
 (.photo_cache.json 에 저장해 두고 다시 실행하면 이어서 합니다).
@@ -24,6 +26,8 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
+from dotenv import dotenv_values
+
 from repo import get_repo
 from services.course_math import distance_m
 
@@ -35,6 +39,8 @@ THUMB_WIDTH = 480
 OUT = Path(__file__).parent.parent / "supabase" / "seed_oreum_images.sql"
 CACHE = Path(__file__).parent / ".photo_cache.json"
 NEAR_NAME_M = 2000     # 이름이 맞으면 쓰는 거리
+TOUR_PHOTO = "https://apis.data.go.kr/B551011/PhotoGalleryService1/gallerySearchList1"
+TOUR_CREDIT_SITE = "https://phoko.visitkorea.or.kr"  # 포토코리아 (사진마다 따로 주소가 없어 사이트로 연결)
 
 # 자유 라이선스로 보지 않는 것(혹시 섞여 있으면 버림)
 NOT_FREE = re.compile(r"fair use|non-free|비자유", re.I)
@@ -110,9 +116,11 @@ def commons_photos_in_jeju() -> list[dict]:
                 {"title": h["title"], "lat": h["lat"], "lng": h["lon"]} for h in body["query"]["geosearch"]
             ]
             CACHE.write_text(json.dumps(cache, ensure_ascii=False), "utf-8")
-            print(f"  사진 위치 칸 {len(cache)}/32: {len(cache[key])}장", flush=True)
+            print(f"  사진 위치 칸: {len(cache[key])}장", flush=True)
     seen, photos = set(), []
-    for hits in cache.values():
+    for key, hits in cache.items():
+        if key.startswith("tour:"):
+            continue  # 관광사진 API 결과(같은 파일에 함께 저장)는 여기서 쓰지 않음
         for h in hits:
             if h["title"] not in seen:
                 seen.add(h["title"])
@@ -164,6 +172,55 @@ def file_info(names: list[str]) -> dict[str, dict]:
     return info
 
 
+def tour_title_matches(name: str, title: str) -> bool:
+    """사진 제목이 이 오름을 가리키는가.
+    - 이름 앞에 다른 한글이 붙으면 다른 곳 (예: "돌오름" ↔ "안돌오름", "물오름" ↔ "정물오름")
+    - 이름이 오름·봉·산·악으로 끝나지 않으면(예: "사려니") 제목에 "이름+오름"이 있어야 함 ("사려니숲길" 제외)
+    """
+    word = name if re.search(r"(오름|봉|산|악)$", name) else name + "오름"
+    return re.search(r"(?<![가-힣])" + re.escape(word), title) is not None
+
+
+def from_tour_photos(oreums: list[dict], key: str) -> dict[str, dict]:
+    """한국관광공사 관광사진 API 에서 오름 이름으로 찾기 → osm_id: {image_url, image_credit, image_source_url}
+
+    하루 1,000번까지라서 받은 결과는 .photo_cache.json 에 저장해 두고 다시 묻지 않습니다.
+    """
+    cache = json.loads(CACHE.read_text("utf-8")) if CACHE.exists() else {}
+    found = {}
+    asked = 0
+    for o in oreums:
+        ck = f"tour:{o['name']}"
+        if ck not in cache:
+            params = {"serviceKey": key, "MobileOS": "ETC", "MobileApp": "JejuOreum", "_type": "json",
+                      "numOfRows": 30, "pageNo": 1, "keyword": o["name"]}
+            try:
+                with urllib.request.urlopen(TOUR_PHOTO + "?" + urllib.parse.urlencode(params), timeout=30) as res:
+                    body = json.load(res)
+            except (OSError, ValueError):
+                continue  # 실패하면 다음 실행 때 다시
+            items = ((body.get("response", {}).get("body", {}).get("items") or {}).get("item")) or []
+            if isinstance(items, dict):
+                items = [items]
+            cache[ck] = [
+                {k: it.get(k, "") for k in ("galTitle", "galPhotographyLocation", "galPhotographer", "galWebImageUrl")}
+                for it in items
+            ]
+            CACHE.write_text(json.dumps(cache, ensure_ascii=False), "utf-8")
+            asked += 1
+            time.sleep(0.2)
+        for it in cache[ck]:
+            if tour_title_matches(o["name"], it["galTitle"]) and "제주" in it["galPhotographyLocation"]                     and it["galWebImageUrl"].startswith("http"):
+                found[o["osm_id"]] = {
+                    "image_url": it["galWebImageUrl"].replace("http://", "https://"),
+                    "image_credit": f"{it['galPhotographer'] or '한국관광공사'} · 한국관광공사 포토코리아 (공공누리 1유형)",
+                    "image_source_url": TOUR_CREDIT_SITE,
+                }
+                break
+    print(f"관광사진 API: {asked}번 물음, 사진 찾은 오름 {len(found)}곳", flush=True)
+    return found
+
+
 def sql_text(v) -> str:
     return "null" if v is None else "'" + str(v).replace("'", "''") + "'"
 
@@ -181,17 +238,25 @@ def main():
                 chosen[o["osm_id"]] = name
     print(f"사진을 고른 오름: {len(chosen)}곳", flush=True)
     info = file_info(sorted(set(chosen.values())))
+    pictures = {o["osm_id"]: info[chosen[o["osm_id"]]] for o in oreums if chosen.get(o["osm_id"]) in info}
+
+    tour_key = dotenv_values(Path(__file__).parent / ".env").get("TOUR_API_KEY", "").strip()
+    if tour_key:
+        rest = [o for o in oreums if o["osm_id"] not in pictures]
+        pictures |= from_tour_photos(rest, tour_key)
+    else:
+        print("TOUR_API_KEY 가 없어 관광사진은 건너뜁니다.", flush=True)
 
     lines = [
         "-- seed_oreum_images.sql — 오름 사진 (api/sync_oreum_images.py 가 만든 파일, 직접 고치지 마세요)",
         "-- 005_oreum_images.sql 와 seed_oreums.sql 다음에 실행합니다. 여러 번 실행해도 안전합니다.",
-        "-- 사진: 위키미디어 공용(Wikimedia Commons) 자유 라이선스 — 저작자·라이선스를 화면에 꼭 표시합니다.",
+        "-- 사진: 위키미디어 공용(자유 라이선스) · 한국관광공사 포토코리아(공공누리 1유형) — 출처를 화면에 꼭 표시합니다.",
         f"-- 만든 날: {time.strftime('%Y-%m-%d')}",
         "",
     ]
     count = 0
     for o in oreums:
-        pic = info.get(chosen.get(o["osm_id"], ""))
+        pic = pictures.get(o["osm_id"])
         if not pic:
             continue
         count += 1

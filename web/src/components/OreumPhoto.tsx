@@ -53,8 +53,9 @@ export function PhotoCredit({ credit, sourceUrl }: { credit: string | null; sour
         </a>
       ) : (
         credit
-      )}{" "}
-      (위키미디어 공용)
+      )}
+      {/* 위키미디어 사진은 저작자·라이선스만 적혀 있어 어디 사진인지 덧붙입니다(관광공사 사진은 출처 글에 이미 있음). */}
+      {sourceUrl?.includes("wikimedia.org") && " (위키미디어 공용)"}
     </p>
   );
 }
