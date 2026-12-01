@@ -21,6 +21,7 @@ export function useCourseFilters(current: CourseFilters) {
       // 기준점(제주시청)일 때는 위치를 주소에 넣지 않습니다. 내 위치는 약 100m 단위로만 줄여 넣습니다(정확한 위치가 링크로 퍼지지 않게).
       lat: f.myPosition ? f.lat.toFixed(3) : "",
       lng: f.myPosition ? f.lng.toFixed(3) : "",
+      q: f.q,
     });
     startTransition(() => router.replace(`/${query}`, { scroll: false }));
   }

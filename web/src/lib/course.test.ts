@@ -11,6 +11,7 @@ import {
   coursePopupHtml,
   shapeDrawing,
   orderAround,
+  cleanSearch,
   distanceM,
   parseFilters,
   profileChart,
@@ -25,6 +26,7 @@ describe("parseFilters", () => {
       lat: DEFAULT_POSITION.lat,
       lng: DEFAULT_POSITION.lng,
       myPosition: false,
+      q: "",
     });
   });
 
@@ -233,5 +235,17 @@ describe("orderAround (지도에서 고른 코스 기준 정렬)", () => {
   it("distanceM: 위도 1도 ≈ 111km", () => {
     expect(distanceM(33, 126.5, 34, 126.5)).toBeGreaterThan(111_000);
     expect(distanceM(33, 126.5, 34, 126.5)).toBeLessThan(111_400);
+  });
+});
+
+describe("검색어", () => {
+  it("앞뒤 빈칸을 없애고 30자까지", () => {
+    expect(cleanSearch("  새별 ")).toBe("새별");
+    expect(cleanSearch(undefined)).toBe("");
+    expect(cleanSearch("가".repeat(40))).toHaveLength(30);
+  });
+  it("주소의 q 를 필터로", () => {
+    expect(parseFilters({ q: " 다랑쉬 " }).q).toBe("다랑쉬");
+    expect(parseFilters({ q: ["a", "b"] }).q).toBe(""); // 같은 이름이 두 번이면 무시
   });
 });

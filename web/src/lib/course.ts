@@ -30,7 +30,16 @@ export type CourseFilters = {
   lat: number;
   lng: number;
   myPosition: boolean; // true = 브라우저에서 받은 내 위치, false = 기준점(제주시청)
+  q: string; // 검색어 (코스·오름 이름 일부). 위쪽 줄 검색 칸에서 넣습니다
 };
+
+/** 검색어 최대 길이 (서버 /courses 의 q 와 같음) */
+export const SEARCH_MAX = 30;
+
+/** 검색어 다듬기: 앞뒤 빈칸을 없애고 30자까지 */
+export function cleanSearch(text: string | undefined): string {
+  return (text ?? "").trim().slice(0, SEARCH_MAX);
+}
 
 const pick = (value: string | undefined, allowed: readonly string[], fallback: string) =>
   value !== undefined && allowed.includes(value) ? value : fallback;
@@ -54,6 +63,7 @@ export function parseFilters(sp: Record<string, string | string[] | undefined>):
     lat: mine ? lat : DEFAULT_POSITION.lat,
     lng: mine ? lng : DEFAULT_POSITION.lng,
     myPosition: mine,
+    q: cleanSearch(one("q")),
   };
 }
 

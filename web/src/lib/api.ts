@@ -46,6 +46,7 @@ export function getCourses(f: Partial<CourseFilters> & { oreum_id?: number }, si
     lat: f.lat,
     lng: f.lng,
     oreum_id: f.oreum_id,
+    q: f.q,
     size,
   });
   return getJson<CourseList>(`/courses${query}`, 600);
