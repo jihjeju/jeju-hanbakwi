@@ -3,14 +3,18 @@ import 'package:flutter/foundation.dart';
 import '../api/api_client.dart';
 import '../format.dart';
 import '../models/course.dart';
+import '../search_history.dart';
 import 'safe_notifier.dart';
 
 /// 코스 찾기 화면의 상태: 거리 칩 · 난이도 · 정렬 · 검색어 · 개수("더 보기") · 지도에서 고른 코스 · 목록.
 /// 웹의 첫 화면(app/page.tsx + useCourseFilters)과 같은 규칙입니다. 위젯을 쓰지 않아 화면 없이 테스트합니다.
 class CoursesController extends ChangeNotifier with SafeNotifier {
-  CoursesController({required this.api});
+  CoursesController({required this.api, SearchHistoryStore? history}) : history = history ?? MemorySearchHistoryStore();
 
   final ApiClient api;
+
+  /// 최근 검색어를 저장하는 곳 (앱은 휴대폰에, 테스트는 메모리에)
+  final SearchHistoryStore history;
 
   // ---- 조건 ----
   String band = '';
@@ -37,6 +41,9 @@ class CoursesController extends ChangeNotifier with SafeNotifier {
   /// 검색 칸 추천용 오름 이름(코스가 지나는 오름). 못 받아도 검색은 됩니다.
   List<String> oreumNames = [];
 
+  /// 최근 검색어 (새것이 앞, 최대 5개) — 검색 칸 아래에 보여 주고 하나씩·전체 지울 수 있음
+  List<String> searches = [];
+
   /// 요청 순번 — 늦게 도착한 옛 응답을 버리는 데 씁니다.
   int _requestId = 0;
 
@@ -48,8 +55,27 @@ class CoursesController extends ChangeNotifier with SafeNotifier {
 
   /// 화면이 처음 열릴 때 한 번
   Future<void> start() async {
-    await Future.wait([_loadNames(), reload()]);
+    await Future.wait([_loadNames(), _loadSearches(), reload()]);
   }
+
+  Future<void> _loadSearches() async {
+    final saved = await history.load();
+    if (isDisposed) return;
+    searches = saved;
+    notifyListeners();
+  }
+
+  void _saveSearches(List<String> next) {
+    searches = next;
+    notifyListeners();
+    history.save(next); // 기다리지 않음: 저장이 늦어도 화면은 바로 바뀜
+  }
+
+  /// 최근 검색어 하나 지우기
+  void removeSearchHistory(String text) => _saveSearches(removeSearch(searches, text));
+
+  /// 최근 검색어 모두 지우기
+  void clearSearchHistory() => _saveSearches(const []);
 
   Future<void> _loadNames() async {
     try {
@@ -67,7 +93,11 @@ class CoursesController extends ChangeNotifier with SafeNotifier {
   Future<void> setBand(String value) => _change(() => band = value);
   Future<void> setDifficulty(String value) => _change(() => difficulty = difficulty == value ? '' : value);
   Future<void> setSort(String value) => _change(() => sort = value);
-  Future<void> search(String text) => _change(() => q = cleanSearch(text));
+  Future<void> search(String text) {
+    final next = addSearch(searches, text); // 빈 글(검색 지우기)은 기록하지 않음
+    if (!identical(next, searches)) _saveSearches(next);
+    return _change(() => q = cleanSearch(text));
+  }
 
   Future<void> _change(void Function() apply) {
     apply();

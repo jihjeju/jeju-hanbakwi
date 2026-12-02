@@ -31,7 +31,7 @@ class _CoursesScreenState extends State<CoursesScreen> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _c ??= CoursesController(api: AppScope.of(context).api)..start();
+    _c ??= CoursesController(api: AppScope.of(context).api, history: AppScope.of(context).history)..start();
   }
 
   @override
@@ -77,6 +77,7 @@ class _CoursesScreenState extends State<CoursesScreen> {
                 const Text('${Brand.tagline} — ${Brand.intro}', style: TextStyle(fontSize: 13, color: AppColors.muted)),
                 const SizedBox(height: 12),
                 SearchField(names: c.oreumNames, initial: c.q, onSearch: c.search),
+                if (c.searches.isNotEmpty) _RecentSearches(c: c),
                 if (c.q.isNotEmpty) _SearchBanner(q: c.q, onClear: () => c.search('')),
                 const SizedBox(height: 12),
                 _Filters(c: c),
@@ -85,6 +86,9 @@ class _CoursesScreenState extends State<CoursesScreen> {
                   SizedBox(height: 260, child: ErrorView(message: c.error!, onRetry: c.reload))
                 else ...[
                   ClipRRect(
+                    // 위쪽의 "최근 검색"·"검색 결과" 줄이 생기고 없어져도 지도를 새로 만들지 않도록 이름표(key)를 붙임.
+                    // (이름표가 없으면 목록 순서가 밀려 지도가 새로 만들어지고, 지도 그림(타일)이 비어 보였음)
+                    key: const ValueKey('course-map'),
                     borderRadius: BorderRadius.circular(AppRadius.card),
                     child: SizedBox(
                       height: 300,
@@ -131,6 +135,55 @@ class _CoursesScreenState extends State<CoursesScreen> {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// 최근 검색어: 누르면 다시 검색, × 로 하나 지우기, "전체 삭제" 로 모두 지우기
+class _RecentSearches extends StatelessWidget {
+  const _RecentSearches({required this.c});
+  final CoursesController c;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Row(
+        children: [
+          const Text('최근 검색', style: TextStyle(fontSize: 12, color: AppColors.muted)),
+          const SizedBox(width: 8),
+          Expanded(
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  for (final q in c.searches) ...[
+                    InputChip(
+                      label: Text(q, style: const TextStyle(fontSize: 12)),
+                      visualDensity: VisualDensity.compact,
+                      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      onPressed: () => c.search(q),
+                      onDeleted: () => c.removeSearchHistory(q),
+                      deleteIcon: const Icon(Icons.close, size: 14),
+                      deleteButtonTooltipMessage: '$q 검색 기록 지우기',
+                    ),
+                    const SizedBox(width: 6),
+                  ],
+                ],
+              ),
+            ),
+          ),
+          TextButton(
+            onPressed: c.clearSearchHistory,
+            style: TextButton.styleFrom(
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              minimumSize: Size.zero,
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            ),
+            child: const Text('전체 삭제', style: TextStyle(fontSize: 12, color: AppColors.muted)),
+          ),
+        ],
       ),
     );
   }

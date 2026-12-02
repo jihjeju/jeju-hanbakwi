@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jeju_hanbakwi/app.dart';
+import 'package:jeju_hanbakwi/search_history.dart';
 import 'package:jeju_hanbakwi/widgets/course_map.dart';
 
 import 'support.dart';
@@ -15,7 +16,7 @@ void main() {
     tester.view.physicalSize = const Size(1800, 6500);
     tester.view.devicePixelRatio = 2.6;
     addTearDown(tester.view.reset);
-    await tester.pumpWidget(JejuApp(api: FakeApi(courses: [for (var i = 1; i <= 12; i++) course(id: i, name: '코스 $i', away: 1000 + i)])));
+    await tester.pumpWidget(JejuApp(api: FakeApi(courses: [for (var i = 1; i <= 12; i++) course(id: i, name: '코스 $i', away: 1000 + i)]), history: MemorySearchHistoryStore()));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
 

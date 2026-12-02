@@ -26,8 +26,6 @@ TileLayer osmTiles() => TileLayer(
   urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
   // OSM 타일 서버는 앱을 알아볼 수 있는 이름을 요구합니다.
   userAgentPackageName: 'com.goldmagnet.jejuhanbakwi',
-  // 타일이 서서히 나타나는(페이드) 기본 방식은 지도를 처음 열 때 만지기 전까지 그림이 안 보였습니다. 바로 보이게 합니다.
-  tileDisplay: const TileDisplay.instantaneous(),
   tileBuilder: (context, tile, _) => ColorFiltered(colorFilter: const ColorFilter.matrix(illustTileMatrix), child: tile),
 );
 

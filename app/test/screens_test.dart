@@ -6,6 +6,7 @@ import 'package:jeju_hanbakwi/app.dart';
 import 'package:jeju_hanbakwi/models/course.dart';
 import 'package:jeju_hanbakwi/screens/course_detail_screen.dart';
 import 'package:jeju_hanbakwi/app_scope.dart';
+import 'package:jeju_hanbakwi/search_history.dart';
 import 'package:jeju_hanbakwi/theme.dart';
 import 'package:jeju_hanbakwi/widgets/elevation_chart.dart';
 
@@ -24,7 +25,7 @@ void main() {
 
   Future<void> pumpApp(WidgetTester tester, FakeApi api) async {
     wideView(tester);
-    await tester.pumpWidget(JejuApp(api: api));
+    await tester.pumpWidget(JejuApp(api: api, history: MemorySearchHistoryStore()));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
   }
@@ -78,6 +79,7 @@ void main() {
     await tester.pumpWidget(
       AppScope(
         api: FakeApi(courses: [course(id: 1), course(id: 2, name: '다른 코스')]),
+        history: MemorySearchHistoryStore(),
         child: MaterialApp(theme: buildTheme(), home: const CourseDetailScreen(courseId: 1)),
       ),
     );
@@ -95,7 +97,7 @@ void main() {
   testWidgets('코스 상세: 없는 코스 안내', (tester) async {
     wideView(tester);
     await tester.pumpWidget(
-      AppScope(api: FakeApi(), child: MaterialApp(theme: buildTheme(), home: const CourseDetailScreen(courseId: 404))),
+      AppScope(api: FakeApi(), history: MemorySearchHistoryStore(), child: MaterialApp(theme: buildTheme(), home: const CourseDetailScreen(courseId: 404))),
     );
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));

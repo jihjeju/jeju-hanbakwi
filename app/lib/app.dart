@@ -5,18 +5,23 @@ import 'package:flutter/material.dart';
 import 'api/api_client.dart';
 import 'app_scope.dart';
 import 'brand.dart';
+import 'search_history.dart';
 import 'screens/home_shell.dart';
 import 'theme.dart';
 
-/// 앱의 뿌리. api 를 밖에서 받으므로 테스트에서 가짜 서버를 넣을 수 있습니다.
+/// 앱의 뿌리. api·최근 검색어 저장소를 밖에서 받으므로 테스트에서 가짜를 넣을 수 있습니다.
 class JejuApp extends StatelessWidget {
-  const JejuApp({super.key, required this.api});
+  const JejuApp({super.key, required this.api, this.history});
   final ApiClient api;
+
+  /// 없으면 휴대폰에 저장(shared_preferences)
+  final SearchHistoryStore? history;
 
   @override
   Widget build(BuildContext context) {
     return AppScope(
       api: api,
+      history: history ?? PrefsSearchHistoryStore(),
       child: MaterialApp(
         title: Brand.name,
         debugShowCheckedModeBanner: false,
