@@ -5,7 +5,7 @@
 //  - 지도 번호를 누르면 그 코스가 맨 위, 그 아래에 모든 코스 중 그 코스 출발점에서 가까운 10개(서버에서 찾음)
 import { ChevronDown, RotateCcw } from "lucide-react";
 import { useCourseFilters } from "@/hooks/useCourseFilters";
-import { LIST_MAX, LIST_SIZE, formatDistance, mapFitKey, type CourseFilters } from "@/lib/course";
+import { LIST_MAX, LIST_SIZE, formatDistance, mapFitKey, courseNo, type CourseFilters } from "@/lib/course";
 import type { CourseSummary } from "@/lib/types";
 import { CourseCard } from "./CourseCard";
 import { CourseMap } from "./CourseMap";
@@ -68,7 +68,7 @@ export function CourseExplorer({ courses, total, source, center, filters, picked
               <li key={c.id}>
                 <CourseCard
                   course={c}
-                  index={i + 1}
+                  index={courseNo(c, i)}
                   myPosition={filters.myPosition}
                   highlight={picked !== null && i === 0}
                   note={

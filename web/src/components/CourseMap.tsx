@@ -14,7 +14,7 @@ import { useRouter } from "next/navigation";
 import { Info } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { CourseSummary } from "@/lib/types";
-import { coursePopupHtml, difficultyTone } from "@/lib/course";
+import { courseNo, coursePopupHtml, difficultyTone } from "@/lib/course";
 import { JEJU_BOUNDS, JEJU_MIN_ZOOM, coursePinHtml } from "@/lib/mapStyle";
 import { arrowGaps, arrowMarks, gradeSegments, kmMarks, metersPerPixel, type LngLat } from "@/lib/route";
 
@@ -208,7 +208,7 @@ export function CourseMap({
       let pickedMarker: Leaflet.Marker | null = null;
 
       markers.forEach((c, i) => {
-        const pin = coursePinHtml(i + 1, token(difficultyTone(c.difficulty)));
+        const pin = coursePinHtml(courseNo(c, i), token(difficultyTone(c.difficulty)));
         const icon = L.divIcon({ className: "", html: pin.html, iconSize: pin.size, iconAnchor: pin.anchor });
         // riseOnHover: 마우스를 올린 번호를 다른 번호보다 위로(커질 때 가려지지 않게)
         const marker = L.marker([c.start_lat, c.start_lng], {

@@ -29,6 +29,11 @@ void main() {
     });
   });
 
+  test('카드·지도 번호: 고유 번호, 없으면 목록 순서 (웹 courseNo 와 같음)', () {
+    expect(courseNumber(21, 0), 21);
+    expect(courseNumber(0, 4), 5);
+  });
+
   group('한글 검색 (hangul.dart)', () {
     test('초성 · 같은 글자 · 쓰는 중인 글자', () {
       expect(chosung('새별오름'), 'ㅅㅂㅇㄹ');

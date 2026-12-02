@@ -29,4 +29,20 @@ void main() {
     expect(options.minZoom, jejuMinZoom);
     expect(jejuMinZoom, greaterThanOrEqualTo(9));
   });
+
+  testWidgets('번호는 목록 순서가 아니라 코스 고유 번호(no) — 지도 번호와 카드 번호가 같음', (tester) async {
+    tester.view.physicalSize = const Size(1800, 6500);
+    tester.view.devicePixelRatio = 2.6;
+    addTearDown(tester.view.reset);
+    // 고유 번호가 101~112 인 코스들 (support.dart 의 courseJson 은 no = id)
+    final api = FakeApi(courses: [for (var i = 101; i <= 112; i++) course(id: i, name: '코스 $i', away: 1000 + i)]);
+    await tester.pumpWidget(JejuApp(api: api, history: MemorySearchHistoryStore()));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    final pinNumbers = tester.widgetList<HillPin>(find.byType(HillPin)).map((p) => p.number).toSet();
+    expect(pinNumbers, containsAll([101, 102, 110]));
+    expect(pinNumbers, isNot(contains(1)));
+    expect(find.text('101'), findsWidgets); // 카드 번호도 같은 101
+  });
 }

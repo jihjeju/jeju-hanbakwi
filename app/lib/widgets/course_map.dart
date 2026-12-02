@@ -290,7 +290,7 @@ class _CourseMapState extends State<CourseMap> {
             ),
             if (picked != null)
               for (final o in picked!.viaOreums) oreumMarker(o),
-            for (var i = 0; i < courses.length; i++) _pin(courses[i], i + 1),
+            for (var i = 0; i < courses.length; i++) _pin(courses[i], courseNumber(courses[i].no, i)), // 코스 고유 번호(제주시청에서 가까운 순)
           ],
         ),
         osmAttribution,

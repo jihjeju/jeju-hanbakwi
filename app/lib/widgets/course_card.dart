@@ -32,7 +32,7 @@ class CourseCard extends StatelessWidget {
   const CourseCard({super.key, required this.course, this.index, this.note, this.highlight = false, required this.onTap});
 
   final CourseSummary course;
-  final int? index; // 지도 번호와 같은 순번(1부터)
+  final int? index; // 코스 고유 번호(no) — 지도 번호와 같음
   final String? note; // 출발점 거리 대신 보여 줄 글(예: "고른 코스 출발점에서 1.2km")
   final bool highlight; // 지도에서 고른 코스(초록 테두리)
   final VoidCallback onTap;

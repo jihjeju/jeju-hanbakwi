@@ -28,6 +28,9 @@ const difficulties = ['쉬움', '보통', '어려움'];
 /// 위치를 모를 때 기준점: 제주시청 (웹과 같음)
 const defaultPosition = (lat: 33.4996, lng: 126.5312, label: '제주시청');
 
+/// 카드·지도에 쓸 번호: 코스 고유 번호(no). 예전 서버 응답처럼 번호가 없으면(0) 목록 순서(index+1)로 대신함 (웹 courseNo 와 같음)
+int courseNumber(int no, int index) => no > 0 ? no : index + 1;
+
 /// 4820 → "4.8km", 950 → "950m", 12400 → "12km"
 String formatDistance(num m) {
   if (m < 1000) return '${m.round()}m';

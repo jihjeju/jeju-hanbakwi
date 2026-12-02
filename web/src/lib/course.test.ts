@@ -14,6 +14,7 @@ import {
   cleanSearch,
   parseFilters,
   mapFitKey,
+  courseNo,
   profileChart,
 } from "./course";
 
@@ -42,6 +43,14 @@ describe("parseFilters", () => {
     expect(f).toMatchObject({ band: "", sort: "near", difficulty: "", myPosition: false });
     expect(parseFilters({ lat: "abc", lng: "126" }).myPosition).toBe(false);
     expect(parseFilters({ band: ["3-5", "0-3"] }).band).toBe(""); // 같은 이름이 두 번이면 무시
+  });
+});
+
+describe("courseNo", () => {
+  it("고유 번호를 쓰고, 없으면 목록 순서", () => {
+    expect(courseNo({ no: 21 }, 0)).toBe(21);
+    expect(courseNo({}, 2)).toBe(3);
+    expect(courseNo({ no: 0 }, 4)).toBe(5);
   });
 });
 

@@ -8,7 +8,7 @@ import { card, difficultyBadge } from "./ui";
 
 type Props = {
   course: CourseSummary;
-  index?: number; // 지도 번호와 맞추는 순번 (1부터)
+  index?: number; // 코스 고유 번호(no) — 지도 번호와 같음
   myPosition?: boolean;
   highlight?: boolean; // 지도에서 고른 코스(초록 테두리)
   note?: string; // 출발점 거리 대신 보여 줄 안내 (예: "고른 코스 출발점에서 1.2km")

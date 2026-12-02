@@ -149,3 +149,16 @@ def test_courses_carry_via_oreum_positions(client):
     assert [v["name"] for v in items[2]["via_oreums"]] == ["새별오름"]
     detail = client.get("/courses/3").json()
     assert detail["via_oreums"][0]["name"] == "성산일출봉"
+
+
+def test_course_no_is_fixed_rank_from_city_hall(client):
+    """고유 번호: 제주시청에서 가까운 순 1번부터, 거르기·정렬·내 위치와 상관없이 늘 같음"""
+    numbers = {c["id"]: c["no"] for c in client.get("/courses").json()["items"]}
+    assert numbers == {2: 1, 1: 2, 4: 3, 3: 4}  # 새별(약 21km) → 다랑쉬 → 다랑쉬·아끈 → 성산
+    by_short = client.get("/courses", params={"sort": "short"}).json()["items"]
+    assert {c["id"]: c["no"] for c in by_short} == numbers
+    near_seongsan = client.get("/courses", params={"lat": 33.46, "lng": 126.94}).json()["items"]
+    assert near_seongsan[0]["id"] == 3 and near_seongsan[0]["no"] == 4  # 맨 위여도 번호는 그대로
+    hard = client.get("/courses", params={"difficulty": "어려움"}).json()["items"]
+    assert [c["no"] for c in hard] == [3]
+    assert client.get("/courses/3").json()["no"] == 4

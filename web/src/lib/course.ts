@@ -38,6 +38,11 @@ export type CourseFilters = {
   pick: number | null; // 지도에서 고른 코스 번호(id). 있으면 그 코스 + 가까운 코스 10개를 보여 줌
 };
 
+/** 카드·지도에 쓸 번호: 코스 고유 번호(no). 예전 서버 응답처럼 번호가 없으면 목록 순서(index+1)로 대신함 */
+export function courseNo(c: { no?: number }, index: number): number {
+  return c.no && c.no > 0 ? c.no : index + 1;
+}
+
 /** 지도를 다시 맞출지 정하는 열쇠: 거리·난이도·정렬·검색·기준 위치가 바뀌면 달라지고,
  *  "더 보기"(size)나 지도에서 고른 코스(pick)만 바뀌면 그대로 → 그때는 보던 확대 정도를 유지 */
 export function mapFitKey(f: CourseFilters): string {

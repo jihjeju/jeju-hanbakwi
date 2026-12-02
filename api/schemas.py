@@ -80,6 +80,7 @@ class CourseSummary(BaseModel):
     start_lat: float             # 출발점 = 도착점
     start_lng: float
     away_m: int | None = None    # 요청한 위치에서 출발점까지(위치를 줬을 때만)
+    no: int = 0                  # 고유 번호: 제주시청에서 가까운 순 1번부터 (거르기·정렬과 상관없이 늘 같음)
     via_oreums: list[ViaOreum] = []       # 지나는 오름의 이름·꼭대기 위치
     shape: list[list[float]] = []         # 코스 실제 길을 48점 안팎으로 줄인 것 [[경도, 위도], ...] (모양 그림용)
     image_url: str | None = None          # 중심 오름의 사진 (없으면 None)

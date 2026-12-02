@@ -109,7 +109,7 @@ class _CoursesScreenState extends State<CoursesScreen> {
                     for (var i = 0; i < c.items.length; i++) ...[
                       CourseCard(
                         course: c.items[i],
-                        index: i + 1,
+                        index: courseNumber(c.items[i].no, i),
                         highlight: c.picked != null && i == 0,
                         note: c.picked != null && i > 0 && c.items[i].awayM != null
                             ? '고른 코스 출발점에서 ${formatDistance(c.items[i].awayM!)}'

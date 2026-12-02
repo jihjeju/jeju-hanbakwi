@@ -4,9 +4,18 @@
 (거리 계산이 들어간 "가까운 순"을 DB 질의만으로 하기 어렵기 때문)
 """
 
+from constants import CITY_HALL
 from services.course_math import distance_m, estimate_kcal, estimate_minutes, in_band
 
 COURSE_SOURCE = "길 © OpenStreetMap 기여자 (ODbL) · 높이 AWS Terrain Tiles(Mapzen)"
+
+
+def course_numbers(courses: list[dict]) -> dict[int, int]:
+    """코스 id → 고유 번호. 제주시청에서 출발점까지 가까운 순으로 1번부터 (같은 거리면 id 작은 쪽이 앞).
+    거르기·정렬·내 위치와 상관없이 늘 같은 번호라서, 화면의 번호 표지가 바뀌지 않습니다."""
+    lat0, lng0 = CITY_HALL
+    ordered = sorted(courses, key=lambda c: (distance_m(lat0, lng0, c["start_lat"], c["start_lng"]), c["id"]))
+    return {c["id"]: i for i, c in enumerate(ordered, start=1)}
 
 
 def with_numbers(course: dict, lat: float | None = None, lng: float | None = None) -> dict:
@@ -65,7 +74,9 @@ def find_courses(
 ) -> dict:
     has_position = lat is not None and lng is not None
     found = []
-    for c in repo.list_courses():
+    courses = repo.list_courses()
+    numbers = course_numbers(courses)
+    for c in courses:
         if not in_band(c["distance_m"], band):
             continue
         if difficulty and c["difficulty"] != difficulty:
@@ -74,7 +85,7 @@ def find_courses(
             continue
         if q and q not in c["name"] and not any(q in v for v in c["via"]):
             continue
-        found.append(with_numbers(c, lat, lng))
+        found.append(with_numbers(c, lat, lng) | {"no": numbers[c["id"]]})
 
     if sort == "near" and has_position:
         found.sort(key=lambda c: (c["away_m"], c["id"]))
@@ -93,4 +104,7 @@ def find_courses(
 
 def get_course(repo, course_id: int, lat: float | None = None, lng: float | None = None) -> dict | None:
     course = repo.get_course(course_id)
-    return None if course is None else with_via_oreums(with_numbers(course, lat, lng), oreum_index(repo))
+    if course is None:
+        return None
+    no = course_numbers(repo.list_courses()).get(course_id, 0)  # 번호는 전체 코스 중 순서라 목록을 함께 읽음
+    return with_via_oreums(with_numbers(course, lat, lng) | {"no": no}, oreum_index(repo))
