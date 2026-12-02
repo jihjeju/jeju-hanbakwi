@@ -16,7 +16,7 @@ import { useEffect, useRef, useState } from "react";
 import type { CourseSummary } from "@/lib/types";
 import { coursePopupHtml, difficultyTone } from "@/lib/course";
 import { JEJU_BOUNDS, JEJU_MIN_ZOOM, coursePinHtml } from "@/lib/mapStyle";
-import { arrowMarks, gradeSegments, kmMarks, type LngLat } from "@/lib/route";
+import { arrowGaps, arrowMarks, gradeSegments, kmMarks, metersPerPixel, type LngLat } from "@/lib/route";
 
 type Props = {
   markers?: CourseSummary[]; // 목록 화면의 출발점들 (순서 = 카드 번호)
@@ -126,9 +126,13 @@ export function CourseMap({
             { color: token(seg.tone), weight: 6, lineCap: "round", lineJoin: "round" },
           ).addTo(map);
         });
+        // 화면을 먼저 코스에 맞춰야 화살표 간격을 화면 픽셀로 잴 수 있음
+        map.fitBounds(L.latLngBounds(line).pad(0.1), { maxZoom: 16 });
+        const gaps = arrowGaps(metersPerPixel(map.getCenter().lat, map.getZoom()));
         // 진행 방향 화살표 (500m 마다) — 갔다가 되돌아오는 구간도 방향을 알 수 있게
         //   모양은 단순한 꺾쇠(^ 를 진행 방향으로 돌림), 색은 그 자리 경사 색. 같은 색 길 위에서도 보이게 흰 테두리만 얇게.
-        arrowMarks(path, 500, profile ?? []).forEach(({ at, deg, tone }) => {
+        //   이 화면에서 다른 화살표·1km 표지와 겹치는 자리는 옮기거나 뺌(gaps)
+        arrowMarks(path, 500, profile ?? [], gaps).forEach(({ at, deg, tone }) => {
           const chevron = "M3.5 10.5 L8 5.5 L12.5 10.5";
           const icon = L.divIcon({
             className: "",
@@ -146,7 +150,6 @@ export function CourseMap({
         L.circleMarker(line[0], { radius: 8, color: "#fff", weight: 3, fillColor: token("primary-dark"), fillOpacity: 1 })
           .bindTooltip("출발 · 도착", { permanent: true, direction: "top", offset: [0, -8] })
           .addTo(map);
-        map.fitBounds(L.latLngBounds(line).pad(0.1), { maxZoom: 16 });
       } else {
         map.setView(here, 12);
       }

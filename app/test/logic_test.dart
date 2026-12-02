@@ -104,6 +104,35 @@ void main() {
       expect(back.last.deg, closeTo(180, 0.5));
     });
 
+    test('화살표끼리·1km 표지와 겹치지 않음 (같은 길을 되돌아와도) — 웹과 같은 결과', () {
+      final outAndBack = [north[0], north[1], north[0]];
+      final arrows = arrowMarks(outAndBack);
+      final marks = [outAndBack.first, for (final m in kmMarks(outAndBack)) m.at];
+      for (var i = 0; i < arrows.length; i++) {
+        for (final b in arrows.skip(i + 1)) {
+          expect(distanceM(arrows[i].at, b.at), greaterThanOrEqualTo(arrowGapM));
+        }
+        for (final m in marks) {
+          expect(distanceM(arrows[i].at, m), greaterThanOrEqualTo(arrowMarkGapM));
+        }
+      }
+      expect(arrows.last.deg, closeTo(180, 0.5)); // 돌아오는 쪽 화살표도 남음
+    });
+
+    test('화면 간격: 확대가 작을수록 간격이 넓어짐, 코스를 지도에 맞춘 축척 — 웹과 같은 값', () {
+      final near = arrowGaps(metersPerPixel(33.4, 15)), far = arrowGaps(metersPerPixel(33.4, 13));
+      expect(far.arrowM, closeTo(near.arrowM * 4, 1e-6));
+      expect(metersPerPixel(0, 0), closeTo(156543.03, 0.1));
+      // 북쪽 2.2km 길을 높이 320px 지도(가장자리 24)에 맞추면 1px ≈ 2224 / 272 m
+      expect(fitMetersPerPixel(north, 400, 320), closeTo(2224 / 272, 0.2));
+      final wide = arrowMarks([north[0], north[1], north[0]], gaps: far);
+      for (var i = 0; i < wide.length; i++) {
+        for (final b in wide.skip(i + 1)) {
+          expect(distanceM(wide[i].at, b.at), greaterThanOrEqualTo(far.arrowM));
+        }
+      }
+    });
+
     test('화살표 색은 그 자리 경사 색 (높이 자료가 없으면 완만) — 웹과 같은 결과', () {
       // 0~1000m 평지, 1000~2000m 에서 150m 오름(15%)
       final profile = <Pt>[

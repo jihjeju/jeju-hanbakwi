@@ -42,6 +42,17 @@ class _RouteMapState extends State<RouteMap> {
     final line = [for (final p in path) _ll(p)];
     final fit = CameraFit.bounds(bounds: LatLngBounds.fromPoints(line), padding: const EdgeInsets.all(24), maxZoom: 16);
     final profile = widget.profile, hoverAt = widget.hoverAt;
+    // 지도 크기를 알아야 화살표 간격을 화면 픽셀로 잴 수 있음 (코스를 이 칸에 꼭 맞춰 보여 주므로)
+    return LayoutBuilder(
+      builder: (context, box) {
+        final gaps = arrowGaps(fitMetersPerPixel(path, box.maxWidth, box.maxHeight));
+        return _buildMap(line, fit, profile, hoverAt, gaps);
+      },
+    );
+  }
+
+  Widget _buildMap(List<LatLng> line, CameraFit fit, List<Pt> profile, Pt? hoverAt, ({double arrowM, double markM}) gaps) {
+    final path = widget.path;
     return FlutterMap(
       mapController: _map,
       options: MapOptions(
@@ -73,7 +84,7 @@ class _RouteMapState extends State<RouteMap> {
         MarkerLayer(
           markers: [
             // 진행 방향 화살표 — 갔다가 되돌아오는 구간도 방향을 알 수 있게. 그 자리 경사 색의 꺾쇠.
-            for (final a in arrowMarks(path, profile: profile))
+            for (final a in arrowMarks(path, profile: profile, gaps: gaps)) // 이 화면에서 서로·1km 표지와 겹치지 않게
               Marker(
                 point: _ll(a.at),
                 width: 16,

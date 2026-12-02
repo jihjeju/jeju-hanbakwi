@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
   arrowMarks,
+  ARROW_GAP_M,
+  ARROW_MARK_GAP_M,
+  arrowGaps,
+  metersPerPixel,
   bearing,
   cumulative,
   elevationAt,
@@ -8,6 +12,7 @@ import {
   gradeSegments,
   gradeTone,
   kmMarks,
+  distanceM,
   pointAt,
   type LngLat,
 } from "./route";
@@ -106,6 +111,25 @@ describe("1km 표지 · 방향 화살표", () => {
     const arrows = arrowMarks(outAndBack, 500);
     expect(arrows[0].deg).toBeCloseTo(0, 0);
     expect(arrows[arrows.length - 1].deg).toBeCloseTo(180, 0);
+  });
+
+  it("화살표끼리·1km 표지와 겹치지 않음 (같은 길을 되돌아와도)", () => {
+    const outAndBack: LngLat[] = [north[0], north[1], north[0]];
+    const arrows = arrowMarks(outAndBack, 500);
+    const marks = [outAndBack[0], ...kmMarks(outAndBack).map((m) => m.at)];
+    arrows.forEach((a, i) => {
+      arrows.slice(i + 1).forEach((b) => expect(distanceM(a.at, b.at)).toBeGreaterThanOrEqual(ARROW_GAP_M));
+      marks.forEach((m) => expect(distanceM(a.at, m)).toBeGreaterThanOrEqual(ARROW_MARK_GAP_M));
+    });
+  });
+
+  it("화면 간격: 확대가 작을수록(멀리 볼수록) 화살표 간격이 넓어짐", () => {
+    const near = arrowGaps(metersPerPixel(33.4, 15));
+    const far = arrowGaps(metersPerPixel(33.4, 13));
+    expect(far.arrowM).toBeCloseTo(near.arrowM * 4, 5);
+    expect(metersPerPixel(0, 0)).toBeCloseTo(156543.03, 1);
+    const wide = arrowMarks([north[0], north[1], north[0]], 500, [], far);
+    wide.forEach((a, i) => wide.slice(i + 1).forEach((b) => expect(distanceM(a.at, b.at)).toBeGreaterThanOrEqual(far.arrowM)));
   });
 
   it("화살표 색은 그 자리 경사 색 (높이 자료가 없으면 완만)", () => {
