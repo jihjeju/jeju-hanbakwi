@@ -1,0 +1,41 @@
+import { describe, expect, it } from "vitest";
+import { DEFAULT_PROFILE, formatPace, parsePace, parseProfile, personalKcal, personalMinutes, recommendedFilters } from "./profile";
+
+describe("내 정보 (개인 맞춤)", () => {
+  it("기본값은 서버 계산과 같음 (4.8km·오르막 96m → 36분, 325kcal)", () => {
+    expect(personalMinutes(4820, 96, DEFAULT_PROFILE)).toBe(36);
+    expect(personalKcal(4820, DEFAULT_PROFILE)).toBe(325);
+  });
+
+  it("페이스가 빠르면 짧게, 몸무게가 무거우면 칼로리가 많게", () => {
+    const fast = { ...DEFAULT_PROFILE, paceSec: 300 }; // 5'00"
+    expect(personalMinutes(10000, 0, fast)).toBe(50);
+    expect(personalMinutes(10000, 200, fast)).toBe(58); // 오르막 덤 10분 × (300/390)
+    expect(personalKcal(10000, { ...DEFAULT_PROFILE, weightKg: 80 })).toBe(829);
+  });
+
+  it("저장한 글 읽기: 범위 밖·깨진 값은 기본값", () => {
+    expect(parseProfile(null)).toBe(DEFAULT_PROFILE);
+    expect(parseProfile("{oops")).toBe(DEFAULT_PROFILE);
+    const p = parseProfile('{"gender":"female","age":31,"weightKg":55,"paceSec":360,"level":"beginner","band":"3-5"}');
+    expect(p).toEqual({ gender: "female", age: 31, weightKg: 55, paceSec: 360, level: "beginner", band: "3-5" });
+    const bad = parseProfile('{"gender":"x","age":200,"weightKg":5,"paceSec":10,"level":"pro","band":"99"}');
+    expect(bad).toEqual(DEFAULT_PROFILE);
+  });
+
+  it("페이스 글: 6:30·6분 30초·6 → 초, 이상한 값은 null", () => {
+    expect(parsePace("6:30")).toBe(390);
+    expect(parsePace("6'30\"")).toBe(390);
+    expect(parsePace("6분 30초")).toBe(390);
+    expect(parsePace("5")).toBe(300);
+    expect(parsePace("6:75")).toBeNull();
+    expect(parsePace("1:00")).toBeNull(); // 너무 빠름
+    expect(parsePace("abc")).toBeNull();
+    expect(formatPace(390)).toBe("6'30\"");
+  });
+
+  it("맞춤 추천: 수준 → 난이도, 선호 거리 → 거리 칩", () => {
+    expect(recommendedFilters({ ...DEFAULT_PROFILE, level: "beginner", band: "0-3" })).toEqual({ band: "0-3", difficulty: "쉬움" });
+    expect(recommendedFilters({ ...DEFAULT_PROFILE, level: "advanced" })).toEqual({ band: "", difficulty: "어려움" });
+  });
+});

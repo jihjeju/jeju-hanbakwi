@@ -3,7 +3,9 @@
 import 'package:flutter/material.dart';
 
 import '../format.dart';
+import '../app_scope.dart';
 import '../models/course.dart';
+import '../profile.dart';
 import '../theme.dart';
 import 'course_card.dart';
 import 'course_shape.dart';
@@ -37,7 +39,7 @@ Future<void> showCourseSheet(BuildContext context, CourseSummary course, {requir
             Text(course.name, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
             const SizedBox(height: 4),
             Text(
-              '${formatDistance(course.distanceM)} · ${formatMinutes(course.minutes)} · ${course.difficulty}',
+              '${formatDistance(course.distanceM)} · ${formatMinutes(personalMinutes(course.distanceM, course.ascentM, AppScope.of(context).profile.profile))} · ${course.difficulty}',
               style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.primary),
             ),
             const SizedBox(height: 14),

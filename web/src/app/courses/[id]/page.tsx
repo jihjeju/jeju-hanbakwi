@@ -8,10 +8,12 @@ import { CourseCard, DifficultyBadge } from "@/components/CourseCard";
 import { CourseRouteView } from "@/components/CourseRouteView";
 import { CourseArt } from "@/components/CourseArt";
 import { CourseActions } from "@/components/CourseActions";
+import { GpxButton } from "@/components/GpxButton";
+import { PersonalKcal, PersonalMinutes } from "@/components/PersonalStats";
 import { ErrorState } from "@/components/States";
 import { btnOutline, btnPrimary, card } from "@/components/ui";
 import { getCourse, getCourses } from "@/lib/api";
-import { directionsUrl, formatDistance, formatMinutes, kindLabel } from "@/lib/course";
+import { directionsUrl, formatDistance, kindLabel } from "@/lib/course";
 import type { Course, CourseSummary } from "@/lib/types";
 
 type Props = { params: Promise<{ id: string }> };
@@ -47,10 +49,11 @@ export default async function CoursePage({ params }: Props) {
 
   const stats = [
     { label: "거리", value: formatDistance(course.distance_m), strong: true },
-    { label: "예상 시간", value: formatMinutes(course.minutes) },
+    // 예상 시간·칼로리는 내 정보(페이스·몸무게)로 다시 계산
+    { label: "예상 시간", value: <PersonalMinutes distanceM={course.distance_m} ascentM={course.ascent_m} /> },
     { label: "오르막 합계", value: `${course.ascent_m}m` },
     { label: "가장 가파른 곳", value: `${course.max_grade}%` },
-    { label: "칼로리", value: `${course.kcal}kcal` },
+    { label: "칼로리", value: <PersonalKcal distanceM={course.distance_m} /> },
     { label: "지나는 오름", value: `${course.via.length}곳` },
   ];
   const start = { lat: course.start_lat, lng: course.start_lng, label: "출발점" };
@@ -115,10 +118,12 @@ export default async function CoursePage({ params }: Props) {
           >
             OpenStreetMap 에서 보기
           </a>
+          {/* 가민·애플워치 등에 코스를 넣어 달릴 수 있게 .gpx 파일로 */}
+          <GpxButton course={course} />
         </div>
 
         <p className="text-xs leading-relaxed text-muted">
-          예상 시간은 1km 6분 30초 + 오르막 20m 마다 1분, 칼로리는 몸무게 65kg 기준이에요.{" "}
+          예상 시간·칼로리는 내 페이스·몸무게로 계산해요(오른쪽 위 프로필에서 바꿀 수 있어요). 기본은 1km 6분 30초 + 오르막 20m 마다 1분, 65kg.{" "}
           <Link href="/about" className="underline">
             기준 안내
           </Link>

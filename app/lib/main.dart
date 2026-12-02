@@ -14,7 +14,8 @@ Future<void> main() async {
   await _loadFonts();
 
   // 서버 주소는 env.json 의 API_URL (config.dart). 로그인이 없는 서비스라 토큰은 붙이지 않습니다.
-  runApp(JejuApp(api: ApiClient()));
+  // 처음 켰을 때는 인사 화면(로그인 준비 중 · 비회원으로 시작 → 내 정보)을 한 번 보여 줍니다.
+  runApp(JejuApp(api: ApiClient(), askWelcome: true));
 }
 
 Future<void> _loadFonts() async {

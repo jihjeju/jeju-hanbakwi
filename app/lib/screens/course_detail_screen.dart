@@ -6,6 +6,9 @@ import 'package:url_launcher/url_launcher.dart';
 import '../app_scope.dart';
 import '../controllers/course_detail_controller.dart';
 import '../format.dart';
+import '../profile.dart';
+import '../gpx.dart';
+import '../config.dart';
 import '../models/course.dart';
 import '../route.dart';
 import '../theme.dart';
@@ -73,12 +76,13 @@ class _Body extends StatelessWidget {
   Widget build(BuildContext context) {
     final hover = c.hoverM;
     final hoverAt = hover == null ? null : pointAt(course.path, hover);
+    final me = AppScope.of(context).profile.profile; // 내 정보 (아래 ListenableBuilder 가 바뀌면 다시 그림)
     final stats = [
       ('거리', formatDistance(course.distanceM), true),
-      ('예상 시간', formatMinutes(course.minutes), false),
+      ('예상 시간', formatMinutes(personalMinutes(course.distanceM, course.ascentM, me)), false),
       ('오르막 합계', '${course.ascentM}m', false),
       ('가장 가파른 곳', '${course.maxGrade.toStringAsFixed(course.maxGrade % 1 == 0 ? 0 : 1)}%', false),
-      ('칼로리', '${course.kcal}kcal', false),
+      ('칼로리', '${personalKcal(course.distanceM, me)}kcal', false),
       ('지나는 오름', '${course.via.length}곳', false),
     ];
     return ListView(
@@ -178,11 +182,20 @@ class _Body extends StatelessWidget {
               onPressed: () => _launch(osmUrl(course.startLat, course.startLng)),
               child: const Text('OpenStreetMap 에서 보기'),
             ),
+            // 가민·애플워치 등에 코스를 넣어 달릴 수 있게 .gpx 파일로 (휴대폰 공유창 → 파일 저장·가민 커넥트 등)
+            OutlinedButton.icon(
+              onPressed: () => AppScope.of(context).shareFile(
+                gpxFileName(course.name),
+                courseGpx(name: course.name, path: course.path, profile: course.profile, url: '${Config.webUrl}/courses/${course.id}'),
+              ),
+              icon: const Icon(Icons.download, size: 18),
+              label: const Text('GPX 내보내기'),
+            ),
           ],
         ),
         const SizedBox(height: 10),
         const Text(
-          '예상 시간은 1km 6분 30초 + 오르막 20m 마다 1분, 칼로리는 몸무게 65kg 기준이에요. (기준 안내 탭)',
+          '예상 시간·칼로리는 내 페이스·몸무게로 계산해요(오른쪽 위 프로필에서 바꿀 수 있어요). 기본은 1km 6분 30초 + 오르막 20m 마다 1분, 65kg.',
           style: TextStyle(fontSize: 12, color: AppColors.muted),
         ),
         if (c.others.isNotEmpty) ...[

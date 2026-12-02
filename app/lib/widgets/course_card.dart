@@ -2,8 +2,10 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
+import '../app_scope.dart';
 import '../format.dart';
 import '../models/course.dart';
+import '../profile.dart';
 import '../theme.dart';
 import 'course_actions.dart';
 import 'course_shape.dart';
@@ -89,7 +91,14 @@ class CourseCard extends StatelessWidget {
                           formatDistance(course.distanceM),
                           style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.primary),
                         ),
-                        _Stat(icon: Icons.schedule, text: formatMinutes(course.minutes)),
+                        // 내 페이스로 다시 계산한 예상 시간
+                        ListenableBuilder(
+                          listenable: AppScope.of(context).profile,
+                          builder: (context, _) => _Stat(
+                            icon: Icons.schedule,
+                            text: formatMinutes(personalMinutes(course.distanceM, course.ascentM, AppScope.of(context).profile.profile)),
+                          ),
+                        ),
                         _Stat(icon: Icons.trending_up, text: '${course.ascentM}m'),
                       ],
                     ),

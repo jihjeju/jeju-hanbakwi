@@ -2,13 +2,18 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
+import '../app_scope.dart';
 import 'about_screen.dart';
 import 'courses_screen.dart';
 import 'my_courses_screen.dart';
+import 'welcome_screen.dart';
 
 /// 탭 3개(웹의 위쪽 메뉴와 같음): 코스 찾기 · 내 코스(즐겨찾기·완주한 코스) · 기준 안내. 아래쪽 탭.
 class HomeShell extends StatefulWidget {
-  const HomeShell({super.key});
+  const HomeShell({super.key, this.askWelcome = false});
+
+  /// 처음 켰을 때(아직 인사를 안 봤으면) 인사 화면부터
+  final bool askWelcome;
 
   @override
   State<HomeShell> createState() => _HomeShellState();
@@ -19,6 +24,18 @@ class _HomeShellState extends State<HomeShell> {
 
   @override
   Widget build(BuildContext context) {
+    final profile = AppScope.of(context).profile;
+    return ListenableBuilder(
+      listenable: profile,
+      builder: (context, _) {
+        if (widget.askWelcome && !profile.loaded) return const Scaffold(backgroundColor: Colors.white); // 불러오는 잠깐
+        if (widget.askWelcome && !profile.welcomed) return const WelcomeScreen();
+        return _tabs();
+      },
+    );
+  }
+
+  Widget _tabs() {
     return Scaffold(
       // IndexedStack: 탭을 바꿔도 코스 찾기의 조건·목록·지도 위치를 그대로 둡니다.
       body: IndexedStack(index: _tab, children: const [CoursesScreen(), MyCoursesScreen(), AboutScreen()]),

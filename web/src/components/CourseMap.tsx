@@ -14,7 +14,9 @@ import { useRouter } from "next/navigation";
 import { Info } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { CourseSummary } from "@/lib/types";
+import { useProfile } from "@/hooks/useProfile";
 import { courseNo, coursePopupHtml, difficultyTone } from "@/lib/course";
+import { personalMinutes } from "@/lib/profile";
 import { JEJU_BOUNDS, JEJU_MIN_ZOOM, coursePinHtml } from "@/lib/mapStyle";
 import { arrowGaps, arrowMarks, gradeSegments, kmMarks, metersPerPixel, type LngLat } from "@/lib/route";
 
@@ -77,7 +79,8 @@ export function CourseMap({
 }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const router = useRouter();
-  const [creditOpen, setCreditOpen] = useState(false); // ⓘ 를 누르면 지도 출처 글을 펼침
+  const [creditOpen, setCreditOpen] = useState(false);
+  const { profile: me } = useProfile(); // 내 정보 — 말풍선의 예상 시간을 내 페이스로 // ⓘ 를 누르면 지도 출처 글을 펼침
   const parts = useRef<Promise<MapParts | null> | null>(null);
   // 바뀌어도 지도를 다시 만들지 않도록 최신 값만 ref 에 담아 둡니다.
   const pickRef = useRef(onPick);
@@ -218,7 +221,7 @@ export function CourseMap({
           zIndexOffset: 1000,
           riseOnHover: true,
         })
-          .bindPopup(coursePopupHtml(c), { minWidth: 220, maxWidth: 240, className: "oreum-popup" })
+          .bindPopup(coursePopupHtml({ ...c, minutes: personalMinutes(c.distance_m, c.ascent_m, me) }), { minWidth: 220, maxWidth: 240, className: "oreum-popup" })
           .on("popupopen", () => {
             drawRoute(p, c);
             // 이미 고른 코스면 다시 알리지 않음(목록을 또 불러오지 않게)
@@ -246,7 +249,7 @@ export function CourseMap({
     return () => {
       cancelled = true;
     };
-  }, [markers, pickedId, lat, lng, fitKey]);
+  }, [markers, pickedId, lat, lng, fitKey, me]);
 
   return (
     // 그림 지도 클래스는 바깥 상자에 둡니다(지도 상자의 클래스는 Leaflet 이 직접 붙이므로 React 가 덮어쓰면 안 됨)

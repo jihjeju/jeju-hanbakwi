@@ -1,0 +1,101 @@
+// Flutter 3.47+ 는 material.dart 사용 중단을 알립니다. 지도(flutter_map)가 아직 이것을 써서 함께 둡니다.
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
+
+import '../app_scope.dart';
+import '../profile.dart';
+import '../theme.dart';
+import '../widgets/profile_form.dart';
+
+/// 내 프로필 (오른쪽 위 동그란 버튼 → 이 화면): 내 정보 보기 + "프로필 고치기". 웹의 프로필 창과 같은 내용.
+class ProfileScreen extends StatefulWidget {
+  const ProfileScreen({super.key});
+
+  @override
+  State<ProfileScreen> createState() => _ProfileScreenState();
+}
+
+class _ProfileScreenState extends State<ProfileScreen> {
+  bool _editing = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = AppScope.of(context).profile;
+    return Scaffold(
+      appBar: AppBar(title: const Text('내 프로필')),
+      body: ListenableBuilder(
+        listenable: c,
+        builder: (context, _) {
+          final p = c.profile;
+          return ListView(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+            children: [
+              Row(
+                children: [
+                  const CircleAvatar(radius: 28, backgroundColor: AppColors.primarySoft, child: Icon(Icons.person, size: 30, color: AppColors.primary)),
+                  const SizedBox(width: 12),
+                  const Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('비회원', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                        Text('로그인(구글)은 준비 중이에요. 내 정보는 이 휴대폰에만 저장돼요.', style: TextStyle(fontSize: 12, color: AppColors.muted)),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 20),
+              if (_editing)
+                ProfileForm(
+                  initial: p,
+                  onSave: (np) {
+                    c.save(np);
+                    setState(() => _editing = false);
+                  },
+                )
+              else ...[
+                GridView.count(
+                  crossAxisCount: 2,
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  childAspectRatio: 2.6,
+                  mainAxisSpacing: 8,
+                  crossAxisSpacing: 8,
+                  children: [
+                    for (final (k, v) in [
+                      ('몸무게', '${p.weightKg % 1 == 0 ? p.weightKg.round() : p.weightKg}kg'),
+                      ('평소 페이스', '${formatPace(p.paceSec)} /km'),
+                      ('러닝 수준', levelLabels[p.level]!.$1),
+                      ('좋아하는 거리', bandChoices.firstWhere((b) => b.$1 == p.band).$2),
+                      ('성별', genderLabels[p.gender]!),
+                      ('나이', p.age == null ? '선택 안 함' : '${p.age}세'),
+                    ])
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                        decoration: BoxDecoration(border: Border.all(color: AppColors.line), borderRadius: BorderRadius.circular(AppRadius.card)),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Text(k, style: const TextStyle(fontSize: 12, color: AppColors.muted)),
+                            Text(v, style: const TextStyle(fontWeight: FontWeight.w700)),
+                          ],
+                        ),
+                      ),
+                  ],
+                ),
+                if (!c.saved) ...[
+                  const SizedBox(height: 8),
+                  const Text("아직 기본값(65kg · 6'30\")으로 계산하고 있어요.", style: TextStyle(fontSize: 12, color: AppColors.muted)),
+                ],
+                const SizedBox(height: 16),
+                Align(alignment: Alignment.centerLeft, child: FilledButton(onPressed: () => setState(() => _editing = true), child: const Text('프로필 고치기'))),
+              ],
+            ],
+          );
+        },
+      ),
+    );
+  }
+}

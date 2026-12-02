@@ -2,16 +2,29 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
+import 'dart:convert';
+import 'dart:typed_data';
+
 import 'package:share_plus/share_plus.dart';
 
 import 'api/api_client.dart';
 import 'controllers/course_marks_controller.dart';
+import 'controllers/profile_controller.dart';
 import 'search_history.dart';
 
 /// 화면 어디서든 서버 클라이언트(api)를 꺼내 쓰게 해 주는 통로.
 /// (provider 같은 패키지 없이 Flutter 기본 InheritedWidget 만 씁니다.)
 class AppScope extends InheritedWidget {
-  const AppScope({super.key, required this.api, required this.history, required this.marks, this.shareFn, required super.child});
+  const AppScope({
+    super.key,
+    required this.api,
+    required this.history,
+    required this.marks,
+    required this.profile,
+    this.shareFn,
+    this.shareFileFn,
+    required super.child,
+  });
 
   final ApiClient api;
 
@@ -20,6 +33,18 @@ class AppScope extends InheritedWidget {
 
   /// 즐겨찾기·완주한 코스 (앱 전체가 하나를 함께 씀)
   final CourseMarksController marks;
+
+  /// 내 정보(몸무게·페이스 등 — 예상 시간·칼로리·맞춤 추천)
+  final ProfileController profile;
+
+  /// 파일 공유(GPX 내보내기). 없으면 휴대폰 공유창에 파일을 넘김. 테스트에서는 기록만 하는 가짜를 넣음
+  final Future<void> Function(String fileName, String content)? shareFileFn;
+
+  Future<void> shareFile(String fileName, String content) async {
+    if (shareFileFn != null) return shareFileFn!(fileName, content);
+    final bytes = Uint8List.fromList(utf8.encode(content));
+    await SharePlus.instance.share(ShareParams(files: [XFile.fromData(bytes, mimeType: 'application/gpx+xml', name: fileName)], fileNameOverrides: [fileName]));
+  }
 
   /// 공유하기 (없으면 휴대폰 공유창 — 카카오톡 등). 테스트에서는 기록만 하는 가짜를 넣음
   final Future<void> Function(String text, String subject)? shareFn;
@@ -37,5 +62,10 @@ class AppScope extends InheritedWidget {
 
   @override
   bool updateShouldNotify(AppScope oldWidget) =>
-      api != oldWidget.api || history != oldWidget.history || marks != oldWidget.marks || shareFn != oldWidget.shareFn;
+      api != oldWidget.api ||
+      history != oldWidget.history ||
+      marks != oldWidget.marks ||
+      profile != oldWidget.profile ||
+      shareFn != oldWidget.shareFn ||
+      shareFileFn != oldWidget.shareFileFn;
 }

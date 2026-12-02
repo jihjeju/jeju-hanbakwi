@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { Header } from "@/components/Header";
+import { WelcomeDialog } from "@/components/ProfileDialogs";
 import { getOreumNames } from "@/lib/api";
 import { BRAND } from "@/lib/brand";
 
@@ -27,6 +28,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <body className="min-h-screen antialiased">
         <Header oreumNames={oreumNames} />
         <main className="mx-auto w-full max-w-6xl px-4 pb-12 pt-5">{children}</main>
+        {/* 처음 들어왔을 때 한 번: 로그인(준비 중) 또는 비회원으로 시작 → 내 정보 입력 */}
+        <WelcomeDialog />
       </body>
     </html>
   );

@@ -5,6 +5,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:jeju_hanbakwi/app.dart';
 import 'package:jeju_hanbakwi/app_scope.dart';
 import 'package:jeju_hanbakwi/controllers/course_marks_controller.dart';
+import 'package:jeju_hanbakwi/controllers/profile_controller.dart';
+import 'package:jeju_hanbakwi/profile.dart';
 import 'package:jeju_hanbakwi/controllers/my_courses_controller.dart';
 import 'package:jeju_hanbakwi/course_marks.dart';
 import 'package:jeju_hanbakwi/screens/course_detail_screen.dart';
@@ -71,6 +73,7 @@ void main() {
         api: FakeApi(courses: [course(id: 1)]),
         history: MemorySearchHistoryStore(),
         marks: marks,
+        profile: ProfileController(store: MemoryProfileStore()),
         shareFn: (text, subject) async => shared.add(text),
         child: MaterialApp(theme: buildTheme(), home: const CourseDetailScreen(courseId: 1)),
       ),

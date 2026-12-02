@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 
 import '../app_scope.dart';
+import '../profile.dart';
 import '../brand.dart';
 import '../controllers/courses_controller.dart';
 import '../format.dart';
@@ -10,6 +11,7 @@ import '../models/course.dart';
 import '../theme.dart';
 import '../widgets/course_card.dart';
 import '../widgets/course_map.dart';
+import '../widgets/profile_widgets.dart';
 import '../widgets/course_sheet.dart';
 import '../widgets/search_field.dart';
 import '../widgets/state_views.dart';
@@ -62,6 +64,7 @@ class _CoursesScreenState extends State<CoursesScreen> {
             Text(Brand.name, style: TextStyle(fontWeight: FontWeight.w800, color: AppColors.primary)),
           ],
         ),
+        actions: const [ProfileButton()], // 오른쪽 위 동그란 프로필
       ),
       body: ListenableBuilder(
         listenable: c,
@@ -217,9 +220,32 @@ class _Filters extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final me = AppScope.of(context).profile;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        // 내 정보를 저장했으면: 내 수준·좋아하는 거리에 맞는 코스만 한 번에
+        ListenableBuilder(
+          listenable: me,
+          builder: (context, _) {
+            if (!me.saved) return const SizedBox.shrink();
+            final rec = recommendedFilters(me.profile);
+            final on = c.band == rec.band && c.difficulty == rec.difficulty;
+            final bandLabel = bandChoices.firstWhere((b) => b.$1 == rec.band).$2;
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: FilterChip(
+                avatar: Icon(Icons.auto_awesome, size: 16, color: on ? Colors.white : AppColors.accent),
+                label: Text('내 맞춤 추천 (${rec.band.isEmpty ? '' : '$bandLabel · '}${rec.difficulty})', style: TextStyle(fontSize: 13, color: on ? Colors.white : AppColors.accent)),
+                selected: on,
+                showCheckmark: false,
+                selectedColor: AppColors.accent,
+                side: const BorderSide(color: AppColors.accent),
+                onSelected: (_) => on ? c.applyFilters(band: '', difficulty: '') : c.applyFilters(band: rec.band, difficulty: rec.difficulty),
+              ),
+            );
+          },
+        ),
         // 거리 칩 5개가 끌지 않아도 한 줄에 다 보이게: 칩을 작게 하고, 그래도 좁은 폰이면 줄 전체를 살짝 줄임(FittedBox)
         FittedBox(
           fit: BoxFit.scaleDown,

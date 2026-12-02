@@ -8,6 +8,7 @@ import { Heart, Mountain } from "lucide-react";
 import { useCourseMarks } from "@/hooks/useCourseMarks";
 import { myCoursesHref } from "@/lib/courseMarks";
 import { BRAND, NAV_ITEMS } from "@/lib/brand";
+import { ProfileButton } from "./ProfileDialogs";
 import { SearchBox } from "./SearchBox";
 
 // 지금 주소가 메뉴의 href 에 해당하는지("/" 는 코스 상세(/courses/..)도 포함)
@@ -29,9 +30,9 @@ export function Header({ oreumNames = [] }: { oreumNames?: string[] }) {
           {/* 좁은 화면(휴대폰)에서는 검색 칸 자리를 위해 산 그림만 */}
           <span className="hidden sm:inline">{BRAND.name}</span>
         </Link>
-        <div className="flex min-w-0 items-center gap-2">
+        <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
           {/* 검색 칸은 주소의 검색어를 읽어서 Suspense 로 감쌉니다(정적 화면도 미리 만들 수 있게) */}
-          <Suspense fallback={<div className="h-9 w-28 sm:w-44" />}>
+          <Suspense fallback={<div className="h-9 w-[6.5rem] sm:w-44" />}>
             <SearchBox oreumNames={oreumNames} />
           </Suspense>
           <nav aria-label="주요 메뉴" className="flex shrink-0 items-center gap-1">
@@ -54,7 +55,7 @@ export function Header({ oreumNames = [] }: { oreumNames?: string[] }) {
                   key={item.href}
                   href={item.href}
                   aria-current={active ? "page" : undefined}
-                  className={`rounded-pill px-3 py-1.5 text-sm font-semibold transition-colors md:px-4 md:py-2 ${
+                  className={`rounded-pill px-2.5 py-1.5 text-sm font-semibold transition-colors sm:px-3 md:px-4 md:py-2 ${
                     active ? "bg-primary text-white" : "text-ink hover:bg-sand"
                   }`}
                 >
@@ -63,6 +64,8 @@ export function Header({ oreumNames = [] }: { oreumNames?: string[] }) {
               );
             })}
           </nav>
+          {/* 맨 오른쪽: 동그란 프로필 (누르면 내 정보 보기·고치기) */}
+          <ProfileButton />
         </div>
       </div>
     </header>

@@ -1,10 +1,11 @@
 // 코스 카드 한 장. 목록과 "같은 오름의 다른 코스"에서 같이 씁니다.
 import Link from "next/link";
 import { Clock, MapPin, TrendingUp } from "lucide-react";
-import { difficultyTone, formatAway, formatDistance, formatMinutes, kindLabel } from "@/lib/course";
+import { difficultyTone, formatAway, formatDistance, kindLabel } from "@/lib/course";
 import type { CourseSummary } from "@/lib/types";
 import { CourseArt } from "./CourseArt";
 import { CourseMarkBadges } from "./CourseMarkBadges";
+import { PersonalMinutes } from "./PersonalStats";
 import { card, difficultyBadge } from "./ui";
 
 type Props = {
@@ -55,7 +56,10 @@ export function CourseCard({ course, index, myPosition = false, highlight = fals
               <dt>
                 <Clock size={14} aria-label="예상 시간" />
               </dt>
-              <dd>{formatMinutes(course.minutes)}</dd>
+              <dd>
+                {/* 내 페이스로 다시 계산한 예상 시간 */}
+                <PersonalMinutes distanceM={course.distance_m} ascentM={course.ascent_m} />
+              </dd>
             </div>
             <div className="flex items-center gap-1 text-muted">
               <dt>

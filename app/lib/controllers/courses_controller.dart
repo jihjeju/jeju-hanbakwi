@@ -93,6 +93,12 @@ class CoursesController extends ChangeNotifier with SafeNotifier {
   Future<void> setBand(String value) => _change(() => band = value);
   Future<void> setDifficulty(String value) => _change(() => difficulty = difficulty == value ? '' : value);
   Future<void> setSort(String value) => _change(() => sort = value);
+
+  /// 거리·난이도를 한 번에 (내 맞춤 추천 칩)
+  Future<void> applyFilters({required String band, required String difficulty}) => _change(() {
+    this.band = band;
+    this.difficulty = difficulty;
+  });
   Future<void> search(String text) {
     final next = addSearch(searches, text); // 빈 글(검색 지우기)은 기록하지 않음
     if (!identical(next, searches)) _saveSearches(next);

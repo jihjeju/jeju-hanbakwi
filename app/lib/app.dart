@@ -6,14 +6,16 @@ import 'api/api_client.dart';
 import 'app_scope.dart';
 import 'brand.dart';
 import 'controllers/course_marks_controller.dart';
+import 'controllers/profile_controller.dart';
 import 'course_marks.dart';
+import 'profile.dart';
 import 'search_history.dart';
 import 'screens/home_shell.dart';
 import 'theme.dart';
 
 /// 앱의 뿌리. api·저장소·공유를 밖에서 받으므로 테스트에서 가짜를 넣을 수 있습니다.
 class JejuApp extends StatefulWidget {
-  const JejuApp({super.key, required this.api, this.history, this.marksStore, this.shareFn});
+  const JejuApp({super.key, required this.api, this.history, this.marksStore, this.profileStore, this.shareFn, this.shareFileFn, this.askWelcome = false});
   final ApiClient api;
 
   /// 없으면 휴대폰에 저장(shared_preferences)
@@ -25,6 +27,15 @@ class JejuApp extends StatefulWidget {
   /// 공유하기 (없으면 휴대폰 공유창)
   final Future<void> Function(String text, String subject)? shareFn;
 
+  /// 파일 공유 — GPX 내보내기 (없으면 휴대폰 공유창)
+  final Future<void> Function(String fileName, String content)? shareFileFn;
+
+  /// 내 정보 저장소 (없으면 휴대폰에 저장)
+  final ProfileStore? profileStore;
+
+  /// 처음 켰을 때 인사 화면(로그인/비회원 → 내 정보)을 보여 줄지. 앱(main.dart)은 true, 테스트는 바로 첫 화면.
+  final bool askWelcome;
+
   @override
   State<JejuApp> createState() => _JejuAppState();
 }
@@ -33,10 +44,13 @@ class _JejuAppState extends State<JejuApp> {
   late final SearchHistoryStore _history = widget.history ?? PrefsSearchHistoryStore();
   // 즐겨찾기·완주한 코스는 앱 전체가 하나를 함께 씀 — 앱을 켤 때 저장해 둔 표시를 불러옴
   late final CourseMarksController _marks = CourseMarksController(store: widget.marksStore ?? PrefsCourseMarksStore())..load();
+  // 내 정보도 앱 전체가 하나를 함께 씀 — 켤 때 저장해 둔 값과 "처음 인사를 봤는지"를 불러옴
+  late final ProfileController _profile = ProfileController(store: widget.profileStore ?? PrefsProfileStore())..load();
 
   @override
   void dispose() {
     _marks.dispose();
+    _profile.dispose();
     super.dispose();
   }
 
@@ -46,12 +60,14 @@ class _JejuAppState extends State<JejuApp> {
       api: widget.api,
       history: _history,
       marks: _marks,
+      profile: _profile,
       shareFn: widget.shareFn,
+      shareFileFn: widget.shareFileFn,
       child: MaterialApp(
         title: Brand.name,
         debugShowCheckedModeBanner: false,
         theme: buildTheme(),
-        home: const HomeShell(),
+        home: HomeShell(askWelcome: widget.askWelcome),
       ),
     );
   }
