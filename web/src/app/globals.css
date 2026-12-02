@@ -184,3 +184,32 @@ body {
   background: var(--color-ink);
   box-shadow: 0 0 0 4px rgb(30 42 34 / 0.25);
 }
+
+/* 그림 지도(일러스트): OpenStreetMap 바탕을 채도를 낮추고 밝게 해서 파스텔 그림처럼 (lib/mapStyle.ts) */
+.map-illust .leaflet-tile-pane {
+  filter: saturate(0.5) brightness(1.1) contrast(0.88) sepia(0.12);
+}
+.map-illust .leaflet-container {
+  background: var(--color-primary-soft);
+}
+/* 오름 모양 번호: 숫자를 언덕 가운데 아래쪽에 */
+.course-pin--hill {
+  position: relative;
+  display: block;
+  width: 40px;
+  height: 34px;
+  filter: drop-shadow(0 1px 1.5px rgb(0 0 0 / 0.2));
+}
+.course-pin--hill svg {
+  display: block;
+}
+.course-pin--hill b {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 13px;
+  text-align: center;
+  color: #fff;
+  font: 800 12px/1 var(--font-sans);
+  text-shadow: 0 1px 1px rgb(0 0 0 / 0.25);
+}

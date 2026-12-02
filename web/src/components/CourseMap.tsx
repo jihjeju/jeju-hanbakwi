@@ -13,7 +13,10 @@ import type * as Leaflet from "leaflet";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
 import type { CourseSummary } from "@/lib/types";
+import { Map as MapIcon, Palette } from "lucide-react";
+import { useMapStyle } from "@/hooks/useMapStyle";
 import { coursePopupHtml, difficultyTone } from "@/lib/course";
+import { coursePinHtml, mapStyleClass, toggleLabel } from "@/lib/mapStyle";
 import { arrowMarks, gradeSegments, kmMarks, type LngLat } from "@/lib/route";
 
 type Props = {
@@ -73,6 +76,7 @@ export function CourseMap({
 }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const router = useRouter();
+  const { style, toggle } = useMapStyle(); // 그림 지도 ↔ 기본 지도 (오른쪽 위 버튼)
   const parts = useRef<Promise<MapParts | null> | null>(null);
   // 바뀌어도 지도를 다시 만들지 않도록 최신 값만 ref 에 담아 둡니다.
   const pickRef = useRef(onPick);
@@ -189,13 +193,8 @@ export function CourseMap({
       let pickedMarker: Leaflet.Marker | null = null;
 
       markers.forEach((c, i) => {
-        const color = token(difficultyTone(c.difficulty));
-        const icon = L.divIcon({
-          className: "",
-          html: `<span class="course-pin" style="display:flex;width:26px;height:26px;align-items:center;justify-content:center;border-radius:999px;background:${color};color:#fff;font:700 12px/1 var(--font-sans);border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.35)">${i + 1}</span>`,
-          iconSize: [26, 26],
-          iconAnchor: [13, 13],
-        });
+        const pin = coursePinHtml(i + 1, token(difficultyTone(c.difficulty)), style);
+        const icon = L.divIcon({ className: "", html: pin.html, iconSize: pin.size, iconAnchor: pin.anchor });
         // riseOnHover: 마우스를 올린 번호를 다른 번호보다 위로(커질 때 가려지지 않게)
         const marker = L.marker([c.start_lat, c.start_lng], {
           icon,
@@ -227,7 +226,22 @@ export function CourseMap({
     return () => {
       cancelled = true;
     };
-  }, [markers, pickedId, lat, lng]);
+  }, [markers, pickedId, lat, lng, style]);
 
-  return <div ref={box} className={`z-0 rounded-card border border-line bg-primary-soft ${className}`} />;
+  return (
+    // 모양 클래스는 바깥 상자에 둡니다(지도 상자의 클래스는 Leaflet 이 직접 붙이므로 React 가 덮어쓰면 안 됨)
+    <div className={`relative ${mapStyleClass(style)} ${className}`}>
+      <div ref={box} className="absolute inset-0 z-0 rounded-card border border-line bg-primary-soft" />
+      {/* 마음에 안 들면 바로 바꿀 수 있게: 그림 지도 ↔ 기본 지도 */}
+      <button
+        type="button"
+        onClick={toggle}
+        aria-label={`지도 모양 바꾸기: ${toggleLabel(style)}`}
+        className="absolute right-2 top-2 z-[500] inline-flex items-center gap-1 rounded-pill border border-line bg-surface/95 px-3 py-1.5 text-xs font-semibold shadow-sm hover:border-primary"
+      >
+        {style === "illust" ? <MapIcon size={14} aria-hidden="true" /> : <Palette size={14} aria-hidden="true" />}
+        {toggleLabel(style)}
+      </button>
+    </div>
+  );
 }
