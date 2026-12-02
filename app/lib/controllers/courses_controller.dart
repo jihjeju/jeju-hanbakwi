@@ -1,0 +1,136 @@
+import 'package:flutter/foundation.dart';
+
+import '../api/api_client.dart';
+import '../format.dart';
+import '../models/course.dart';
+import 'safe_notifier.dart';
+
+/// 코스 찾기 화면의 상태: 거리 칩 · 난이도 · 정렬 · 검색어 · 개수("더 보기") · 지도에서 고른 코스 · 목록.
+/// 웹의 첫 화면(app/page.tsx + useCourseFilters)과 같은 규칙입니다. 위젯을 쓰지 않아 화면 없이 테스트합니다.
+class CoursesController extends ChangeNotifier with SafeNotifier {
+  CoursesController({required this.api});
+
+  final ApiClient api;
+
+  // ---- 조건 ----
+  String band = '';
+  String difficulty = '';
+  String sort = 'near';
+  String q = '';
+  int size = listSize;
+
+  /// 지도에서 고른 코스. 있으면 목록 = 고른 코스 + 전체 코스 중 그 출발점에서 가까운 10개(조건과 상관없이)
+  CourseSummary? picked;
+
+  /// 거리를 잴 기준 위치 (앱은 아직 내 위치를 쓰지 않아 제주시청)
+  final double lat = defaultPosition.lat;
+  final double lng = defaultPosition.lng;
+
+  // ---- 결과 ----
+  List<CourseSummary> items = [];
+  int total = 0;
+  String source = '';
+  bool loading = true;
+  bool loadingMore = false;
+  String? error;
+
+  /// 검색 칸 추천용 오름 이름(코스가 지나는 오름). 못 받아도 검색은 됩니다.
+  List<String> oreumNames = [];
+
+  /// 요청 순번 — 늦게 도착한 옛 응답을 버리는 데 씁니다.
+  int _requestId = 0;
+
+  bool get canMore => picked == null && total > items.length && size < listMax;
+
+  /// 화면이 처음 열릴 때 한 번
+  Future<void> start() async {
+    await Future.wait([_loadNames(), reload()]);
+  }
+
+  Future<void> _loadNames() async {
+    try {
+      final names = await api.getOreumNames();
+      if (isDisposed) return;
+      oreumNames = names;
+      notifyListeners();
+    } on ApiException {
+      // 추천 없이 검색만 됩니다.
+    }
+  }
+
+  // ---- 조건 바꾸기: 바꾸면 "더 보기"와 "고른 코스"는 처음으로 ----
+
+  Future<void> setBand(String value) => _change(() => band = value);
+  Future<void> setDifficulty(String value) => _change(() => difficulty = difficulty == value ? '' : value);
+  Future<void> setSort(String value) => _change(() => sort = value);
+  Future<void> search(String text) => _change(() => q = cleanSearch(text));
+
+  Future<void> _change(void Function() apply) {
+    apply();
+    size = listSize;
+    picked = null;
+    return reload();
+  }
+
+  /// "더 보기": 10개 더
+  Future<void> more() async {
+    if (!canMore || loadingMore) return;
+    size += listSize;
+    loadingMore = true;
+    notifyListeners();
+    await _fetchList(keepItems: true);
+  }
+
+  /// 지도에서 코스를 고름 → 그 코스 + 가까운 10개
+  Future<void> pick(CourseSummary course) async {
+    if (picked?.id == course.id) return;
+    picked = course;
+    final id = ++_requestId;
+    loading = true;
+    error = null;
+    notifyListeners();
+    try {
+      final near = await api.getCourses(lat: course.startLat, lng: course.startLng, sort: 'near', size: listSize + 1);
+      if (isDisposed || id != _requestId) return;
+      items = [course, ...near.items.where((c) => c.id != course.id).take(listSize)];
+      source = near.source;
+    } on ApiException catch (e) {
+      if (isDisposed || id != _requestId) return;
+      error = e.message;
+    }
+    loading = false;
+    notifyListeners();
+  }
+
+  /// "원래 목록으로"
+  Future<void> unpick() {
+    picked = null;
+    return reload();
+  }
+
+  Future<void> reload() async {
+    loading = true;
+    error = null;
+    notifyListeners();
+    await _fetchList(keepItems: false);
+  }
+
+  Future<void> _fetchList({required bool keepItems}) async {
+    final id = ++_requestId;
+    try {
+      final page = await api.getCourses(band: band, difficulty: difficulty, sort: sort, lat: lat, lng: lng, q: q, size: size);
+      if (isDisposed || id != _requestId) return;
+      items = page.items;
+      total = page.total;
+      source = page.source;
+    } on ApiException catch (e) {
+      if (isDisposed || id != _requestId) return;
+      if (!keepItems) items = [];
+      error = e.message;
+      if (keepItems) size -= listSize; // 더 보기에 실패하면 개수를 되돌림
+    }
+    loading = false;
+    loadingMore = false;
+    notifyListeners();
+  }
+}

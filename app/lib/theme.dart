@@ -1,15 +1,27 @@
+// Flutter 3.47+ 는 material.dart 사용 중단을 알립니다. 지도(flutter_map)가 아직 이것을 써서 함께 둡니다.
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
-/// 디자인 토큰(docs/design.md). 이 값 몇 개만 바꾸면 브랜드 색이 통째로 바뀝니다.
+import 'format.dart' show Tone;
+
+/// 디자인 토큰(docs/design.md). 웹의 globals.css 와 같은 값입니다. 색은 여기 한 곳에서만 정합니다.
 class AppColors {
-  static const primary = Color(0xFFF26B1D); // 감귤 오렌지: 주요 버튼, 선택된 칩
-  static const primaryDark = Color(0xFFD4560F); // 눌림
-  static const secondary = Color(0xFF0F766E); // 바다 틸: 태그, 링크
-  static const ink = Color(0xFF1F2430); // 본문 글자
-  static const muted = Color(0xFF6B7280); // 보조 글자
-  static const line = Color(0xFFE7E2DA); // 테두리
-  static const sand = Color(0xFFFAF7F2); // 페이지 바탕
+  static const primary = Color(0xFF2E9E5B); // 오름 초록: 주요 버튼, 선택된 칩, 코스 선
+  static const primaryDark = Color(0xFF23804A); // 눌림, 지도 출발점
+  static const primarySoft = Color(0xFFE6F4EC); // 옅은 초록 바탕(번호 동그라미, 지나는 오름 칩)
+  static const accent = Color(0xFFF2994A); // 감귤: 기준 위치, 출발점 고리, 검색에서 맞은 글자
+  static const oreum = Color(0xFF8A5A3B); // 화산송이 갈색: 오름 ▲
+  static const ink = Color(0xFF1E2A22); // 본문 글자
+  static const muted = Color(0xFF66736B); // 보조 글자
+  static const line = Color(0xFFE3E8E4); // 테두리
+  static const sand = Color(0xFFF6F8F6); // 페이지 바탕
   static const surface = Color(0xFFFFFFFF); // 카드 바탕
+
+  // 난이도 · 경사도 (쉬움/완만 · 보통 · 어려움/가파름)
+  static const easy = Color(0xFF2E9E5B);
+  static const normal = Color(0xFFE0A100);
+  static const normalInk = Color(0xFF8A6300); // 노란 배지 위 글자
+  static const hard = Color(0xFFD9480F);
 }
 
 class AppRadius {
@@ -23,7 +35,7 @@ ThemeData buildTheme() {
     brightness: Brightness.light,
   ).copyWith(
     primary: AppColors.primary,
-    secondary: AppColors.secondary,
+    secondary: AppColors.accent,
     surface: AppColors.surface,
     onSurface: AppColors.ink,
     outline: AppColors.line,
@@ -35,10 +47,9 @@ ThemeData buildTheme() {
     scaffoldBackgroundColor: AppColors.sand,
     // 글꼴은 앱에 함께 넣은 Pretendard 를 씁니다. (pubspec.yaml 의 fonts)
     fontFamily: 'Pretendard',
-    // textTheme 은 따로 주지 않습니다. (기본 글자색은 위 colorScheme 의 onSurface 에서 옵니다)
-    // Typography.xxx 를 넣으면 그 안의 Roboto 글꼴이 fontFamily 를 덮어써 한글 너비가 틀어집니다.
+    // textTheme 은 따로 주지 않습니다. Typography.xxx 를 넣으면 그 안의 Roboto 가 한글 너비를 틀어지게 합니다.
     appBarTheme: const AppBarTheme(
-      backgroundColor: AppColors.sand,
+      backgroundColor: AppColors.surface,
       foregroundColor: AppColors.ink,
       elevation: 0,
       scrolledUnderElevation: 0,
@@ -75,8 +86,7 @@ ThemeData buildTheme() {
       shape: const StadiumBorder(side: BorderSide(color: AppColors.line)),
       backgroundColor: AppColors.surface,
       selectedColor: AppColors.primary,
-      // 칩 글자 스타일에는 글꼴과 크기를 꼭 함께 적습니다.
-      // 색만 적으면 칩이 기본 글꼴로 너비를 재서, 웹 실행에서 한글이 잘려 보입니다.
+      // 칩 글자 스타일에는 글꼴과 크기를 꼭 함께 적습니다(웹 실행에서 한글이 잘리지 않게).
       labelStyle: const TextStyle(fontFamily: 'Pretendard', fontSize: 14, color: AppColors.ink),
       secondaryLabelStyle: const TextStyle(fontFamily: 'Pretendard', fontSize: 14, color: Colors.white),
       checkmarkColor: Colors.white,
@@ -84,8 +94,10 @@ ThemeData buildTheme() {
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
-      fillColor: AppColors.surface,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+      fillColor: AppColors.sand,
+      isDense: true,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+      hintStyle: TextStyle(color: AppColors.muted.withValues(alpha: 0.5)),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(AppRadius.pill),
         borderSide: const BorderSide(color: AppColors.line),
@@ -96,7 +108,7 @@ ThemeData buildTheme() {
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(AppRadius.pill),
-        borderSide: const BorderSide(color: AppColors.primary, width: 2),
+        borderSide: const BorderSide(color: AppColors.accent, width: 2),
       ),
     ),
     navigationBarTheme: NavigationBarThemeData(
@@ -105,3 +117,10 @@ ThemeData buildTheme() {
     ),
   );
 }
+
+/// 난이도·경사도 단계 → 색 (지도 번호·경사도 길·배지)
+Color toneColor(Tone tone) => switch (tone) {
+  Tone.easy => AppColors.easy,
+  Tone.normal => AppColors.normal,
+  Tone.hard => AppColors.hard,
+};

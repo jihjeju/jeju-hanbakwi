@@ -1,0 +1,136 @@
+// docs/api.md 의 "Course (오름 러닝 코스)" 모양을 그대로 옮긴 자료 클래스입니다.
+// 길(path)·높이(profile)·모양(shape)의 점은 서버와 같은 순서 [경도, 위도] / [거리 m, 높이 m] 로 둡니다.
+
+typedef Pt = List<double>; // [경도, 위도] 또는 [거리, 높이]
+
+List<Pt> _points(Object? json) => [
+  for (final p in (json as List? ?? const []))
+    [for (final v in (p as List)) (v as num).toDouble()],
+];
+
+/// 코스가 지나는 오름 하나 (코스 모양 그림·지도에 ▲ 로 표시)
+class ViaOreum {
+  final String name;
+  final double lat;
+  final double lng;
+  const ViaOreum({required this.name, required this.lat, required this.lng});
+
+  factory ViaOreum.fromJson(Map<String, dynamic> j) =>
+      ViaOreum(name: j['name'] as String, lat: (j['lat'] as num).toDouble(), lng: (j['lng'] as num).toDouble());
+}
+
+/// 러닝 코스 (목록용 — 길·높이 자료 없음)
+class CourseSummary {
+  final int id;
+  final String kind; // loop(오름 둘레) · link(오름 잇기)
+  final String name;
+  final int oreumId;
+  final List<String> via; // 지나는 오름 이름들
+  final int distanceM;
+  final int ascentM; // 오르막 합계
+  final double maxGrade; // 가장 가파른 곳 경사(%)
+  final String difficulty; // 쉬움 · 보통 · 어려움
+  final int minutes; // 예상 시간(분)
+  final int kcal; // 65kg 기준
+  final double startLat; // 출발점 = 도착점
+  final double startLng;
+  final int? awayM; // 기준 위치에서 출발점까지(위치를 줬을 때만)
+  final String? imageUrl; // 중심 오름 사진 (없으면 null → 코스 모양 그림)
+  final String? imageCredit; // 저작자 · 라이선스 — 사진과 함께 꼭 보여 줌
+  final String? imageSourceUrl;
+  final List<ViaOreum> viaOreums;
+  final List<Pt> shape; // 그 코스의 실제 길을 48점 안팎으로 줄인 것 [경도, 위도]
+
+  const CourseSummary({
+    required this.id,
+    required this.kind,
+    required this.name,
+    required this.oreumId,
+    required this.via,
+    required this.distanceM,
+    required this.ascentM,
+    required this.maxGrade,
+    required this.difficulty,
+    required this.minutes,
+    required this.kcal,
+    required this.startLat,
+    required this.startLng,
+    this.awayM,
+    this.imageUrl,
+    this.imageCredit,
+    this.imageSourceUrl,
+    this.viaOreums = const [],
+    this.shape = const [],
+  });
+
+  factory CourseSummary.fromJson(Map<String, dynamic> j) => CourseSummary(
+    id: j['id'] as int,
+    kind: j['kind'] as String,
+    name: j['name'] as String,
+    oreumId: j['oreum_id'] as int,
+    via: [for (final v in (j['via'] as List? ?? const [])) v as String],
+    distanceM: j['distance_m'] as int,
+    ascentM: j['ascent_m'] as int,
+    maxGrade: (j['max_grade'] as num).toDouble(),
+    difficulty: j['difficulty'] as String,
+    minutes: j['minutes'] as int,
+    kcal: j['kcal'] as int,
+    startLat: (j['start_lat'] as num).toDouble(),
+    startLng: (j['start_lng'] as num).toDouble(),
+    awayM: j['away_m'] as int?,
+    imageUrl: j['image_url'] as String?,
+    imageCredit: j['image_credit'] as String?,
+    imageSourceUrl: j['image_source_url'] as String?,
+    viaOreums: [for (final o in (j['via_oreums'] as List? ?? const [])) ViaOreum.fromJson(o as Map<String, dynamic>)],
+    shape: _points(j['shape']),
+  );
+
+  /// 중심 오름 이름 (사진 설명에 씀)
+  String get oreumName => via.isNotEmpty ? via.first : name;
+}
+
+/// 코스 한 곳 — 길과 높이까지
+class Course extends CourseSummary {
+  final List<Pt> path; // [[경도, 위도], ...]
+  final List<Pt> profile; // [[출발부터 거리 m, 높이 m], ...]
+
+  Course._(CourseSummary s, {required this.path, required this.profile})
+    : super(
+        id: s.id,
+        kind: s.kind,
+        name: s.name,
+        oreumId: s.oreumId,
+        via: s.via,
+        distanceM: s.distanceM,
+        ascentM: s.ascentM,
+        maxGrade: s.maxGrade,
+        difficulty: s.difficulty,
+        minutes: s.minutes,
+        kcal: s.kcal,
+        startLat: s.startLat,
+        startLng: s.startLng,
+        awayM: s.awayM,
+        imageUrl: s.imageUrl,
+        imageCredit: s.imageCredit,
+        imageSourceUrl: s.imageSourceUrl,
+        viaOreums: s.viaOreums,
+        shape: s.shape,
+      );
+
+  factory Course.fromJson(Map<String, dynamic> j) =>
+      Course._(CourseSummary.fromJson(j), path: _points(j['path']), profile: _points(j['profile']));
+}
+
+/// 코스 목록 응답
+class CourseList {
+  final List<CourseSummary> items;
+  final int total;
+  final String source; // 출처 표시 글 (화면에 꼭 보여 줌)
+  const CourseList({required this.items, required this.total, required this.source});
+
+  factory CourseList.fromJson(Map<String, dynamic> j) => CourseList(
+    items: [for (final c in (j['items'] as List)) CourseSummary.fromJson(c as Map<String, dynamic>)],
+    total: j['total'] as int,
+    source: j['source'] as String? ?? '',
+  );
+}

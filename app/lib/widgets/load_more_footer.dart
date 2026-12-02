@@ -1,3 +1,5 @@
+// Flutter 3.47+ 는 material.dart 사용 중단을 알립니다. 지도(flutter_map)가 아직 이것을 써서 함께 둡니다.
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
 /// 목록 맨 아래의 "더 보기" 자리. 탐색 · 찜한 곳 · 저장한 일정이 같은 모양을 씁니다.

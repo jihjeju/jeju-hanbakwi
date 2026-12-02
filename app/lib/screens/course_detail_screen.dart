@@ -1,0 +1,256 @@
+// Flutter 3.47+ 는 material.dart 사용 중단을 알립니다. 지도(flutter_map)가 아직 이것을 써서 함께 둡니다.
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import '../app_scope.dart';
+import '../controllers/course_detail_controller.dart';
+import '../format.dart';
+import '../models/course.dart';
+import '../route.dart';
+import '../theme.dart';
+import '../widgets/course_card.dart';
+import '../widgets/elevation_chart.dart';
+import '../widgets/oreum_photo.dart';
+import '../widgets/route_map.dart';
+import '../widgets/state_views.dart';
+
+/// 코스 상세 (웹 /courses/[id] 와 같은 내용):
+/// 종류·난이도 → 이름 → 지나는 오름 → 사진(없으면 코스 그림)+출처 → 숫자 6칸 →
+/// 지도(경사도 색 · 1km · 방향 화살표) ↔ 높이 그래프 → 길 안내 버튼 → 같은 오름의 다른 코스 → 출처
+class CourseDetailScreen extends StatefulWidget {
+  const CourseDetailScreen({super.key, required this.courseId});
+  final int courseId;
+
+  @override
+  State<CourseDetailScreen> createState() => _CourseDetailScreenState();
+}
+
+class _CourseDetailScreenState extends State<CourseDetailScreen> {
+  CourseDetailController? _c;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _c ??= CourseDetailController(api: AppScope.of(context).api, courseId: widget.courseId)..load();
+  }
+
+  @override
+  void dispose() {
+    _c?.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = _c!;
+    return ListenableBuilder(
+      listenable: c,
+      builder: (context, _) {
+        final course = c.course;
+        return Scaffold(
+          appBar: AppBar(title: Text(course?.name ?? '코스', overflow: TextOverflow.ellipsis)),
+          body: c.loading
+              ? const LoadingView(message: '코스를 불러오는 중이에요...')
+              : course == null
+                  ? (c.notFound
+                      ? const EmptyView(message: '찾는 코스가 없어요\n주소가 바뀌었거나 없어진 코스예요.')
+                      : ErrorView(message: c.error ?? '코스를 불러오지 못했어요', onRetry: c.load))
+                  : CenteredBody(maxWidth: 760, child: _Body(c: c, course: course)),
+        );
+      },
+    );
+  }
+}
+
+class _Body extends StatelessWidget {
+  const _Body({required this.c, required this.course});
+  final CourseDetailController c;
+  final Course course;
+
+  @override
+  Widget build(BuildContext context) {
+    final hover = c.hoverM;
+    final hoverAt = hover == null ? null : pointAt(course.path, hover);
+    final stats = [
+      ('거리', formatDistance(course.distanceM), true),
+      ('예상 시간', formatMinutes(course.minutes), false),
+      ('오르막 합계', '${course.ascentM}m', false),
+      ('가장 가파른 곳', '${course.maxGrade.toStringAsFixed(course.maxGrade % 1 == 0 ? 0 : 1)}%', false),
+      ('칼로리', '${course.kcal}kcal', false),
+      ('지나는 오름', '${course.via.length}곳', false),
+    ];
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+      children: [
+        Row(
+          children: [
+            Text(kindLabel(course.kind), style: const TextStyle(fontSize: 13, color: AppColors.muted)),
+            const SizedBox(width: 8),
+            DifficultyBadge(value: course.difficulty),
+          ],
+        ),
+        const SizedBox(height: 6),
+        Text(course.name, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 6,
+          runSpacing: 6,
+          children: [
+            for (final v in course.via)
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                decoration: BoxDecoration(color: AppColors.primarySoft, borderRadius: BorderRadius.circular(AppRadius.pill)),
+                child: Text(v, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.primary)),
+              ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(AppRadius.card),
+          child: AspectRatio(aspectRatio: 4 / 3, child: OreumPhoto(course: course, showNames: true)),
+        ),
+        const SizedBox(height: 6),
+        PhotoCredit(course: course),
+        const SizedBox(height: 12),
+        GridView.count(
+          crossAxisCount: 3,
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          mainAxisSpacing: 8,
+          crossAxisSpacing: 8,
+          childAspectRatio: 1.35,
+          children: [
+            for (final (label, value, strong) in stats)
+              Card(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(label, style: const TextStyle(fontSize: 12, color: AppColors.muted)),
+                    const SizedBox(height: 2),
+                    Text(
+                      value,
+                      style: TextStyle(
+                        fontWeight: FontWeight.w800,
+                        fontSize: strong ? 18 : 15,
+                        color: strong ? AppColors.primary : AppColors.ink,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(AppRadius.card),
+          child: SizedBox(height: 320, child: RouteMap(path: course.path, profile: course.profile, hoverAt: hoverAt)),
+        ),
+        const SizedBox(height: 8),
+        const _Legend(),
+        const SizedBox(height: 16),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('높이 변화', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+                const SizedBox(height: 6),
+                ElevationChart(profile: course.profile, hoverM: hover, onHover: c.hover),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 16),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            FilledButton.icon(
+              onPressed: () => _launch(directionsUrl(course.name, course.startLat, course.startLng)),
+              icon: const Icon(Icons.navigation, size: 18),
+              label: const Text('출발점 길 안내'),
+            ),
+            OutlinedButton(
+              onPressed: () => _launch(osmUrl(course.startLat, course.startLng)),
+              child: const Text('OpenStreetMap 에서 보기'),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        const Text(
+          '예상 시간은 1km 6분 30초 + 오르막 20m 마다 1분, 칼로리는 몸무게 65kg 기준이에요. (기준 안내 탭)',
+          style: TextStyle(fontSize: 12, color: AppColors.muted),
+        ),
+        if (c.others.isNotEmpty) ...[
+          const SizedBox(height: 24),
+          const Text('같은 오름의 다른 코스', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+          const SizedBox(height: 8),
+          for (final o in c.others) ...[
+            CourseCard(
+              course: o,
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(builder: (_) => CourseDetailScreen(courseId: o.id)),
+              ),
+            ),
+            const SizedBox(height: 10),
+          ],
+        ],
+        const SizedBox(height: 12),
+        const Text(
+          '길 © OpenStreetMap 기여자 (ODbL) · 높이 AWS Terrain Tiles(Mapzen)',
+          style: TextStyle(fontSize: 11, color: AppColors.muted),
+        ),
+      ],
+    );
+  }
+
+  static Future<void> _launch(String url) => launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+}
+
+/// 지도 보는 법: 경사도 색 · 진행 방향 · 1km
+class _Legend extends StatelessWidget {
+  const _Legend();
+
+  @override
+  Widget build(BuildContext context) {
+    const style = TextStyle(fontSize: 12, color: AppColors.muted);
+    return Wrap(
+      spacing: 14,
+      runSpacing: 6,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        for (final g in gradeLegend)
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 20,
+                height: 6,
+                decoration: BoxDecoration(color: toneColor(g.tone), borderRadius: BorderRadius.circular(AppRadius.pill)),
+              ),
+              const SizedBox(width: 6),
+              Text(g.label, style: style),
+            ],
+          ),
+        const Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            SizedBox(width: 12, height: 12, child: CustomPaint(painter: ArrowPainter())),
+            SizedBox(width: 6),
+            Text('진행 방향', style: style),
+          ],
+        ),
+        const Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            SizedBox(width: 36, height: 18, child: KmPin(km: 1)),
+            SizedBox(width: 6),
+            Text('1km 마다', style: style),
+          ],
+        ),
+      ],
+    );
+  }
+}

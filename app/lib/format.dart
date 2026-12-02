@@ -1,50 +1,66 @@
-// 날짜 표기 함수 모음. 웹(web/src/lib/format.ts)과 같은 규칙·같은 결과를 냅니다.
-// 순수 함수(같은 입력 → 같은 출력)라서 테스트하기 쉽습니다. intl 패키지 없이 직접 만듭니다.
+// 코스 화면에서 쓰는 글자 만들기·선택지 (순수 함수 — 화면 없이 테스트: test/format_test.dart).
+// 웹(web/src/lib/course.ts)과 같은 규칙·같은 결과를 냅니다.
 
-const _weekdays = ['월', '화', '수', '목', '금', '토', '일']; // DateTime.weekday: 1=월 ... 7=일
+/// 코스 찾기 목록·지도에 한 번에 보여 줄 코스 수 ("더 보기" 마다 이만큼 더)
+const int listSize = 10;
 
-/// "2026-12-01" → "12월 1일 (화)". 날짜가 없거나 모양이 틀리면 null.
-String? formatDate(String? date) {
-  if (date == null) return null;
-  final match = RegExp(r'^(\d{4})-(\d{2})-(\d{2})').firstMatch(date);
-  if (match == null) return null;
-  final y = int.parse(match.group(1)!);
-  final m = int.parse(match.group(2)!);
-  final d = int.parse(match.group(3)!);
-  // 시간대 때문에 하루가 밀리지 않도록 UTC 날짜로 요일을 계산합니다.
-  final weekday = _weekdays[DateTime.utc(y, m, d).weekday - 1];
-  return '$m월 $d일 ($weekday)';
+/// "더 보기" 로 늘릴 수 있는 최대 개수 (서버 /courses 의 size 최대와 같음)
+const int listMax = 200;
+
+/// 거리 칩. value 는 서버 /courses 의 band 값과 같습니다.
+const bands = [
+  (value: '', label: '전체'),
+  (value: '0-3', label: '~3km'),
+  (value: '3-5', label: '3~5km'),
+  (value: '5-10', label: '5~10km'),
+  (value: '10-', label: '10km~'),
+];
+
+const sorts = [
+  (value: 'near', label: '가까운 순'),
+  (value: 'easy', label: '완만한 순'),
+  (value: 'short', label: '짧은 순'),
+  (value: 'long', label: '긴 순'),
+];
+
+const difficulties = ['쉬움', '보통', '어려움'];
+
+/// 위치를 모를 때 기준점: 제주시청 (웹과 같음)
+const defaultPosition = (lat: 33.4996, lng: 126.5312, label: '제주시청');
+
+/// 4820 → "4.8km", 950 → "950m", 12400 → "12km"
+String formatDistance(num m) {
+  if (m < 1000) return '${m.round()}m';
+  return '${(m / 1000).toStringAsFixed(m < 10000 ? 1 : 0)}km';
 }
 
-/// 일정 한 날의 제목: "1일차 · 12월 1일 (화)" (날짜가 없으면 "1일차").
-String dayTitle(int day, String? date) {
-  final text = formatDate(date);
-  return text == null ? '$day일차' : '$day일차 · $text';
+/// 36 → "36분", 95 → "1시간 35분", 120 → "2시간"
+String formatMinutes(int min) {
+  if (min < 60) return '$min분';
+  final h = min ~/ 60;
+  final m = min % 60;
+  return m == 0 ? '$h시간' : '$h시간 $m분';
 }
 
-/// 저장 시각(ISO) → "2026년 12월 1일". 잘못된 값이면 빈 문자열.
-/// 서버는 세계 표준시(UTC)로 시각을 주므로, 기기 시간대로 바꿔서 날짜를 냅니다.
-/// (글자 앞 10자만 자르면 한국의 오전 9시 이전에 저장한 것이 하루 전으로 보입니다)
-String formatSavedAt(String iso) {
-  final saved = DateTime.tryParse(iso)?.toLocal();
-  if (saved == null) return '';
-  return '${saved.year}년 ${saved.month}월 ${saved.day}일';
+/// 출발점까지 거리 안내: "제주시청에서 1.8km". 거리가 없으면 빈 글.
+String formatAway(int? m, {String from = '제주시청'}) => m == null ? '' : '$from에서 ${formatDistance(m)}';
+
+String kindLabel(String kind) => kind == 'link' ? '오름 잇기' : '오름 둘레';
+
+enum Tone { easy, normal, hard }
+
+/// 난이도 → 색 단계
+Tone difficultyTone(String d) => d == '어려움' ? Tone.hard : (d == '보통' ? Tone.normal : Tone.easy);
+
+/// 검색어 다듬기: 앞뒤 빈칸을 없애고 30자까지 (서버 q 와 같은 제한)
+String cleanSearch(String? text) {
+  final t = (text ?? '').trim();
+  return t.length > 30 ? t.substring(0, 30) : t;
 }
 
-/// 세 자리마다 쉼표: 46500 → "46,500". (AI 사용량의 요청 수 · 토큰 수)
-String formatCount(int value) {
-  final digits = value.abs().toString();
-  final out = StringBuffer(value < 0 ? '-' : '');
-  for (var i = 0; i < digits.length; i++) {
-    if (i > 0 && (digits.length - i) % 3 == 0) out.write(',');
-    out.write(digits[i]);
-  }
-  return out.toString();
-}
+/// 출발점 길 안내(카카오맵). 이름과 좌표만 주소에 넣습니다.
+String directionsUrl(String name, double lat, double lng) =>
+    'https://map.kakao.com/link/to/${Uri.encodeComponent('$name 출발점')},$lat,$lng';
 
-/// 거리(km)를 읽기 쉬운 글로. 1km 안쪽은 미터로, 그 밖은 킬로미터로 적습니다.
-String distanceText(double km) {
-  if (km < 0.1) return '바로 근처';
-  if (km < 1) return '약 ${(km * 10).round() * 100}m';
-  return '약 ${km.toStringAsFixed(1)}km';
-}
+/// OpenStreetMap 에서 출발점 보기
+String osmUrl(double lat, double lng) => 'https://www.openstreetmap.org/?mlat=$lat&mlon=$lng#map=16/$lat/$lng';

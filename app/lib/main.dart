@@ -1,29 +1,20 @@
+// Flutter 3.47+ 는 material.dart 사용 중단을 알립니다. 지도(flutter_map)가 아직 이것을 써서 함께 둡니다.
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'api/api_client.dart';
 import 'app.dart';
-import 'auth/ai_key_store.dart';
-import 'auth/auth_service.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  // 0) 한글 글꼴을 먼저 다 불러온 뒤 화면을 그립니다.
-  //    글꼴이 늦게 오면 첫 화면의 칩·버튼 너비가 잘못 계산되어 글자가 잘립니다(웹 실행에서 발생).
+  // 한글 글꼴을 먼저 다 불러온 뒤 화면을 그립니다.
+  // 글꼴이 늦게 오면 첫 화면의 칩·버튼 너비가 잘못 계산되어 글자가 잘립니다(웹 실행에서 발생).
   await _loadFonts();
 
-  // 1) 로그인 준비(Supabase 설정이 비어 있으면 건너뜁니다).
-  final auth = await createAuthService();
-
-  // 2) 설정 화면에 넣어 둔 내 AI 키를 기기 보안 저장소에서 꺼냅니다(없으면 그대로 진행).
-  final aiKey = AiKeyStore(SecureKeyVault());
-  await aiKey.load();
-
-  // 3) API 클라이언트. 요청마다 로그인 토큰을, 일정 요청에는 내 AI 키를 꺼내 붙입니다.
-  final api = ApiClient(tokenProvider: () => auth.accessToken, aiKeyProvider: () => aiKey.key);
-
-  runApp(JejuApp(api: api, auth: auth, aiKey: aiKey));
+  // 서버 주소는 env.json 의 API_URL (config.dart). 로그인이 없는 서비스라 토큰은 붙이지 않습니다.
+  runApp(JejuApp(api: ApiClient()));
 }
 
 Future<void> _loadFonts() async {

@@ -1,3 +1,5 @@
+// Flutter 3.47+ 는 material.dart 사용 중단을 알립니다. 지도(flutter_map)가 아직 이것을 써서 함께 둡니다.
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
 import '../theme.dart';

@@ -1,74 +1,34 @@
+// Flutter 3.47+ 는 material.dart 사용 중단을 알립니다. 지도(flutter_map)가 아직 이것을 써서 함께 둡니다.
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
-import '../app_scope.dart';
-import '../brand.dart';
-import '../theme.dart';
-import 'explore_screen.dart';
-import 'home_screen.dart';
-import 'my_trips_screen.dart';
-import 'planner_screen.dart';
-import 'topics/topics_screen.dart';
+import 'about_screen.dart';
+import 'courses_screen.dart';
 
-/// 탭 5개를 담는 틀. 좁은 화면은 하단 탭, 넓은 화면(웹)은 왼쪽 메뉴.
-class HomeShell extends StatelessWidget {
+/// 탭 2개(웹의 위쪽 메뉴와 같음): 코스 찾기 · 기준 안내. 아래쪽 탭.
+class HomeShell extends StatefulWidget {
   const HomeShell({super.key});
 
-  static const _tabs = [
-    (icon: Icons.home_outlined, selected: Icons.home, label: '홈'),
-    (icon: Icons.explore_outlined, selected: Icons.explore, label: '탐색'),
-    (icon: Icons.auto_awesome_outlined, selected: Icons.auto_awesome, label: 'AI 플래너'),
-    (icon: Icons.business_outlined, selected: Icons.business, label: '기업 주제'),
-    (icon: Icons.luggage_outlined, selected: Icons.luggage, label: '내 여행'),
-  ];
+  @override
+  State<HomeShell> createState() => _HomeShellState();
+}
+
+class _HomeShellState extends State<HomeShell> {
+  int _tab = 0;
 
   @override
   Widget build(BuildContext context) {
-    final shell = AppScope.of(context).shell;
-    return ListenableBuilder(
-      listenable: shell,
-      builder: (context, _) {
-        // IndexedStack: 탭을 바꿔도 각 화면이 상태(검색 결과, 입력 중인 글)를 유지합니다.
-        final body = IndexedStack(
-          index: shell.tab,
-          children: const [HomeScreen(), ExploreScreen(), PlannerScreen(), TopicsScreen(), MyTripsScreen()],
-        );
-        final wide = MediaQuery.sizeOf(context).width >= 768;
-        if (wide) {
-          return Scaffold(
-            body: Row(
-              children: [
-                NavigationRail(
-                  selectedIndex: shell.tab,
-                  onDestinationSelected: shell.goTab,
-                  labelType: NavigationRailLabelType.all,
-                  backgroundColor: AppColors.surface,
-                  leading: const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 16),
-                    child: Text(Brand.name, style: TextStyle(fontWeight: FontWeight.w800, color: AppColors.primary)),
-                  ),
-                  destinations: [
-                    for (final t in _tabs)
-                      NavigationRailDestination(icon: Icon(t.icon), selectedIcon: Icon(t.selected), label: Text(t.label)),
-                  ],
-                ),
-                const VerticalDivider(width: 1, color: AppColors.line),
-                Expanded(child: body),
-              ],
-            ),
-          );
-        }
-        return Scaffold(
-          body: body,
-          bottomNavigationBar: NavigationBar(
-            selectedIndex: shell.tab,
-            onDestinationSelected: shell.goTab,
-            destinations: [
-              for (final t in _tabs)
-                NavigationDestination(icon: Icon(t.icon), selectedIcon: Icon(t.selected), label: t.label),
-            ],
-          ),
-        );
-      },
+    return Scaffold(
+      // IndexedStack: 탭을 바꿔도 코스 찾기의 조건·목록·지도 위치를 그대로 둡니다.
+      body: IndexedStack(index: _tab, children: const [CoursesScreen(), AboutScreen()]),
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: _tab,
+        onDestinationSelected: (i) => setState(() => _tab = i),
+        destinations: const [
+          NavigationDestination(icon: Icon(Icons.terrain_outlined), selectedIcon: Icon(Icons.terrain), label: '코스 찾기'),
+          NavigationDestination(icon: Icon(Icons.info_outline), selectedIcon: Icon(Icons.info), label: '기준 안내'),
+        ],
+      ),
     );
   }
 }

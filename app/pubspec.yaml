@@ -1,5 +1,5 @@
 name: jeju_hanbakwi
-description: "A new Flutter project."
+description: "제주오름 — 오름 둘레를 달리는 제주 러닝 코스 (웹 web/ 과 같은 서버 api/ 를 씁니다)"
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
@@ -35,15 +35,11 @@ dependencies:
   # Use with the CupertinoIcons class for iOS style icons.
   cupertino_icons: ^1.0.8
   http: ^1.6.0
-  supabase_flutter: ^2.18.3
+  # OpenStreetMap 지도(키 필요 없음): 코스 출발점 번호, 코스 길, 경사도 색, 1km 표지, 방향 화살표
   flutter_map: ^8.3.2
-  # 내 AI 키를 기기 보안 저장소(안드로이드 Keystore · iOS Keychain)에 두는 데 씁니다.
-  flutter_secure_storage: ^9.2.4
   latlong2: ^0.10.1
-  # 기업 주제 화면의 공식 안내 · 구글 지도 링크를 바깥 브라우저로 여는 데 씁니다.
+  # "출발점 길 안내"(카카오맵) · OpenStreetMap · 사진 원본을 바깥 브라우저로 여는 데 씁니다.
   url_launcher: ^6.3.2
-  webview_flutter: ^4.13.1
-  webview_flutter_web: ^0.2.3+4
 
 dev_dependencies:
   flutter_test:

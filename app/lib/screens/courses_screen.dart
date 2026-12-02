@@ -1,0 +1,252 @@
+// Flutter 3.47+ 는 material.dart 사용 중단을 알립니다. 지도(flutter_map)가 아직 이것을 써서 함께 둡니다.
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
+
+import '../app_scope.dart';
+import '../brand.dart';
+import '../controllers/courses_controller.dart';
+import '../format.dart';
+import '../models/course.dart';
+import '../theme.dart';
+import '../widgets/course_card.dart';
+import '../widgets/course_map.dart';
+import '../widgets/course_sheet.dart';
+import '../widgets/search_field.dart';
+import '../widgets/state_views.dart';
+import 'course_detail_screen.dart';
+
+/// 코스 찾기 (웹 첫 화면과 같은 내용):
+/// 인사 → 검색 칸(오름 추천) → 거리 칩 · 난이도 · 정렬 → 지도(번호) → 코스 목록(10개, 더 보기)
+/// 지도 번호를 누르면 말풍선 + 그 코스의 길 + 목록이 "고른 코스 + 가까운 10개"로 바뀝니다.
+class CoursesScreen extends StatefulWidget {
+  const CoursesScreen({super.key});
+
+  @override
+  State<CoursesScreen> createState() => _CoursesScreenState();
+}
+
+class _CoursesScreenState extends State<CoursesScreen> {
+  CoursesController? _c;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _c ??= CoursesController(api: AppScope.of(context).api)..start();
+  }
+
+  @override
+  void dispose() {
+    _c?.dispose();
+    super.dispose();
+  }
+
+  void _open(CourseSummary course) {
+    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => CourseDetailScreen(courseId: course.id)));
+  }
+
+  void _tapPin(CourseSummary course) {
+    _c!.pick(course);
+    showCourseSheet(context, course, onOpen: () => _open(course));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = _c!;
+    return Scaffold(
+      appBar: AppBar(
+        titleSpacing: 16,
+        title: const Row(
+          children: [
+            Icon(Icons.terrain, color: AppColors.primary),
+            SizedBox(width: 6),
+            Text(Brand.name, style: TextStyle(fontWeight: FontWeight.w800, color: AppColors.primary)),
+          ],
+        ),
+      ),
+      body: ListenableBuilder(
+        listenable: c,
+        builder: (context, _) => RefreshIndicator(
+          onRefresh: c.reload,
+          child: CenteredBody(
+            maxWidth: 760,
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
+              children: [
+                Text(Brand.greeting, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+                const SizedBox(height: 4),
+                const Text('${Brand.tagline} — ${Brand.intro}', style: TextStyle(fontSize: 13, color: AppColors.muted)),
+                const SizedBox(height: 12),
+                SearchField(names: c.oreumNames, initial: c.q, onSearch: c.search),
+                if (c.q.isNotEmpty) _SearchBanner(q: c.q, onClear: () => c.search('')),
+                const SizedBox(height: 12),
+                _Filters(c: c),
+                const SizedBox(height: 12),
+                if (c.error != null && c.items.isEmpty)
+                  SizedBox(height: 260, child: ErrorView(message: c.error!, onRetry: c.reload))
+                else ...[
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(AppRadius.card),
+                    child: SizedBox(
+                      height: 300,
+                      // 목록이 처음 올 때 한 번 만들고, 그 뒤로는 번호만 바뀝니다(확대 정도 유지).
+                      child: c.items.isEmpty && c.loading
+                          ? const ColoredBox(color: AppColors.primarySoft, child: LoadingView())
+                          : CourseMap(courses: c.items, center: defaultPosition, picked: c.picked, onTap: _tapPin),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  _ListHeader(c: c),
+                  const SizedBox(height: 8),
+                  if (c.loading && c.items.isEmpty)
+                    const SizedBox(height: 160, child: LoadingView(message: '러닝 코스를 불러오는 중이에요...'))
+                  else if (c.items.isEmpty)
+                    const SizedBox(height: 200, child: EmptyView(message: '조건에 맞는 코스가 없어요\n거리나 난이도를 바꿔 보세요.'))
+                  else
+                    for (var i = 0; i < c.items.length; i++) ...[
+                      CourseCard(
+                        course: c.items[i],
+                        index: i + 1,
+                        highlight: c.picked != null && i == 0,
+                        note: c.picked != null && i > 0 && c.items[i].awayM != null
+                            ? '고른 코스 출발점에서 ${formatDistance(c.items[i].awayM!)}'
+                            : null,
+                        onTap: () => _open(c.items[i]),
+                      ),
+                      const SizedBox(height: 10),
+                    ],
+                  if (c.canMore)
+                    OutlinedButton.icon(
+                      onPressed: c.loadingMore ? null : c.more,
+                      icon: const Icon(Icons.expand_more),
+                      label: Text(
+                        c.loadingMore ? '불러오는 중...' : '더 보기 (${(c.total - c.items.length).clamp(0, listSize)}개 더)',
+                      ),
+                    ),
+                  if (c.source.isNotEmpty) ...[
+                    const SizedBox(height: 12),
+                    Text(c.source, style: const TextStyle(fontSize: 11, color: AppColors.muted)),
+                  ],
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SearchBanner extends StatelessWidget {
+  const _SearchBanner({required this.q, required this.onClear});
+  final String q;
+  final VoidCallback onClear;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Row(
+        children: [
+          const Icon(Icons.search, size: 16, color: AppColors.muted),
+          const SizedBox(width: 6),
+          Expanded(child: Text("'$q' 검색 결과", style: const TextStyle(fontWeight: FontWeight.w700))),
+          TextButton.icon(onPressed: onClear, icon: const Icon(Icons.close, size: 14), label: const Text('검색 지우기')),
+        ],
+      ),
+    );
+  }
+}
+
+/// 거리 칩(가로 스크롤) · 난이도 칩(다시 누르면 해제) · 정렬
+class _Filters extends StatelessWidget {
+  const _Filters({required this.c});
+  final CoursesController c;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: [
+              for (final b in bands) ...[
+                ChoiceChip(label: Text(b.label), selected: c.band == b.value, onSelected: (_) => c.setBand(b.value)),
+                const SizedBox(width: 8),
+              ],
+            ],
+          ),
+        ),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            for (final d in difficulties) ...[
+              ChoiceChip(
+                label: Text(d, style: const TextStyle(fontSize: 12)),
+                visualDensity: VisualDensity.compact,
+                selected: c.difficulty == d,
+                onSelected: (_) => c.setDifficulty(d),
+              ),
+              const SizedBox(width: 6),
+            ],
+            const Spacer(),
+            DropdownButton<String>(
+              value: c.sort,
+              underline: const SizedBox.shrink(),
+              borderRadius: BorderRadius.circular(AppRadius.card),
+              items: [for (final s in sorts) DropdownMenuItem(value: s.value, child: Text(s.label, style: const TextStyle(fontSize: 13)))],
+              onChanged: (v) => v == null ? null : c.setSort(v),
+            ),
+          ],
+        ),
+        Text(
+          '거리는 ${defaultPosition.label} 기준이에요.',
+          style: const TextStyle(fontSize: 12, color: AppColors.muted),
+        ),
+      ],
+    );
+  }
+}
+
+class _ListHeader extends StatelessWidget {
+  const _ListHeader({required this.c});
+  final CoursesController c;
+
+  @override
+  Widget build(BuildContext context) {
+    final picked = c.picked;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            const Text('러닝코스 목록', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                picked != null
+                    ? '가까운 코스 ${c.items.length - 1}개'
+                    : '${c.total}개${c.total > c.items.length ? ' 중 ${c.items.length}개' : ''}',
+                style: const TextStyle(fontSize: 13, color: AppColors.muted),
+              ),
+            ),
+            if (picked != null)
+              TextButton.icon(onPressed: c.unpick, icon: const Icon(Icons.refresh, size: 16), label: const Text('원래 목록으로')),
+          ],
+        ),
+        if (picked != null)
+          Text.rich(
+            TextSpan(
+              style: const TextStyle(fontSize: 12, color: AppColors.muted),
+              children: [
+                const TextSpan(text: '지도에서 고른 '),
+                TextSpan(text: picked.name, style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.ink)),
+                const TextSpan(text: ' 과(와) 가장 가까운 코스 $listSize개예요. (전체 코스 중)'),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+}
