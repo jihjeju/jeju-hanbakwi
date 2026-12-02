@@ -121,13 +121,18 @@ double bearing(Pt a, Pt b) {
   return (deg + 360) % 360;
 }
 
-/// 진행 방향 화살표 자리와 방향: every/2 지점부터 every 마다(그 자리 앞뒤 20m 로 방향).
-List<({Pt at, double deg})> arrowMarks(List<Pt> path, {double every = 500}) {
+/// 진행 방향 화살표 자리·방향·색: every/2 지점부터 every 마다(그 자리 앞뒤 20m 로 방향).
+/// 색(tone)은 그 자리의 경사 — 화살표를 길과 같은 경사 색으로 칠하기 위해. 높이 자료가 없으면 완만. (웹 route.ts 와 같음)
+List<({Pt at, double deg, Tone tone})> arrowMarks(List<Pt> path, {double every = 500, List<Pt> profile = const []}) {
   final cum = cumulative(path);
   final total = cum.isEmpty ? 0.0 : cum.last;
-  final out = <({Pt at, double deg})>[];
+  final out = <({Pt at, double deg, Tone tone})>[];
   for (var d = every / 2; d < total - 20; d += every) {
-    out.add((at: pointAt(path, d, cum), deg: bearing(pointAt(path, d - 20, cum), pointAt(path, d + 20, cum))));
+    out.add((
+      at: pointAt(path, d, cum),
+      deg: bearing(pointAt(path, d - 20, cum), pointAt(path, d + 20, cum)),
+      tone: profile.length >= 2 ? gradeTone(gradeAt(profile, d)) : Tone.easy,
+    ));
   }
   return out;
 }

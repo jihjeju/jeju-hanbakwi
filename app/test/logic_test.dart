@@ -104,6 +104,19 @@ void main() {
       expect(back.last.deg, closeTo(180, 0.5));
     });
 
+    test('화살표 색은 그 자리 경사 색 (높이 자료가 없으면 완만) — 웹과 같은 결과', () {
+      // 0~1000m 평지, 1000~2000m 에서 150m 오름(15%)
+      final profile = <Pt>[
+        [0, 10],
+        [1000, 10],
+        [2000, 160],
+      ];
+      final arrows = arrowMarks(north, profile: profile);
+      expect(arrows.first.tone, Tone.easy); // 250m
+      expect(arrows.last.tone, Tone.hard); // 1750m
+      expect(arrowMarks(north).every((a) => a.tone == Tone.easy), isTrue);
+    });
+
     test('코스 모양 그림: 출발 왼쪽 아래 · 오름은 칸 안', () {
       final rect = <Pt>[
         [126.5, 33.4],

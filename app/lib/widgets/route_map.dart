@@ -72,8 +72,8 @@ class _RouteMapState extends State<RouteMap> {
         ),
         MarkerLayer(
           markers: [
-            // 진행 방향 화살표 — 갔다가 되돌아오는 구간도 방향을 알 수 있게
-            for (final a in arrowMarks(path))
+            // 진행 방향 화살표 — 갔다가 되돌아오는 구간도 방향을 알 수 있게. 그 자리 경사 색의 꺾쇠.
+            for (final a in arrowMarks(path, profile: profile))
               Marker(
                 point: _ll(a.at),
                 width: 16,
@@ -81,7 +81,7 @@ class _RouteMapState extends State<RouteMap> {
                 child: IgnorePointer(
                   child: Transform.rotate(
                     angle: a.deg * math.pi / 180,
-                    child: const CustomPaint(painter: ArrowPainter()),
+                    child: CustomPaint(painter: ArrowPainter(toneColor(a.tone))),
                   ),
                 ),
               ),
@@ -146,30 +146,31 @@ class _RouteMapState extends State<RouteMap> {
 
 /// 흰 화살표(진한 테두리). 위쪽(북)을 가리키게 그리고 Transform.rotate 로 돌립니다.
 class ArrowPainter extends CustomPainter {
-  const ArrowPainter();
+  const ArrowPainter(this.color, {this.halo = true});
+
+  final Color color; // 그 자리 경사 색
+  final bool halo; // 같은 색 길 위에서도 보이게 얇은 흰 테두리 (설명 줄에서는 끔)
 
   @override
   void paint(Canvas canvas, Size s) {
     final k = s.width / 16;
+    // 단순한 꺾쇠 ^ (위쪽 = 진행 방향, Transform.rotate 로 돌림) — 웹 CourseMap 의 화살표와 같은 모양
     final p = Path()
-      ..moveTo(8 * k, 1.5 * k)
-      ..lineTo(13.5 * k, 14 * k)
-      ..lineTo(8 * k, 10.5 * k)
-      ..lineTo(2.5 * k, 14 * k)
-      ..close();
-    canvas.drawPath(p, Paint()..color = Colors.white);
-    canvas.drawPath(
-      p,
-      Paint()
-        ..color = AppColors.ink
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.3 * k
-        ..strokeJoin = StrokeJoin.round,
-    );
+      ..moveTo(3.5 * k, 10.5 * k)
+      ..lineTo(8 * k, 5.5 * k)
+      ..lineTo(12.5 * k, 10.5 * k);
+    Paint line(Color c, double w) => Paint()
+      ..color = c
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = w * k
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+    if (halo) canvas.drawPath(p, line(Colors.white, 5));
+    canvas.drawPath(p, line(color, 2.6));
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+  bool shouldRepaint(covariant ArrowPainter old) => old.color != color || old.halo != halo;
 }
 
 /// "1km" 표지

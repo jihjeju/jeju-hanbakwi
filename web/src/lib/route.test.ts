@@ -107,4 +107,13 @@ describe("1km 표지 · 방향 화살표", () => {
     expect(arrows[0].deg).toBeCloseTo(0, 0);
     expect(arrows[arrows.length - 1].deg).toBeCloseTo(180, 0);
   });
+
+  it("화살표 색은 그 자리 경사 색 (높이 자료가 없으면 완만)", () => {
+    // 0~1000m 평지, 1000~2000m 에서 150m 오름(15%)
+    const profile: [number, number][] = [[0, 10], [1000, 10], [2000, 160]];
+    const arrows = arrowMarks(north, 500, profile);
+    expect(arrows[0].tone).toBe("easy"); // 250m
+    expect(arrows[arrows.length - 1].tone).toBe("hard"); // 1750m
+    expect(arrowMarks(north, 500).every((a) => a.tone === "easy")).toBe(true);
+  });
 });

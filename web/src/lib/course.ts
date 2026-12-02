@@ -38,6 +38,12 @@ export type CourseFilters = {
   pick: number | null; // 지도에서 고른 코스 번호(id). 있으면 그 코스 + 가까운 코스 10개를 보여 줌
 };
 
+/** 지도를 다시 맞출지 정하는 열쇠: 거리·난이도·정렬·검색·기준 위치가 바뀌면 달라지고,
+ *  "더 보기"(size)나 지도에서 고른 코스(pick)만 바뀌면 그대로 → 그때는 보던 확대 정도를 유지 */
+export function mapFitKey(f: CourseFilters): string {
+  return [f.band, f.difficulty, f.sort, f.q, f.lat, f.lng].join("|");
+}
+
 /** "더 보기" 로 늘릴 수 있는 최대 개수 (서버 /courses 의 size 최대와 같음) */
 export const LIST_MAX = 200;
 

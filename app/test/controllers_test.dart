@@ -35,6 +35,20 @@ void main() {
       expect(api.calls.last, containsPair('q', '새별'));
     });
 
+    test('지도 다시 맞추기 신호: 조건을 바꿀 때만 (더 보기·고르기는 확대 정도 유지)', () async {
+      final api = FakeApi(courses: [for (var i = 1; i <= 25; i++) course(id: i)]);
+      final c = CoursesController(api: api);
+      await c.start();
+      final start = c.mapFitVersion;
+      await c.more();
+      await c.pick(c.items[2]);
+      expect(c.mapFitVersion, start);
+      await c.setBand('10-');
+      expect(c.mapFitVersion, start + 1);
+      await c.setDifficulty('어려움');
+      expect(c.mapFitVersion, start + 2);
+    });
+
     test('지도에서 고르기: 고른 코스 맨 위 + 그 출발점 기준 가까운 코스, 원래 목록으로', () async {
       final picked = course(id: 99, name: '고른 코스', lat: 33.25, lng: 126.56);
       final api = FakeApi(courses: [for (var i = 1; i <= 15; i++) course(id: i)]..insert(3, picked));

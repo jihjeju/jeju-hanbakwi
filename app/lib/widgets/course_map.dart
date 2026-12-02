@@ -196,13 +196,17 @@ class _TrianglePainter extends CustomPainter {
 
 /// 코스 찾기 지도: 기준 위치(감귤 점) + 코스 출발점 번호(난이도 색). 번호를 누르면 [onTap].
 /// 고른 코스([picked])가 있으면 그 코스의 길(초록 선)과 지나는 오름 ▲·이름표를 그립니다.
-/// 지도는 처음 한 번만 번호에 맞춰 화면을 잡고, 목록이 바뀌어도 보던 확대 정도를 그대로 둡니다.
+/// 지도는 처음과 조건(거리·난이도·정렬·검색)을 바꿨을 때만 번호에 맞춰 화면을 잡고([fitVersion]),
+/// "더 보기"나 번호를 눌러 목록이 바뀔 때는 보던 확대 정도를 그대로 둡니다.
 class CourseMap extends StatefulWidget {
-  const CourseMap({super.key, required this.courses, required this.center, this.picked, required this.onTap});
+  const CourseMap({super.key, required this.courses, required this.center, this.picked, this.fitVersion = 0, required this.onTap});
 
   final List<CourseSummary> courses;
   final ({double lat, double lng, String label}) center;
   final CourseSummary? picked;
+
+  /// 이 값이 바뀌면 지도를 지금 번호들에 맞춰 다시 잡습니다(거리·난이도 등 조건을 바꿨을 때, 컨트롤러의 mapFitVersion).
+  final int fitVersion;
   final void Function(CourseSummary course) onTap;
 
   @override
@@ -221,13 +225,26 @@ class _CourseMapState extends State<CourseMap> {
   List<CourseSummary> get courses => widget.courses;
   CourseSummary? get picked => widget.picked;
 
+  /// 기준 위치 + 지금 번호들이 모두 들어오는 화면
+  CameraFit get _fit {
+    final center = widget.center;
+    final points = [LatLng(center.lat, center.lng), for (final c in courses) LatLng(c.startLat, c.startLng)];
+    return CameraFit.bounds(bounds: LatLngBounds.fromPoints(points), padding: const EdgeInsets.all(28), maxZoom: 13);
+  }
+
+  @override
+  void didUpdateWidget(CourseMap old) {
+    super.didUpdateWidget(old);
+    // 조건을 바꿔 새 목록이 오면 그 번호들이 다 보이게 다시 잡음 (예: 10km~ 코스는 멀리 있어서 안 보였음)
+    if (widget.fitVersion != old.fitVersion && courses.isNotEmpty) fitWhenSized(_map, _fit, () => mounted);
+  }
+
   @override
   Widget build(BuildContext context) {
     final center = widget.center;
     final here = LatLng(center.lat, center.lng);
-    final points = [here, for (final c in courses) LatLng(c.startLat, c.startLng)];
     final route = picked?.shape ?? const <Pt>[];
-    final fit = CameraFit.bounds(bounds: LatLngBounds.fromPoints(points), padding: const EdgeInsets.all(28), maxZoom: 13);
+    final fit = _fit;
     return FlutterMap(
       mapController: _map,
       options: MapOptions(
@@ -236,7 +253,7 @@ class _CourseMapState extends State<CourseMap> {
         minZoom: jejuMinZoom,
         cameraConstraint: jejuCameraConstraint,
         // 처음에는 기준 위치를 넓게 보여 주고, 지도 크기가 정해지면 번호들에 맞춰 옮깁니다(fitWhenSized).
-        // 그 뒤로는 목록이 바뀌어도 옮기지 않아 보던 확대 정도가 그대로입니다.
+        // 그 뒤로는 조건을 바꿀 때만 다시 맞춥니다(didUpdateWidget).
         initialCenter: here,
         initialZoom: 10,
         onMapReady: () => fitWhenSized(_map, fit, () => mounted),

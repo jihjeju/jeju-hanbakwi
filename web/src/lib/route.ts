@@ -117,15 +117,24 @@ export function bearing(a: LngLat, b: LngLat): number {
 }
 
 /**
- * 진행 방향 화살표 자리와 방향: 출발 후 every/2 지점부터 every 마다.
- * 방향은 그 자리 앞뒤 20m 를 이어서 구합니다(굽은 길에서도 그 자리의 방향이 되게).
+ * 진행 방향 화살표 자리·방향·색: 출발 후 every/2 지점부터 every 마다.
+ * 방향은 그 자리 앞뒤 20m 를 이어서 구하고(굽은 길에서도 그 자리의 방향이 되게),
+ * 색(tone)은 그 자리의 경사 — 화살표를 길과 같은 경사 색으로 칠하기 위해. 높이 자료가 없으면 완만.
  */
-export function arrowMarks(path: LngLat[], every = 500): { at: LngLat; deg: number }[] {
+export function arrowMarks(
+  path: LngLat[],
+  every = 500,
+  profile: [number, number][] = [],
+): { at: LngLat; deg: number; tone: GradeTone }[] {
   const cum = cumulative(path);
   const total = cum[cum.length - 1] ?? 0;
-  const out: { at: LngLat; deg: number }[] = [];
+  const out: { at: LngLat; deg: number; tone: GradeTone }[] = [];
   for (let d = every / 2; d < total - 20; d += every) {
-    out.push({ at: pointAt(path, d, cum), deg: bearing(pointAt(path, d - 20, cum), pointAt(path, d + 20, cum)) });
+    out.push({
+      at: pointAt(path, d, cum),
+      deg: bearing(pointAt(path, d - 20, cum), pointAt(path, d + 20, cum)),
+      tone: profile.length >= 2 ? gradeTone(gradeAt(profile, d)) : "easy",
+    });
   }
   return out;
 }

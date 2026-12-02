@@ -26,6 +26,7 @@ type Props = {
   center: { lat: number; lng: number; label: string }; // 기준 위치(내 위치 또는 제주시청)
   pickedId?: number | null; // 지도에서 고른 코스: 번호가 다시 그려진 뒤에도 말풍선을 열어 둠
   onPick?: (courseId: number) => void; // 번호를 눌렀을 때
+  fitKey?: string; // 바뀌면 지도를 새 번호들에 맞춰 다시 잡음(조건을 바꿨을 때, lib/course.ts mapFitKey)
   className?: string;
 };
 
@@ -71,6 +72,7 @@ export function CourseMap({
   center,
   pickedId = null,
   onPick,
+  fitKey = "",
   className = "",
 }: Props) {
   const box = useRef<HTMLDivElement>(null);
@@ -80,6 +82,7 @@ export function CourseMap({
   // 바뀌어도 지도를 다시 만들지 않도록 최신 값만 ref 에 담아 둡니다.
   const pickRef = useRef(onPick);
   const pickedRef = useRef(pickedId);
+  const fitKeyRef = useRef(fitKey); // 지난번에 화면을 맞춘 조건
   useEffect(() => {
     pickRef.current = onPick;
   }, [onPick]);
@@ -124,10 +127,12 @@ export function CourseMap({
           ).addTo(map);
         });
         // 진행 방향 화살표 (500m 마다) — 갔다가 되돌아오는 구간도 방향을 알 수 있게
-        arrowMarks(path, 500).forEach(({ at, deg }) => {
+        //   모양은 단순한 꺾쇠(^ 를 진행 방향으로 돌림), 색은 그 자리 경사 색. 같은 색 길 위에서도 보이게 흰 테두리만 얇게.
+        arrowMarks(path, 500, profile ?? []).forEach(({ at, deg, tone }) => {
+          const chevron = "M3.5 10.5 L8 5.5 L12.5 10.5";
           const icon = L.divIcon({
             className: "",
-            html: `<svg width="16" height="16" viewBox="0 0 16 16" style="transform:rotate(${deg.toFixed(0)}deg)" aria-hidden="true"><path d="M8 1.5 L13.5 14 L8 10.5 L2.5 14 Z" fill="#fff" stroke="${token("ink")}" stroke-width="1.3" stroke-linejoin="round"/></svg>`,
+            html: `<svg width="16" height="16" viewBox="0 0 16 16" style="transform:rotate(${deg.toFixed(0)}deg)" aria-hidden="true"><path d="${chevron}" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="${chevron}" fill="none" stroke="${token(tone)}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
             iconSize: [16, 16],
             iconAnchor: [8, 8],
           });
@@ -221,6 +226,11 @@ export function CourseMap({
         if (c.id === pickedId) pickedMarker = marker;
       });
 
+      // 조건(거리·난이도 등)이 바뀌었으면 새 번호들이 다 보이게 다시 맞춤 (예: 10km~ 코스는 멀리 있어서 안 보였음)
+      if (fitKeyRef.current !== fitKey) {
+        fitKeyRef.current = fitKey;
+        p.fitted = false;
+      }
       if (!p.fitted && markers.length) {
         const bounds = L.latLngBounds(markers.map((c) => L.latLng(c.start_lat, c.start_lng)));
         bounds.extend(L.latLng(lat, lng));
@@ -233,7 +243,7 @@ export function CourseMap({
     return () => {
       cancelled = true;
     };
-  }, [markers, pickedId, lat, lng]);
+  }, [markers, pickedId, lat, lng, fitKey]);
 
   return (
     // 그림 지도 클래스는 바깥 상자에 둡니다(지도 상자의 클래스는 Leaflet 이 직접 붙이므로 React 가 덮어쓰면 안 됨)

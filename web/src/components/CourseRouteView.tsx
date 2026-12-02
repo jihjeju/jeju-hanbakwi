@@ -34,7 +34,8 @@ export function CourseRouteView({ path, profile, start, children }: Props) {
           ))}
           <li className="flex items-center gap-1.5">
             <svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true">
-              <path d="M8 1.5 L13.5 14 L8 10.5 L2.5 14 Z" className="fill-white stroke-ink" strokeWidth={1.5} />
+              {/* 지도의 화살표와 같은 꺾쇠(색은 길의 경사 색을 따름 — 설명에서는 글자색) */}
+              <path d="M3.5 10.5 L8 5.5 L12.5 10.5" fill="none" className="stroke-muted" strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round" />
             </svg>
             진행 방향
           </li>

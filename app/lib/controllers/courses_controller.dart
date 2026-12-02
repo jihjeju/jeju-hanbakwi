@@ -40,6 +40,10 @@ class CoursesController extends ChangeNotifier with SafeNotifier {
   /// 요청 순번 — 늦게 도착한 옛 응답을 버리는 데 씁니다.
   int _requestId = 0;
 
+  /// 지도를 새 목록에 맞춰 다시 잡으라는 신호. 거리·난이도·정렬·검색을 바꿔 새 목록이 왔을 때만 1 늘어납니다.
+  /// ("더 보기"나 지도에서 코스를 고를 때는 그대로 → 보던 확대 정도 유지)
+  int mapFitVersion = 0;
+
   bool get canMore => picked == null && total > items.length && size < listMax;
 
   /// 화면이 처음 열릴 때 한 번
@@ -69,7 +73,7 @@ class CoursesController extends ChangeNotifier with SafeNotifier {
     apply();
     size = listSize;
     picked = null;
-    return reload();
+    return reload(refitMap: true);
   }
 
   /// "더 보기": 10개 더
@@ -108,14 +112,14 @@ class CoursesController extends ChangeNotifier with SafeNotifier {
     return reload();
   }
 
-  Future<void> reload() async {
+  Future<void> reload({bool refitMap = false}) async {
     loading = true;
     error = null;
     notifyListeners();
-    await _fetchList(keepItems: false);
+    await _fetchList(keepItems: false, refitMap: refitMap);
   }
 
-  Future<void> _fetchList({required bool keepItems}) async {
+  Future<void> _fetchList({required bool keepItems, bool refitMap = false}) async {
     final id = ++_requestId;
     try {
       final page = await api.getCourses(band: band, difficulty: difficulty, sort: sort, lat: lat, lng: lng, q: q, size: size);
@@ -123,6 +127,7 @@ class CoursesController extends ChangeNotifier with SafeNotifier {
       items = page.items;
       total = page.total;
       source = page.source;
+      if (refitMap && items.isNotEmpty) mapFitVersion++;
     } on ApiException catch (e) {
       if (isDisposed || id != _requestId) return;
       if (!keepItems) items = [];

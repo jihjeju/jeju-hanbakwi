@@ -237,7 +237,7 @@ class _Legend extends StatelessWidget {
         const Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            SizedBox(width: 12, height: 12, child: CustomPaint(painter: ArrowPainter())),
+            SizedBox(width: 12, height: 12, child: CustomPaint(painter: ArrowPainter(AppColors.muted, halo: false))),
             SizedBox(width: 6),
             Text('진행 방향', style: style),
           ],

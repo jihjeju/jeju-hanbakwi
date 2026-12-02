@@ -13,6 +13,7 @@ import {
   pickedFirst,
   cleanSearch,
   parseFilters,
+  mapFitKey,
   profileChart,
 } from "./course";
 
@@ -41,6 +42,17 @@ describe("parseFilters", () => {
     expect(f).toMatchObject({ band: "", sort: "near", difficulty: "", myPosition: false });
     expect(parseFilters({ lat: "abc", lng: "126" }).myPosition).toBe(false);
     expect(parseFilters({ band: ["3-5", "0-3"] }).band).toBe(""); // 같은 이름이 두 번이면 무시
+  });
+});
+
+describe("mapFitKey", () => {
+  it("조건이 바뀌면 달라지고, 더 보기·고른 코스만 바뀌면 그대로", () => {
+    const f = parseFilters({});
+    expect(mapFitKey({ ...f, size: 20 })).toBe(mapFitKey(f));
+    expect(mapFitKey({ ...f, pick: 7 })).toBe(mapFitKey(f));
+    expect(mapFitKey({ ...f, band: "10-" })).not.toBe(mapFitKey(f));
+    expect(mapFitKey({ ...f, difficulty: "어려움" })).not.toBe(mapFitKey(f));
+    expect(mapFitKey({ ...f, q: "새별" })).not.toBe(mapFitKey(f));
   });
 });
 

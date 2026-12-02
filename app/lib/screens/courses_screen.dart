@@ -88,10 +88,10 @@ class _CoursesScreenState extends State<CoursesScreen> {
                     borderRadius: BorderRadius.circular(AppRadius.card),
                     child: SizedBox(
                       height: 300,
-                      // 목록이 처음 올 때 한 번 만들고, 그 뒤로는 번호만 바뀝니다(확대 정도 유지).
+                      // 목록이 처음 올 때 한 번 만들고, 그 뒤로는 번호만 바뀝니다. 조건을 바꾸면 새 번호에 맞춰 다시 잡음.
                       child: c.items.isEmpty && c.loading
                           ? const ColoredBox(color: AppColors.primarySoft, child: LoadingView())
-                          : CourseMap(courses: c.items, center: defaultPosition, picked: c.picked, onTap: _tapPin),
+                          : CourseMap(courses: c.items, center: defaultPosition, picked: c.picked, fitVersion: c.mapFitVersion, onTap: _tapPin),
                     ),
                   ),
                   const SizedBox(height: 16),
