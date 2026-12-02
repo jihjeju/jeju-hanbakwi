@@ -10,7 +10,7 @@ import 'support.dart';
 
 /// 그림 지도(오름 모양 번호)와 줄일 수 있는 범위
 void main() {
-  testWidgets('코스 찾기 지도: 오름 모양 번호, 지도 모양 바꾸는 버튼은 없음, 제주도 전체까지만 줄어듦', (tester) async {
+  testWidgets('코스 찾기 지도: 오름 모양 번호, 지도 모양 바꾸는 버튼은 없음, 출처는 ⓘ, 제주도 전체까지만 줄어듦', (tester) async {
     // 지도 아래 출처 글이 넘치지 않게 넓게 (screens_test.dart 의 wideView 와 같은 이유)
     tester.view.physicalSize = const Size(1800, 6500);
     tester.view.devicePixelRatio = 2.6;
@@ -21,6 +21,9 @@ void main() {
 
     expect(find.byType(HillPin), findsNWidgets(10));
     expect(find.text('기본 지도로'), findsNothing);
+    // 지도 출처는 ⓘ 버튼 뒤에 숨김 (누르기 전에는 글이 안 보임)
+    expect(find.byType(RichAttributionWidget), findsOneWidget);
+    expect(find.text('OpenStreetMap 기여자'), findsNothing);
     final options = tester.widget<FlutterMap>(find.byType(FlutterMap)).options;
     expect(options.minZoom, jejuMinZoom);
     expect(jejuMinZoom, greaterThanOrEqualTo(9));

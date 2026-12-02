@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart' hide Path; // 그리기용 Path(dart:ui)와 이름이 겹쳐서
+import 'package:url_launcher/url_launcher.dart';
 
 import '../format.dart';
 import '../models/course.dart';
@@ -131,8 +132,17 @@ class _HillPainter extends CustomPainter {
   bool shouldRepaint(covariant _HillPainter oldDelegate) => oldDelegate.color != color;
 }
 
-/// 지도 아래 오른쪽 출처 (위젯이 앞에 'flutter_map | © ' 를 붙이므로 글자에는 © 를 넣지 않습니다)
-const osmAttribution = SimpleAttributionWidget(source: Text('OpenStreetMap contributors'));
+/// 지도 출처: 오른쪽 아래 작은 ⓘ 버튼, 누르면 "OpenStreetMap 기여자"(누르면 저작권 페이지)가 펼쳐짐.
+/// OpenStreetMap 라이선스(ODbL)는 지도에 출처를 보이게 하라고 해서, 글줄 대신 이 방식으로 둡니다(웹과 같음).
+final osmAttribution = RichAttributionWidget(
+  showFlutterMapAttribution: false,
+  attributions: [
+    TextSourceAttribution(
+      'OpenStreetMap 기여자',
+      onTap: () => launchUrl(Uri.parse('https://www.openstreetmap.org/copyright'), mode: LaunchMode.externalApplication),
+    ),
+  ],
+);
 
 /// 오름 ▲ 표지 + 이름표 (고른 코스가 지나는 오름)
 Marker oreumMarker(ViaOreum o) => Marker(

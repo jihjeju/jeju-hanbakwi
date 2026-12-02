@@ -11,7 +11,8 @@
 import "leaflet/dist/leaflet.css";
 import type * as Leaflet from "leaflet";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef } from "react";
+import { Info } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import type { CourseSummary } from "@/lib/types";
 import { coursePopupHtml, difficultyTone } from "@/lib/course";
 import { JEJU_BOUNDS, JEJU_MIN_ZOOM, coursePinHtml } from "@/lib/mapStyle";
@@ -74,6 +75,7 @@ export function CourseMap({
 }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const router = useRouter();
+  const [creditOpen, setCreditOpen] = useState(false); // ⓘ 를 누르면 지도 출처 글을 펼침
   const parts = useRef<Promise<MapParts | null> | null>(null);
   // 바뀌어도 지도를 다시 만들지 않도록 최신 값만 ref 에 담아 둡니다.
   const pickRef = useRef(onPick);
@@ -98,10 +100,11 @@ export function CourseMap({
         minZoom: JEJU_MIN_ZOOM,
         maxBounds: L.latLngBounds(JEJU_BOUNDS),
         maxBoundsViscosity: 1,
+        // 오른쪽 아래 "Leaflet | © OpenStreetMap" 글줄 대신 ⓘ 버튼으로 출처를 보여 줌(아래 return)
+        attributionControl: false,
       });
       L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
         maxZoom: 18,
-        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> 기여자',
       }).addTo(map);
 
       // 기준 위치(감귤색 점)
@@ -236,6 +239,28 @@ export function CourseMap({
     // 그림 지도 클래스는 바깥 상자에 둡니다(지도 상자의 클래스는 Leaflet 이 직접 붙이므로 React 가 덮어쓰면 안 됨)
     <div className={`relative map-illust ${className}`}>
       <div ref={box} className="absolute inset-0 z-0 rounded-card border border-line bg-primary-soft" />
+      {/* 지도 출처: OpenStreetMap 라이선스(ODbL)는 지도에 출처를 보이게 하라고 해서, 글줄 대신 ⓘ 를 누르면 보이게 함 */}
+      <div className="absolute bottom-2 right-2 z-[500] flex items-center gap-1">
+        {creditOpen && (
+          <a
+            href="https://www.openstreetmap.org/copyright"
+            target="_blank"
+            rel="noreferrer"
+            className="rounded-pill bg-surface/95 px-2 py-0.5 text-[11px] text-muted shadow-sm hover:text-ink"
+          >
+            © OpenStreetMap 기여자
+          </a>
+        )}
+        <button
+          type="button"
+          onClick={() => setCreditOpen((v) => !v)}
+          aria-label="지도 출처 보기"
+          aria-expanded={creditOpen}
+          className="grid h-6 w-6 place-items-center rounded-full bg-surface/95 text-muted shadow-sm hover:text-ink"
+        >
+          <Info size={14} aria-hidden="true" />
+        </button>
+      </div>
     </div>
   );
 }
