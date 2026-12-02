@@ -6,10 +6,10 @@ import '../format.dart';
 import '../models/course.dart';
 import '../theme.dart';
 import 'course_card.dart';
-import 'oreum_photo.dart';
+import 'course_shape.dart';
 
 /// 지도 번호를 누르면 아래에서 올라오는 말풍선(웹의 지도 말풍선과 같은 내용):
-/// 오름 사진(없으면 코스 모양 그림) → 이름 → 거리·시간·난이도 → 사진 출처 → "코스 보기"
+/// 코스 모양 그림 → 이름 → 거리·시간·난이도 → "코스 보기" (사진은 쓰지 않음)
 Future<void> showCourseSheet(BuildContext context, CourseSummary course, {required VoidCallback onOpen}) {
   return showModalBottomSheet<void>(
     context: context,
@@ -23,10 +23,8 @@ Future<void> showCourseSheet(BuildContext context, CourseSummary course, {requir
           children: [
             ClipRRect(
               borderRadius: BorderRadius.circular(AppRadius.card),
-              child: SizedBox(height: 160, width: double.infinity, child: OreumPhoto(course: course, showNames: true)),
+              child: SizedBox(height: 160, width: double.infinity, child: CourseShapeView(shape: course.shape, oreums: course.viaOreums, showNames: true, label: course.name)),
             ),
-            const SizedBox(height: 6),
-            PhotoCredit(course: course),
             const SizedBox(height: 10),
             Row(
               children: [

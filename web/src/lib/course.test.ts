@@ -126,32 +126,21 @@ describe("coursePopupHtml", () => {
     distance_m: 4820,
     minutes: 36,
     difficulty: "보통" as const,
-    image_url: "https://upload.wikimedia.org/a.jpg",
-    image_credit: "홍길동 · CC BY-SA 4.0",
-    image_source_url: "https://commons.wikimedia.org/wiki/File:A.jpg",
   };
 
-  it("사진·이름·숫자·출처·코스 링크가 들어 있음", () => {
+  it("그림·이름·숫자·코스 링크가 들어 있고, 사진·사진 출처는 없음", () => {
     const html = coursePopupHtml(base);
-    expect(html).toContain('src="https://upload.wikimedia.org/a.jpg"');
+    expect(html).toContain("pop-hill"); // 길 자료가 없으면 초록 언덕
     expect(html).toContain("새별오름 둘레 코스");
     expect(html).toContain("4.8km · 36분 · 보통");
-    expect(html).toContain('href="https://commons.wikimedia.org/wiki/File:A.jpg"');
     expect(html).toContain('href="/courses/7"');
-  });
-
-  it("사진이 없으면 초록 언덕 그림, 출처 줄 없음", () => {
-    const html = coursePopupHtml({ ...base, image_url: null, image_credit: null, image_source_url: null });
     expect(html).not.toContain("<img");
-    expect(html).toContain("pop-hill");
     expect(html).not.toContain("사진:");
   });
 
-  it("글자는 escape 하고 https 가 아닌 주소는 넣지 않음", () => {
-    const html = coursePopupHtml({ ...base, name: '<b>"x"</b>', image_url: "javascript:alert(1)" });
+  it("글자는 escape", () => {
+    const html = coursePopupHtml({ ...base, name: '<b>"x"</b>' });
     expect(html).toContain("&lt;b&gt;&quot;x&quot;&lt;/b&gt;");
-    expect(html).not.toContain("javascript:");
-    expect(html).not.toContain("<img");
   });
 });
 
@@ -183,10 +172,10 @@ describe("shapeDrawing (코스 모양 그림)", () => {
     expect(height / width).toBeCloseTo((0.005 * 1) / (0.02 * Math.cos((33.402 * Math.PI) / 180)), 1);
   });
 
-  it("말풍선: 사진이 없으면 코스 모양 그림", () => {
+  it("말풍선: 코스 모양 그림", () => {
     const html = coursePopupHtml({
       id: 1, name: "x 코스", via: ["x"], distance_m: 3000, minutes: 20, difficulty: "쉬움",
-      image_url: null, image_credit: null, image_source_url: null, shape: rect,
+      shape: rect,
     });
     expect(html).toContain('viewBox="0 0 100 100"');
     expect(html).toContain("x 코스 코스 모양");
@@ -219,7 +208,7 @@ describe("코스 모양 그림의 오름 ▲", () => {
   it("말풍선 그림에 ▲ 와 오름 이름", () => {
     const html = coursePopupHtml({
       id: 2, name: "y 코스", via: ["가운데오름"], distance_m: 3000, minutes: 20, difficulty: "쉬움",
-      image_url: null, image_credit: null, image_source_url: null, shape: loop,
+      shape: loop,
       via_oreums: [{ name: "가운데오름", lat: 33.405, lng: 126.505 }],
     });
     expect(html).toContain("var(--color-oreum)");

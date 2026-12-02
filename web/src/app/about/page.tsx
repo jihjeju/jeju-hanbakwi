@@ -38,7 +38,7 @@ const SECTIONS = [
       "길 잇기: FOSSGIS 길찾기 서버(OSRM, 걷는 길)",
       "높이: AWS Terrain Tiles (Mapzen Terrarium)",
       "지도 그림: © OpenStreetMap 기여자",
-      "오름 사진: 위키미디어 공용(Wikimedia Commons)의 자유 라이선스 사진과 한국관광공사 포토코리아(공공누리 1유형) 사진 — 사진마다 저작자·출처를 함께 적었어요. 사진이 없는 오름은 그림으로 보여 줘요.",
+      "코스 그림: 사진 대신 모든 코스를 그 코스의 실제 길(OpenStreetMap)을 줄여 그린 그림과 지나는 오름 ▲ 으로 보여 줘요.",
     ],
   },
 ];

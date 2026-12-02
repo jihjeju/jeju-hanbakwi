@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 import '../format.dart';
 import '../models/course.dart';
 import '../theme.dart';
-import 'oreum_photo.dart';
+import 'course_shape.dart';
 
 /// 난이도 배지 (쉬움 초록 · 보통 노랑 · 어려움 주황빨강)
 class DifficultyBadge extends StatelessWidget {
@@ -27,7 +27,7 @@ class DifficultyBadge extends StatelessWidget {
   }
 }
 
-/// 코스 카드 한 장: 번호 · 종류 · 난이도 · 이름 · 거리/시간/오르막 · 안내 줄 · 오른쪽 사진(없으면 코스 모양 그림)
+/// 코스 카드 한 장: 번호 · 종류 · 난이도 · 이름 · 거리/시간/오르막 · 안내 줄 · 오른쪽 코스 모양 그림(사진은 쓰지 않음)
 class CourseCard extends StatelessWidget {
   const CourseCard({super.key, required this.course, this.index, this.note, this.highlight = false, required this.onTap});
 
@@ -100,7 +100,7 @@ class CourseCard extends StatelessWidget {
               const SizedBox(width: 12),
               ClipRRect(
                 borderRadius: BorderRadius.circular(12),
-                child: SizedBox(width: 92, height: 92, child: OreumPhoto(course: course)),
+                child: SizedBox(width: 92, height: 92, child: CourseShapeView(shape: course.shape, oreums: course.viaOreums, label: course.name)),
               ),
             ],
           ),

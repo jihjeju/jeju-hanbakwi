@@ -1,5 +1,5 @@
 // 코스 모양 그림: 그 코스의 실제 길(shape)을 작게 그리고, 지나는 오름을 ▲ 로 표시합니다.
-// 사진이 없는 코스의 카드·상세에서 사진 자리에 씁니다. 감귤색 고리 = 출발점(= 도착점).
+// 모든 코스의 카드·상세에서 씁니다(CourseArt). 감귤색 고리 = 출발점(= 도착점).
 // 계산은 lib/course.ts 의 shapeDrawing 이 하고, 여기서는 그리기만 합니다.
 import { oreumMarkPath, shapeDrawing } from "@/lib/course";
 import type { ViaOreum } from "@/lib/types";

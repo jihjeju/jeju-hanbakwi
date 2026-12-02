@@ -185,7 +185,6 @@ const escapeHtml = (s: string) =>
   s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
 /** https 주소만 통과 (지도 말풍선 HTML 에 넣기 전 확인) */
-const safeUrl = (u: string | null) => (u && /^https:\/\//.test(u) ? escapeHtml(u) : null);
 
 export type ShapeDrawing = {
   d: string; // 길 SVG 경로
@@ -258,36 +257,26 @@ function shapeSvg(shape: [number, number][], oreums: ViaOreum[] = []): string | 
   );
 }
 
-/** 사진이 없을 때 쓰는 초록 언덕 그림 (OreumPhoto 의 대체 그림과 같은 모양) */
+/** 길 자료가 없을 때 쓰는 초록 언덕 그림 (CourseArt 의 대체 그림과 같은 모양) */
 const HILL_SVG =
   '<svg viewBox="0 0 64 40" aria-hidden="true"><path d="M2 40 Q12 14 24 9 Q32 5 40 9 Q52 14 62 40 Z" fill="var(--color-primary)"/><path d="M24 10 Q32 17 40 10 Q32 6 24 10 Z" fill="var(--color-primary-dark)"/></svg>';
 
-type PopupCourse = Pick<
-  CourseSummary,
-  "id" | "name" | "via" | "distance_m" | "minutes" | "difficulty" | "image_url" | "image_credit" | "image_source_url"
-> & { shape?: [number, number][]; via_oreums?: ViaOreum[] };
+type PopupCourse = Pick<CourseSummary, "id" | "name" | "via" | "distance_m" | "minutes" | "difficulty"> & {
+  shape?: [number, number][];
+  via_oreums?: ViaOreum[];
+};
 
 /**
- * 지도 번호를 눌렀을 때 뜨는 말풍선(HTML 글자). 오름 사진 → 이름 → 거리·시간·난이도 → 사진 출처 → "코스 보기".
- * 지도(Leaflet)가 HTML 글자를 받으므로, 이름·출처 같은 글자는 모두 escape 하고 주소는 https 만 넣습니다.
- * 사진이 없거나 불러오지 못하면 그 자리에 그 코스의 실제 길 모양 그림(없으면 초록 언덕)이 보이게 합니다.
+ * 지도 번호를 눌렀을 때 뜨는 말풍선(HTML 글자). 코스 그림 → 이름 → 거리·시간·난이도 → "코스 보기".
+ * 그림은 그 코스의 실제 길 모양 + 지나는 오름 ▲(길 자료가 없으면 초록 언덕) — 사진은 쓰지 않습니다.
+ * 지도(Leaflet)가 HTML 글자를 받으므로 이름 같은 글자는 모두 escape 합니다.
  */
 export function coursePopupHtml(c: PopupCourse): string {
-  const oreum = escapeHtml(c.via[0] ?? c.name);
-  const img = safeUrl(c.image_url);
-  const fallback = shapeSvg(c.shape ?? [], c.via_oreums ?? []) ?? HILL_SVG;
-  const photo = img
-    ? `<img src="${img}" alt="${oreum} 사진" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"><div class="pop-hill" style="display:none">${fallback}</div>`
-    : `<div class="pop-hill" role="img" aria-label="${escapeHtml(c.name)} 코스 모양">${fallback}</div>`;
-  const source = safeUrl(c.image_source_url);
-  const credit = c.image_credit
-    ? `<p class="pop-credit">사진: ${source ? `<a href="${source}" target="_blank" rel="noreferrer">${escapeHtml(c.image_credit)}</a>` : escapeHtml(c.image_credit)}</p>`
-    : "";
+  const art = shapeSvg(c.shape ?? [], c.via_oreums ?? []) ?? HILL_SVG;
   return (
-    `<div class="oreum-pop">${photo}` +
+    `<div class="oreum-pop"><div class="pop-hill" role="img" aria-label="${escapeHtml(c.name)} 코스 모양">${art}</div>` +
     `<strong>${escapeHtml(c.name)}</strong>` +
     `<p class="pop-meta">${formatDistance(c.distance_m)} · ${formatMinutes(c.minutes)} · ${escapeHtml(c.difficulty)}</p>` +
-    credit +
     `<a class="pop-go" href="/courses/${c.id}" data-course="${c.id}">코스 보기 →</a></div>`
   );
 }

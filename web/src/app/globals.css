@@ -79,7 +79,6 @@ body {
   padding-bottom: 12px;
   color: var(--color-ink);
 }
-.oreum-pop img,
 .oreum-pop .pop-hill {
   width: 100%;
   height: 140px;
@@ -115,14 +114,6 @@ body {
 .oreum-pop .pop-meta {
   color: var(--color-primary);
   font-weight: 700;
-}
-.oreum-pop .pop-credit {
-  font-size: 11px;
-  color: var(--color-muted);
-}
-.oreum-pop .pop-credit a {
-  color: inherit;
-  text-decoration: underline;
 }
 .oreum-pop .pop-go {
   margin-top: 4px !important;

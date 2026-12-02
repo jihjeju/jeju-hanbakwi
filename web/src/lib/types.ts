@@ -24,7 +24,7 @@ export type CourseSummary = {
   no: number; // 고유 번호: 제주시청에서 가까운 순 1번부터 (거르기·정렬과 상관없이 늘 같음 — 카드·지도 번호)
   via_oreums: ViaOreum[]; // 지나는 오름의 이름·꼭대기 위치
   shape: [number, number][]; // 그 코스의 실제 길을 48점 안팎으로 줄인 것 [경도, 위도] — 코스 모양 그림
-  image_url: string | null; // 중심 오름 사진 (없으면 null → 대체 그림)
+  image_url: string | null; // 중심 오름 사진 — 서버는 보내지만 화면에서는 쓰지 않음(모든 코스를 코스 그림으로)
   image_credit: string | null; // 저작자 · 라이선스 — 사진과 함께 꼭 보여 줌
   image_source_url: string | null; // 사진 원본 설명 쪽 주소
 };

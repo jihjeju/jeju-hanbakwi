@@ -1,4 +1,4 @@
-// 코스 상세: 제목·난이도·오름 사진 → 숫자 6칸(거리·시간·오르막·경사·칼로리·지나는 오름) → 지도(경사도 색·1km·방향) ↔ 높이 그래프
+// 코스 상세: 제목·난이도·코스 그림 → 숫자 6칸(거리·시간·오르막·경사·칼로리·지나는 오름) → 지도(경사도 색·1km·방향) ↔ 높이 그래프
 //            → 출발점 길 안내 → 같은 오름의 다른 코스 → 기준·출처
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -6,7 +6,7 @@ import { notFound } from "next/navigation";
 import { ArrowLeft, Navigation } from "lucide-react";
 import { CourseCard, DifficultyBadge } from "@/components/CourseCard";
 import { CourseRouteView } from "@/components/CourseRouteView";
-import { OreumPhoto, PhotoCredit } from "@/components/OreumPhoto";
+import { CourseArt } from "@/components/CourseArt";
 import { ErrorState } from "@/components/States";
 import { btnOutline, btnPrimary, card } from "@/components/ui";
 import { getCourse, getCourses } from "@/lib/api";
@@ -75,18 +75,14 @@ export default async function CoursePage({ params }: Props) {
             ))}
           </ul>
         </header>
-        <figure className="space-y-1.5">
-          <OreumPhoto
-            url={course.image_url}
-            name={course.via[0] ?? course.name}
-            shape={course.shape}
-            oreums={course.via_oreums}
-            showNames
-            shapeLabel={course.name}
-            className="aspect-[4/3] w-full rounded-card"
-          />
-          <PhotoCredit credit={course.image_credit} sourceUrl={course.image_source_url} />
-        </figure>
+        {/* 코스 그림: 실제 길 모양 + 지나는 오름 ▲·이름 (사진은 쓰지 않음) */}
+        <CourseArt
+          shape={course.shape}
+          oreums={course.via_oreums}
+          showNames
+          label={course.name}
+          className="aspect-[4/3] w-full rounded-card"
+        />
       </div>
 
       <dl className="grid grid-cols-3 gap-2 md:grid-cols-6">

@@ -11,12 +11,12 @@ import '../route.dart';
 import '../theme.dart';
 import '../widgets/course_card.dart';
 import '../widgets/elevation_chart.dart';
-import '../widgets/oreum_photo.dart';
+import '../widgets/course_shape.dart';
 import '../widgets/route_map.dart';
 import '../widgets/state_views.dart';
 
 /// 코스 상세 (웹 /courses/[id] 와 같은 내용):
-/// 종류·난이도 → 이름 → 지나는 오름 → 사진(없으면 코스 그림)+출처 → 숫자 6칸 →
+/// 종류·난이도 → 이름 → 지나는 오름 → 코스 그림(사진은 쓰지 않음) → 숫자 6칸 →
 /// 지도(경사도 색 · 1km · 방향 화살표) ↔ 높이 그래프 → 길 안내 버튼 → 같은 오름의 다른 코스 → 출처
 class CourseDetailScreen extends StatefulWidget {
   const CourseDetailScreen({super.key, required this.courseId});
@@ -108,10 +108,8 @@ class _Body extends StatelessWidget {
         const SizedBox(height: 12),
         ClipRRect(
           borderRadius: BorderRadius.circular(AppRadius.card),
-          child: AspectRatio(aspectRatio: 4 / 3, child: OreumPhoto(course: course, showNames: true)),
+          child: AspectRatio(aspectRatio: 4 / 3, child: CourseShapeView(shape: course.shape, oreums: course.viaOreums, showNames: true, label: course.name)),
         ),
-        const SizedBox(height: 6),
-        PhotoCredit(course: course),
         const SizedBox(height: 12),
         GridView.count(
           crossAxisCount: 3,

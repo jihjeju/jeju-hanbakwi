@@ -7,7 +7,7 @@ import '../route.dart';
 import '../theme.dart';
 
 /// 코스 모양 그림: 그 코스의 실제 길(shape)을 그리고 지나는 오름을 ▲ 로, 출발점은 감귤색 고리로.
-/// 사진이 없는 코스의 카드·상세·말풍선에서 사진 자리에 씁니다. (계산: route.dart shapeDrawing)
+/// 모든 코스의 카드·상세·말풍선에서 씁니다(사진 대신). (계산: route.dart shapeDrawing)
 class CourseShapeView extends StatelessWidget {
   const CourseShapeView({super.key, required this.shape, this.oreums = const [], this.showNames = false, required this.label});
 

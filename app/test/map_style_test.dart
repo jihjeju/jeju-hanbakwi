@@ -5,7 +5,9 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jeju_hanbakwi/app.dart';
 import 'package:jeju_hanbakwi/search_history.dart';
+import 'package:jeju_hanbakwi/models/course.dart';
 import 'package:jeju_hanbakwi/widgets/course_map.dart';
+import 'package:jeju_hanbakwi/widgets/course_shape.dart';
 
 import 'support.dart';
 
@@ -44,5 +46,19 @@ void main() {
     expect(pinNumbers, containsAll([101, 102, 110]));
     expect(pinNumbers, isNot(contains(1)));
     expect(find.text('101'), findsWidgets); // 카드 번호도 같은 101
+  });
+
+  testWidgets('사진 주소가 있어도 모든 코스를 코스 그림으로 (사진·사진 출처 없음)', (tester) async {
+    tester.view.physicalSize = const Size(1800, 6500);
+    tester.view.devicePixelRatio = 2.6;
+    addTearDown(tester.view.reset);
+    final withPhoto = CourseSummary.fromJson(courseJson(id: 1, name: '사진 있는 코스', imageUrl: 'https://upload.wikimedia.org/a.jpg'));
+    await tester.pumpWidget(JejuApp(api: FakeApi(courses: [withPhoto]), history: MemorySearchHistoryStore()));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    expect(find.byType(Image), findsNothing);
+    expect(find.byType(CourseShapeView), findsWidgets);
+    expect(find.textContaining('사진:'), findsNothing);
   });
 }

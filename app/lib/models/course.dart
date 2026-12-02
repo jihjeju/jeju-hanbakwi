@@ -36,7 +36,7 @@ class CourseSummary {
   final double startLng;
   final int? awayM; // 기준 위치에서 출발점까지(위치를 줬을 때만)
   final int no; // 고유 번호: 제주시청에서 가까운 순 1번부터 (거르기·정렬과 상관없이 늘 같음 — 카드·지도 번호)
-  final String? imageUrl; // 중심 오름 사진 (없으면 null → 코스 모양 그림)
+  final String? imageUrl; // 중심 오름 사진 — 서버는 보내지만 화면에서는 쓰지 않음(모든 코스를 코스 그림으로)
   final String? imageCredit; // 저작자 · 라이선스 — 사진과 함께 꼭 보여 줌
   final String? imageSourceUrl;
   final List<ViaOreum> viaOreums;
