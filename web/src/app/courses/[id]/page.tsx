@@ -1,12 +1,11 @@
-// 코스 상세: 제목·난이도·오름 사진 → 숫자 6칸(거리·시간·오르막·경사·칼로리·지나는 오름) → 지도(길) → 높이 그래프
+// 코스 상세: 제목·난이도·오름 사진 → 숫자 6칸(거리·시간·오르막·경사·칼로리·지나는 오름) → 지도(경사도 색·1km·방향) ↔ 높이 그래프
 //            → 출발점 길 안내 → 같은 오름의 다른 코스 → 기준·출처
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, Navigation } from "lucide-react";
 import { CourseCard, DifficultyBadge } from "@/components/CourseCard";
-import { CourseMap } from "@/components/CourseMap";
-import { ElevationChart } from "@/components/ElevationChart";
+import { CourseRouteView } from "@/components/CourseRouteView";
 import { OreumPhoto, PhotoCredit } from "@/components/OreumPhoto";
 import { ErrorState } from "@/components/States";
 import { btnOutline, btnPrimary, card } from "@/components/ui";
@@ -99,42 +98,33 @@ export default async function CoursePage({ params }: Props) {
         ))}
       </dl>
 
-      <div className="grid grid-cols-1 gap-5 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
-        <CourseMap path={course.path} center={start} className="h-80 md:h-[26rem]" />
-
-        <div className="space-y-5">
-          <section className={`${card} space-y-2 p-4`} aria-label="높이 그래프">
-            <h2 className="font-bold">높이 변화</h2>
-            <ElevationChart profile={course.profile} />
-          </section>
-
-          <div className="flex flex-wrap gap-2">
-            <a
-              href={directionsUrl(course.name, course.start_lat, course.start_lng)}
-              target="_blank"
-              rel="noreferrer"
-              className={btnPrimary}
-            >
-              <Navigation size={16} aria-hidden="true" /> 출발점 길 안내
-            </a>
-            <a
-              href={`https://www.openstreetmap.org/?mlat=${course.start_lat}&mlon=${course.start_lng}#map=16/${course.start_lat}/${course.start_lng}`}
-              target="_blank"
-              rel="noreferrer"
-              className={btnOutline}
-            >
-              OpenStreetMap 에서 보기
-            </a>
-          </div>
-
-          <p className="text-xs leading-relaxed text-muted">
-            예상 시간은 1km 6분 30초 + 오르막 20m 마다 1분, 칼로리는 몸무게 65kg 기준이에요.{" "}
-            <Link href="/about" className="underline">
-              기준 안내
-            </Link>
-          </p>
+      <CourseRouteView path={course.path} profile={course.profile} start={start}>
+        <div className="flex flex-wrap gap-2">
+          <a
+            href={directionsUrl(course.name, course.start_lat, course.start_lng)}
+            target="_blank"
+            rel="noreferrer"
+            className={btnPrimary}
+          >
+            <Navigation size={16} aria-hidden="true" /> 출발점 길 안내
+          </a>
+          <a
+            href={`https://www.openstreetmap.org/?mlat=${course.start_lat}&mlon=${course.start_lng}#map=16/${course.start_lat}/${course.start_lng}`}
+            target="_blank"
+            rel="noreferrer"
+            className={btnOutline}
+          >
+            OpenStreetMap 에서 보기
+          </a>
         </div>
-      </div>
+
+        <p className="text-xs leading-relaxed text-muted">
+          예상 시간은 1km 6분 30초 + 오르막 20m 마다 1분, 칼로리는 몸무게 65kg 기준이에요.{" "}
+          <Link href="/about" className="underline">
+            기준 안내
+          </Link>
+        </p>
+      </CourseRouteView>
 
       {others.length > 0 && (
         <section className="space-y-3" aria-label="같은 오름의 다른 코스">

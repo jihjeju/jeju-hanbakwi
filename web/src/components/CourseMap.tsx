@@ -3,7 +3,8 @@
 // 코스 지도 (Leaflet + OpenStreetMap 지도 그림).
 //  - 목록 화면: 코스 출발점에 번호 동그라미. 누르면 그 코스의 길(초록 선)과 지나는 오름(▲)을 지도에 그리고
 //    (지도 확대 정도는 그대로) 오름 사진이 든 말풍선 → "코스 보기" 로 상세. 말풍선을 닫으면 길을 지웁니다.
-//  - 상세 화면: 코스 길(초록 선)과 출발점.
+//  - 상세 화면: 코스 길을 경사도 색(완만·보통·가파름)으로, 1km 표지, 진행 방향 화살표, 출발점.
+//    높이 그래프에 손가락·마우스를 올리면 그 지점을 점(hoverAt)으로 보여 줍니다.
 // 지도는 한 번만 만들고, 번호(목록)가 바뀌면 번호만 다시 그립니다. 그래서 "더 보기"나 "가까운 코스"로 목록이
 // 바뀌어도 보던 확대 정도와 고른 코스의 말풍선이 그대로 남습니다.
 // Leaflet 은 브라우저(window)가 있어야 해서, 화면이 뜬 뒤 useEffect 안에서 불러옵니다.
@@ -13,10 +14,13 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
 import type { CourseSummary } from "@/lib/types";
 import { coursePopupHtml, difficultyTone } from "@/lib/course";
+import { arrowMarks, gradeSegments, kmMarks, type LngLat } from "@/lib/route";
 
 type Props = {
   markers?: CourseSummary[]; // 목록 화면의 출발점들 (순서 = 카드 번호)
   path?: [number, number][]; // 상세 화면의 길 [경도, 위도]
+  profile?: [number, number][]; // 상세 화면의 높이 [거리, 높이] — 길을 경사도 색으로 칠할 때
+  hoverAt?: LngLat | null; // 높이 그래프에서 가리킨 지점 [경도, 위도]
   center: { lat: number; lng: number; label: string }; // 기준 위치(내 위치 또는 제주시청)
   pickedId?: number | null; // 지도에서 고른 코스: 번호가 다시 그려진 뒤에도 말풍선을 열어 둠
   onPick?: (courseId: number) => void; // 번호를 눌렀을 때
@@ -28,6 +32,7 @@ type MapParts = {
   map: Leaflet.Map;
   pins: Leaflet.LayerGroup; // 번호들
   route: Leaflet.LayerGroup; // 고른 코스의 길·오름
+  hover: Leaflet.Marker | null; // 높이 그래프에서 가리킨 지점
   fitted: boolean; // 처음 한 번만 번호에 맞춰 화면을 맞춤
 };
 
@@ -56,7 +61,16 @@ function drawRoute({ L, route }: MapParts, c: CourseSummary) {
   });
 }
 
-export function CourseMap({ markers = [], path, center, pickedId = null, onPick, className = "" }: Props) {
+export function CourseMap({
+  markers = [],
+  path,
+  profile,
+  hoverAt = null,
+  center,
+  pickedId = null,
+  onPick,
+  className = "",
+}: Props) {
   const box = useRef<HTMLDivElement>(null);
   const router = useRouter();
   const parts = useRef<Promise<MapParts | null> | null>(null);
@@ -90,8 +104,29 @@ export function CourseMap({ markers = [], path, center, pickedId = null, onPick,
 
       if (path && path.length > 1) {
         const line = path.map(([x, y]) => L.latLng(y, x));
-        L.polyline(line, { color: "#fff", weight: 9, opacity: 0.9 }).addTo(map); // 흰 테두리
-        L.polyline(line, { color: token("primary"), weight: 5 }).addTo(map);
+        L.polyline(line, { color: "#fff", weight: 10, opacity: 0.95 }).addTo(map); // 흰 테두리
+        // 경사도 색으로 구간마다 다른 색 (lib/route.ts gradeSegments)
+        gradeSegments(path, profile ?? []).forEach((seg) => {
+          L.polyline(
+            seg.coords.map(([x, y]) => L.latLng(y, x)),
+            { color: token(seg.tone), weight: 6, lineCap: "round", lineJoin: "round" },
+          ).addTo(map);
+        });
+        // 진행 방향 화살표 (500m 마다) — 갔다가 되돌아오는 구간도 방향을 알 수 있게
+        arrowMarks(path, 500).forEach(({ at, deg }) => {
+          const icon = L.divIcon({
+            className: "",
+            html: `<svg width="16" height="16" viewBox="0 0 16 16" style="transform:rotate(${deg.toFixed(0)}deg)" aria-hidden="true"><path d="M8 1.5 L13.5 14 L8 10.5 L2.5 14 Z" fill="#fff" stroke="${token("ink")}" stroke-width="1.3" stroke-linejoin="round"/></svg>`,
+            iconSize: [16, 16],
+            iconAnchor: [8, 8],
+          });
+          L.marker([at[1], at[0]], { icon, interactive: false, keyboard: false }).addTo(map);
+        });
+        // 1km 표지
+        kmMarks(path).forEach(({ km, at }) => {
+          const icon = L.divIcon({ className: "", html: `<span class="km-pin">${km}km</span>`, iconSize: [34, 18], iconAnchor: [17, 9] });
+          L.marker([at[1], at[0]], { icon, interactive: false, keyboard: false, zIndexOffset: 500 }).addTo(map);
+        });
         L.circleMarker(line[0], { radius: 8, color: "#fff", weight: 3, fillColor: token("primary-dark"), fillOpacity: 1 })
           .bindTooltip("출발 · 도착", { permanent: true, direction: "top", offset: [0, -8] })
           .addTo(map);
@@ -109,7 +144,7 @@ export function CourseMap({ markers = [], path, center, pickedId = null, onPick,
         });
       });
 
-      made = { L, map, pins: L.layerGroup().addTo(map), route: L.layerGroup().addTo(map), fitted: false };
+      made = { L, map, pins: L.layerGroup().addTo(map), route: L.layerGroup().addTo(map), hover: null, fitted: false };
       return made;
     })();
     return () => {
@@ -117,7 +152,30 @@ export function CourseMap({ markers = [], path, center, pickedId = null, onPick,
       made?.map.remove();
       parts.current = null;
     };
-  }, [lat, lng, label, path, router]);
+  }, [lat, lng, label, path, profile, router]);
+
+  // 3) 높이 그래프에서 가리킨 지점 (가리킬 때마다 점만 옮김)
+  useEffect(() => {
+    let cancelled = false;
+    parts.current?.then((p) => {
+      if (cancelled || !p) return;
+      if (!hoverAt) {
+        p.hover?.remove();
+        p.hover = null;
+        return;
+      }
+      const at = p.L.latLng(hoverAt[1], hoverAt[0]);
+      if (p.hover) p.hover.setLatLng(at);
+      else {
+        // 1km 표지·화살표보다 위에 보이도록 표지 층에 가장 높게 둡니다
+        const icon = p.L.divIcon({ className: "", html: '<span class="hover-dot"></span>', iconSize: [18, 18], iconAnchor: [9, 9] });
+        p.hover = p.L.marker(at, { icon, interactive: false, keyboard: false, zIndexOffset: 3000 }).addTo(p.map);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [hoverAt]);
 
   // 2) 번호 그리기 (목록이 바뀔 때마다). 확대 정도는 처음 한 번만 맞춥니다.
   useEffect(() => {

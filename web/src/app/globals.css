@@ -158,3 +158,29 @@ body {
 .match-hit {
   color: var(--color-accent);
 }
+
+/* 코스 상세 지도의 1km 표지 */
+.km-pin {
+  display: inline-flex;
+  min-width: 34px;
+  height: 18px;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid #fff;
+  border-radius: var(--radius-pill);
+  background: var(--color-ink);
+  color: #fff;
+  font: 700 10px/1 var(--font-sans);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.3);
+}
+
+/* 높이 그래프에서 가리킨 지점 (지도) */
+.hover-dot {
+  display: block;
+  width: 18px;
+  height: 18px;
+  border: 3px solid #fff;
+  border-radius: 999px;
+  background: var(--color-ink);
+  box-shadow: 0 0 0 4px rgb(30 42 34 / 0.25);
+}
