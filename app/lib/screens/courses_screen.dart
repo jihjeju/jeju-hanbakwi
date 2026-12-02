@@ -157,7 +157,7 @@ class _SearchBanner extends StatelessWidget {
   }
 }
 
-/// 거리 칩(가로 스크롤) · 난이도 칩(다시 누르면 해제) · 정렬
+/// 거리 칩(한 줄에 다 보이게) · 난이도 칩(다시 누르면 해제) · 정렬
 class _Filters extends StatelessWidget {
   const _Filters({required this.c});
   final CoursesController c;
@@ -167,13 +167,23 @@ class _Filters extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
+        // 거리 칩 5개가 끌지 않아도 한 줄에 다 보이게: 칩을 작게 하고, 그래도 좁은 폰이면 줄 전체를 살짝 줄임(FittedBox)
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
           child: Row(
             children: [
               for (final b in bands) ...[
-                ChoiceChip(label: Text(b.label), selected: c.band == b.value, onSelected: (_) => c.setBand(b.value)),
-                const SizedBox(width: 8),
+                ChoiceChip(
+                  label: Text(b.label, style: const TextStyle(fontSize: 13)),
+                  visualDensity: VisualDensity.compact,
+                  materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  labelPadding: const EdgeInsets.symmetric(horizontal: 6),
+                  selected: c.band == b.value,
+                  onSelected: (_) => c.setBand(b.value),
+                ),
+                if (b != bands.last) const SizedBox(width: 6),
               ],
             ],
           ),
