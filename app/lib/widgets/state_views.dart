@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../theme.dart';
 
-/// 불러오는 중.
+/// 불러오는 중. 빙글빙글 도는 원 대신, 화면 오른쪽 아래에 검정 달리는 사람이 뛰므로(RunningIndicator) 여기는 안내 글만.
 class LoadingView extends StatelessWidget {
   const LoadingView({super.key, this.message});
   final String? message;
@@ -15,11 +15,7 @@ class LoadingView extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const CircularProgressIndicator(),
-          if (message != null) ...[
-            const SizedBox(height: 16),
-            Text(message!, style: const TextStyle(color: AppColors.muted)),
-          ],
+          if (message != null) Text(message!, style: const TextStyle(color: AppColors.muted)),
         ],
       ),
     );

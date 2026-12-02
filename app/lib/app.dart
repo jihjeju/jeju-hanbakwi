@@ -9,12 +9,17 @@ import 'controllers/course_marks_controller.dart';
 import 'course_marks.dart';
 import 'search_history.dart';
 import 'screens/home_shell.dart';
+import 'screens/splash_screen.dart';
+import 'widgets/running_indicator.dart';
 import 'theme.dart';
 
 /// 앱의 뿌리. api·저장소·공유를 밖에서 받으므로 테스트에서 가짜를 넣을 수 있습니다.
 class JejuApp extends StatefulWidget {
-  const JejuApp({super.key, required this.api, this.history, this.marksStore, this.shareFn});
+  const JejuApp({super.key, required this.api, this.history, this.marksStore, this.shareFn, this.showSplash = false});
   final ApiClient api;
+
+  /// 켤 때 첫 화면(로고 + 계단 오르는 "제주오름")을 보여 줄지. 앱(main.dart)은 true, 테스트는 바로 첫 화면.
+  final bool showSplash;
 
   /// 없으면 휴대폰에 저장(shared_preferences)
   final SearchHistoryStore? history;
@@ -51,7 +56,18 @@ class _JejuAppState extends State<JejuApp> {
         title: Brand.name,
         debugShowCheckedModeBanner: false,
         theme: buildTheme(),
-        home: const HomeShell(),
+        home: widget.showSplash ? const SplashScreen(next: HomeShell()) : const HomeShell(),
+        // 모든 화면 위에 겹쳐: 서버를 기다리는 동안 오른쪽 아래(아래 탭 위)에 검정 달리는 사람
+        builder: (context, child) => Stack(
+          children: [
+            ?child,
+            Positioned(
+              right: 16,
+              bottom: MediaQuery.paddingOf(context).bottom + 92,
+              child: RunningIndicator(pending: ApiClient.pending),
+            ),
+          ],
+        ),
       ),
     );
   }

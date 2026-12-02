@@ -3,6 +3,8 @@
 
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart' show ValueNotifier;
+
 import 'package:http/http.dart' as http;
 
 import '../config.dart';
@@ -27,6 +29,10 @@ class ApiException implements Exception {
 class ApiClient {
   final http.Client _client;
   final String baseUrl;
+
+  /// 지금 서버 답을 기다리는 요청 수. 0 보다 크면 화면 오른쪽 아래에 검정 달리는 사람 (widgets/running_indicator.dart)가 뜁니다.
+  /// 앱 전체가 하나를 함께 봅니다(서버와 통하는 문이 이 파일 하나뿐이라 여기서 세면 모든 불러오기를 셀 수 있음).
+  static final ValueNotifier<int> pending = ValueNotifier(0);
 
   ApiClient({http.Client? client, String? baseUrl})
       : _client = client ?? http.Client(),
@@ -77,11 +83,14 @@ class ApiClient {
     request.headers['Accept'] = 'application/json';
 
     final http.Response response;
+    pending.value++;
     try {
       response = await http.Response.fromStream(await _client.send(request).timeout(const Duration(seconds: 30)));
     } catch (_) {
       // 서버가 꺼져 있거나 주소가 틀린 경우. 앱이 죽지 않고 안내 문구를 보여 주게 합니다.
       throw const ApiException('서버에 연결할 수 없어요. 잠시 후 다시 시도해 주세요.');
+    } finally {
+      pending.value--; // 답이 왔든 실패했든 기다림은 끝
     }
 
     // 한글이 깨지지 않도록 바이트를 직접 UTF-8 로 풉니다.
