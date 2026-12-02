@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- 안드로이드 12+ : 켤 때 흰 바탕 가운데 산 로고(다크 모드에서도 흰 바탕) — 이어서 앱 첫 화면(로고 + 계단 오르는 "제주오름")이 나옴 -->
+    <!-- 안드로이드 12+ : 켤 때 흰 바탕 가운데 초록 산 로고(다크 모드에서도 흰 바탕). 플러터 기본 로고 대신 -->
     <style name="LaunchTheme" parent="@android:style/Theme.Light.NoTitleBar">
         <item name="android:windowBackground">@drawable/launch_background</item>
         <item name="android:windowSplashScreenBackground">@android:color/white</item>

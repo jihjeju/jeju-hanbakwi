@@ -14,8 +14,7 @@ Future<void> main() async {
   await _loadFonts();
 
   // 서버 주소는 env.json 의 API_URL (config.dart). 로그인이 없는 서비스라 토큰은 붙이지 않습니다.
-  // 켤 때마다 첫 화면(로고 + 계단 오르는 "제주오름")을 보여 준 뒤 코스 찾기로 넘어갑니다.
-  runApp(JejuApp(api: ApiClient(), showSplash: true));
+  runApp(JejuApp(api: ApiClient()));
 }
 
 Future<void> _loadFonts() async {
