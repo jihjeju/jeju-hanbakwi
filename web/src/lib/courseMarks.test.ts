@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { EMPTY_MARKS, myCoursesHref, parseIds, parseMarks, shareData, toggleId } from "./courseMarks";
 
-describe("내 코스 표시 (즐겨찾기·뛰어본 코스)", () => {
+describe("내 코스 표시 (즐겨찾기·완주한 코스)", () => {
   it("누르면 넣고, 다시 누르면 뺌 (새것이 맨 앞)", () => {
     expect(toggleId([], 3)).toEqual([3]);
     expect(toggleId([3], 5)).toEqual([5, 3]);

@@ -3,7 +3,7 @@ import 'package:flutter/foundation.dart';
 import '../course_marks.dart';
 import 'safe_notifier.dart';
 
-/// 즐겨찾기(♥)·뛰어본 코스(✓) 상태. 앱 전체가 하나를 함께 씁니다(AppScope.marks).
+/// 즐겨찾기(♥)·완주한 코스(✓) 상태. 앱 전체가 하나를 함께 씁니다(AppScope.marks).
 /// 누르면 화면이 바로 바뀌고, 휴대폰 저장은 뒤에서 합니다.
 class CourseMarksController extends ChangeNotifier with SafeNotifier {
   CourseMarksController({required this.store});

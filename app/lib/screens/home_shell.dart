@@ -6,7 +6,7 @@ import 'about_screen.dart';
 import 'courses_screen.dart';
 import 'my_courses_screen.dart';
 
-/// 탭 3개(웹의 위쪽 메뉴와 같음): 코스 찾기 · 내 코스(즐겨찾기·뛰어본 코스) · 기준 안내. 아래쪽 탭.
+/// 탭 3개(웹의 위쪽 메뉴와 같음): 코스 찾기 · 내 코스(즐겨찾기·완주한 코스) · 기준 안내. 아래쪽 탭.
 class HomeShell extends StatefulWidget {
   const HomeShell({super.key});
 

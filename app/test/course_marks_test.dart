@@ -13,7 +13,7 @@ import 'package:jeju_hanbakwi/theme.dart';
 
 import 'support.dart';
 
-/// 즐겨찾기 · 뛰어본 코스 · 공유 · 내 코스 — 웹 courseMarks.test.ts 와 같은 결과
+/// 즐겨찾기 · 완주한 코스 · 공유 · 내 코스 — 웹 courseMarks.test.ts 와 같은 결과
 void main() {
   test('누르면 넣고 다시 누르면 뺌, 저장한 글 읽기, 공유 글', () {
     expect(toggleId([], 3), [3]);
@@ -60,7 +60,7 @@ void main() {
     c.dispose();
   });
 
-  testWidgets('코스 상세: 즐겨찾기 · 뛰어봤어요 누르면 켜지고, 공유하기는 공유 글을 넘김', (tester) async {
+  testWidgets('코스 상세: ♥ · ✓(그림만) 누르면 켜지고, 공유하기는 공유 글을 넘김', (tester) async {
     tester.view.physicalSize = const Size(1800, 6500);
     tester.view.devicePixelRatio = 2.6;
     addTearDown(tester.view.reset);
@@ -78,20 +78,21 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
 
-    await tester.tap(find.text('즐겨찾기'));
+    // ♥ · ✓ 는 그림만 (글자 없음) — 이름은 툴팁으로
+    expect(find.text('즐겨찾기'), findsNothing);
+    await tester.tap(find.byTooltip('즐겨찾기'));
     await tester.pump();
-    expect(find.text('즐겨찾기함'), findsOneWidget);
     expect(marks.isFav(1), isTrue);
-    await tester.tap(find.text('뛰어봤어요 체크'));
+    expect(find.byIcon(Icons.favorite), findsOneWidget);
+    await tester.tap(find.byTooltip('완주했어요'));
     await tester.pump();
-    expect(find.text('뛰어봤어요'), findsOneWidget);
     expect(marks.isRan(1), isTrue);
     await tester.tap(find.text('공유하기'));
     await tester.pump();
     expect(shared.single, contains('/courses/1'));
   });
 
-  testWidgets('내 코스 탭: 즐겨찾기·뛰어본 코스가 묶음으로 보이고, 카드에 ♥·뛰어봄 표시', (tester) async {
+  testWidgets('내 코스 탭: 즐겨찾기·완주한 코스가 묶음으로 보이고, 카드에 ♥·✓ 표시', (tester) async {
     tester.view.physicalSize = const Size(1800, 6500);
     tester.view.devicePixelRatio = 2.6;
     addTearDown(tester.view.reset);
@@ -102,12 +103,13 @@ void main() {
     ));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
-    expect(find.text('뛰어봄'), findsWidgets); // 코스 찾기 목록의 카드에도 표시
+    expect(find.byIcon(Icons.check), findsWidgets); // 코스 찾기 목록의 카드에도 ✓ 표시(글자 없이)
+    expect(find.text('완주'), findsNothing);
 
     await tester.tap(find.text('내 코스').last);
     await tester.pumpAndSettle();
     expect(find.text('즐겨찾기'), findsOneWidget);
-    expect(find.text('뛰어본 코스'), findsOneWidget);
+    expect(find.text('완주한 코스'), findsOneWidget);
     expect(find.text('코스 둘'), findsWidgets);
     expect(find.text('1개'), findsNWidgets(2));
   });

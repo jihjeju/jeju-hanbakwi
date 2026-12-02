@@ -1,4 +1,4 @@
-// 내 코스 표시: 즐겨찾기(♥)와 뛰어본 코스(✓). 이 브라우저에만 저장합니다(로그인 없음).
+// 내 코스 표시: 즐겨찾기(♥)와 완주한 코스(✓). 이 브라우저에만 저장합니다(로그인 없음).
 // 순수 함수만 둡니다(courseMarks.test.ts). 저장은 hooks/useCourseMarks.ts, 공유 글은 아래 shareData.
 import { formatDistance, formatMinutes } from "./course";
 
@@ -24,7 +24,7 @@ export function parseMarks(raw: string | null): CourseMarks {
   }
 }
 
-/** "내 코스" 화면 주소: 즐겨찾기·뛰어본 코스 번호를 함께 넘김 (서버가 그 코스들만 보내 줌) */
+/** "내 코스" 화면 주소: 즐겨찾기·완주한 코스 번호를 함께 넘김 (서버가 그 코스들만 보내 줌) */
 export function myCoursesHref(m: CourseMarks): string {
   const ids = [...new Set([...m.fav, ...m.ran])];
   return ids.length ? `/mine?ids=${ids.join(",")}` : "/mine";

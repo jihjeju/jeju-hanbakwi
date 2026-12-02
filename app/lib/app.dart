@@ -19,7 +19,7 @@ class JejuApp extends StatefulWidget {
   /// 없으면 휴대폰에 저장(shared_preferences)
   final SearchHistoryStore? history;
 
-  /// 즐겨찾기·뛰어본 코스 저장소 (없으면 휴대폰에 저장)
+  /// 즐겨찾기·완주한 코스 저장소 (없으면 휴대폰에 저장)
   final CourseMarksStore? marksStore;
 
   /// 공유하기 (없으면 휴대폰 공유창)
@@ -31,7 +31,7 @@ class JejuApp extends StatefulWidget {
 
 class _JejuAppState extends State<JejuApp> {
   late final SearchHistoryStore _history = widget.history ?? PrefsSearchHistoryStore();
-  // 즐겨찾기·뛰어본 코스는 앱 전체가 하나를 함께 씀 — 앱을 켤 때 저장해 둔 표시를 불러옴
+  // 즐겨찾기·완주한 코스는 앱 전체가 하나를 함께 씀 — 앱을 켤 때 저장해 둔 표시를 불러옴
   late final CourseMarksController _marks = CourseMarksController(store: widget.marksStore ?? PrefsCourseMarksStore())..load();
 
   @override

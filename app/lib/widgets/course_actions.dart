@@ -8,8 +8,8 @@ import '../course_marks.dart';
 import '../models/course.dart';
 import '../theme.dart';
 
-/// 코스 상세의 버튼 3개 (웹 CourseActions 와 같음): ♥ 즐겨찾기 · ✓ 뛰어봤어요 · 공유하기.
-/// 즐겨찾기·뛰어본 코스는 이 휴대폰에만 저장, 공유는 휴대폰 공유창(카카오톡 등)을 엽니다.
+/// 코스 상세의 버튼 3개 (웹 CourseActions 와 같음): ♥(즐겨찾기) · ✓(완주) — 그림만 — · 공유하기.
+/// 즐겨찾기·완주한 코스는 이 휴대폰에만 저장, 공유는 휴대폰 공유창(카카오톡 등)을 엽니다.
 class CourseActions extends StatelessWidget {
   const CourseActions({super.key, required this.course});
   final CourseSummary course;
@@ -26,18 +26,20 @@ class CourseActions extends StatelessWidget {
         return Wrap(
           spacing: 8,
           runSpacing: 8,
+          crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            _ActionButton(
+            // ♥ · ✓ 는 그림만 (글자 없이). 길게 누르거나 화면 읽기 프로그램은 이름으로 알려 줌
+            _MarkButton(
               icon: fav ? Icons.favorite : Icons.favorite_border,
-              label: fav ? '즐겨찾기함' : '즐겨찾기',
+              tooltip: '즐겨찾기',
               on: fav,
               onColor: AppColors.hard,
               filled: false,
               onTap: () => marks.toggleFav(course.id),
             ),
-            _ActionButton(
+            _MarkButton(
               icon: Icons.check,
-              label: ran ? '뛰어봤어요' : '뛰어봤어요 체크',
+              tooltip: '완주했어요',
               on: ran,
               onColor: AppColors.primary,
               filled: true,
@@ -61,13 +63,48 @@ class CourseActions extends StatelessWidget {
   }
 }
 
+/// 동그란 그림 버튼(♥ · ✓). 켜지면 색이 들어감
+class _MarkButton extends StatelessWidget {
+  const _MarkButton({required this.icon, required this.tooltip, required this.on, required this.onColor, required this.filled, required this.onTap});
+  final IconData icon;
+  final String tooltip;
+  final bool on;
+  final Color onColor;
+  final bool filled; // 켜졌을 때 바탕을 채움(완주), 아니면 옅게(즐겨찾기)
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final fg = on ? (filled ? Colors.white : onColor) : AppColors.ink;
+    final bg = on ? (filled ? onColor : onColor.withValues(alpha: 0.1)) : AppColors.surface;
+    return Tooltip(
+      message: tooltip,
+      child: Semantics(
+        button: true,
+        toggled: on,
+        label: tooltip,
+        excludeSemantics: true,
+        child: Material(
+          color: bg,
+          shape: CircleBorder(side: BorderSide(color: on ? onColor : AppColors.line)),
+          child: InkWell(
+            customBorder: const CircleBorder(),
+            onTap: onTap,
+            child: SizedBox(width: 40, height: 40, child: Icon(icon, size: 20, color: fg)),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _ActionButton extends StatelessWidget {
   const _ActionButton({required this.icon, required this.label, required this.on, required this.onColor, required this.filled, required this.onTap});
   final IconData icon;
   final String label;
   final bool on;
   final Color onColor;
-  final bool filled; // 켜졌을 때 바탕을 채움(뛰어봤어요), 아니면 옅게(즐겨찾기)
+  final bool filled; // 켜졌을 때 바탕을 채움(완주), 아니면 옅게(즐겨찾기)
   final VoidCallback onTap;
 
   @override
@@ -100,7 +137,7 @@ class _ActionButton extends StatelessWidget {
   }
 }
 
-/// 코스 카드의 작은 표시: ♥(즐겨찾기) · ✓ 뛰어봄. 저장된 표시를 읽어 보여 주기만 합니다.
+/// 코스 카드의 작은 표시: ♥(즐겨찾기) · ✓(완주) — 그림만. 저장된 표시를 읽어 보여 주기만 합니다.
 class CourseMarkBadges extends StatelessWidget {
   const CourseMarkBadges({super.key, required this.id});
   final int id;
@@ -119,16 +156,13 @@ class CourseMarkBadges extends StatelessWidget {
             if (fav) const Icon(Icons.favorite, size: 14, color: AppColors.hard, semanticLabel: '즐겨찾기'),
             if (fav && ran) const SizedBox(width: 4),
             if (ran)
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
-                decoration: BoxDecoration(color: AppColors.primary, borderRadius: BorderRadius.circular(AppRadius.pill)),
-                child: const Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(Icons.check, size: 11, color: Colors.white),
-                    SizedBox(width: 2),
-                    Text('뛰어봄', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Colors.white)),
-                  ],
+              Semantics(
+                label: '완주',
+                child: Container(
+                  width: 16,
+                  height: 16,
+                  decoration: const BoxDecoration(color: AppColors.primary, shape: BoxShape.circle),
+                  child: const Icon(Icons.check, size: 12, color: Colors.white),
                 ),
               ),
           ],

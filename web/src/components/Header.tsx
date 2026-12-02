@@ -18,7 +18,7 @@ function isActive(pathname: string, href: string) {
 
 export function Header({ oreumNames = [] }: { oreumNames?: string[] }) {
   const pathname = usePathname();
-  const { marks } = useCourseMarks(); // 내 코스 주소에 즐겨찾기·뛰어본 코스 번호를 넣음
+  const { marks } = useCourseMarks(); // 내 코스 주소에 즐겨찾기·완주한 코스 번호를 넣음
   const mineActive = pathname === "/mine";
 
   return (
@@ -35,7 +35,7 @@ export function Header({ oreumNames = [] }: { oreumNames?: string[] }) {
             <SearchBox oreumNames={oreumNames} />
           </Suspense>
           <nav aria-label="주요 메뉴" className="flex shrink-0 items-center gap-1">
-            {/* 내 코스(즐겨찾기·뛰어본 코스): 좁은 화면에서도 들어가게 ♥ 그림만 */}
+            {/* 내 코스(즐겨찾기·완주한 코스): 좁은 화면에서도 들어가게 ♥ 그림만 */}
             <Link
               href={myCoursesHref(marks)}
               aria-label="내 코스"

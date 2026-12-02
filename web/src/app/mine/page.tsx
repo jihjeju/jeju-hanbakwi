@@ -1,4 +1,4 @@
-// 내 코스: 즐겨찾기(♥)한 코스와 뛰어본 코스(✓). 표시는 이 브라우저에만 있으므로, 주소의 ids(코스 번호들)로
+// 내 코스: 즐겨찾기(♥)한 코스와 완주한 코스(✓). 표시는 이 브라우저에만 있으므로, 주소의 ids(코스 번호들)로
 // 서버에서 그 코스들만 받아 오고, 어느 묶음에 넣을지는 화면(MyCourses)이 이 브라우저의 표시를 보고 정합니다.
 import type { Metadata } from "next";
 import { MyCourses } from "@/components/MyCourses";

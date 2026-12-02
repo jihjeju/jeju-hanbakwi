@@ -18,7 +18,7 @@ class AppScope extends InheritedWidget {
   /// 최근 검색어 저장소 (앱은 휴대폰에 저장, 테스트는 메모리)
   final SearchHistoryStore history;
 
-  /// 즐겨찾기·뛰어본 코스 (앱 전체가 하나를 함께 씀)
+  /// 즐겨찾기·완주한 코스 (앱 전체가 하나를 함께 씀)
   final CourseMarksController marks;
 
   /// 공유하기 (없으면 휴대폰 공유창 — 카카오톡 등). 테스트에서는 기록만 하는 가짜를 넣음

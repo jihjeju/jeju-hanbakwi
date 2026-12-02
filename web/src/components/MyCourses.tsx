@@ -1,6 +1,6 @@
 "use client";
 
-// 내 코스 화면: "즐겨찾기" · "뛰어본 코스" 두 묶음. 표시는 이 브라우저에 저장된 것(hooks/useCourseMarks)을 따릅니다.
+// 내 코스 화면: "즐겨찾기" · "완주한 코스" 두 묶음. 표시는 이 브라우저에 저장된 것(hooks/useCourseMarks)을 따릅니다.
 // 주소에 코스 번호가 없는데(메뉴로 처음 들어옴) 저장된 표시가 있으면, 그 번호들을 넣은 주소로 바꿔 서버에서 받아 옵니다.
 import { Check, Heart } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -26,8 +26,8 @@ export function MyCourses({ courses, hasIds }: { courses: CourseSummary[]; hasId
   const byId = new Map(courses.map((c) => [c.id, c]));
   const pick = (ids: number[]) => ids.map((id) => byId.get(id)).filter((c): c is CourseSummary => !!c);
   const groups = [
-    { key: "fav", title: "즐겨찾기", icon: <Heart size={18} className="text-hard" fill="currentColor" aria-hidden="true" />, items: pick(marks.fav), empty: "코스 상세에서 ♥ 즐겨찾기를 누르면 여기에 모여요." },
-    { key: "ran", title: "뛰어본 코스", icon: <Check size={18} className="text-primary" aria-hidden="true" />, items: pick(marks.ran), empty: "달려 본 코스는 코스 상세에서 \"뛰어봤어요 체크\"를 눌러 보세요." },
+    { key: "fav", title: "즐겨찾기", icon: <Heart size={18} className="text-hard" fill="currentColor" aria-hidden="true" />, items: pick(marks.fav), empty: "코스 상세에서 ♥ 를 누르면 여기에 모여요." },
+    { key: "ran", title: "완주한 코스", icon: <Check size={18} className="text-primary" aria-hidden="true" />, items: pick(marks.ran), empty: "끝까지 달린 코스는 코스 상세에서 ✓ 를 눌러 보세요." },
   ];
   const loading = missing && hasIds === false && href !== "/mine";
 
@@ -35,7 +35,7 @@ export function MyCourses({ courses, hasIds }: { courses: CourseSummary[]; hasId
     <div className="space-y-8">
       <header className="space-y-1">
         <h1 className="text-2xl font-extrabold">내 코스</h1>
-        <p className="text-sm text-muted">즐겨찾기와 뛰어본 코스는 이 기기(브라우저)에만 저장돼요.</p>
+        <p className="text-sm text-muted">즐겨찾기와 완주한 코스는 이 기기(브라우저)에만 저장돼요.</p>
       </header>
       {groups.map((g) => (
         <section key={g.key} aria-label={g.title} className="space-y-3">

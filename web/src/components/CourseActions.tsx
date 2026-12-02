@@ -1,7 +1,7 @@
 "use client";
 
-// 코스 상세의 버튼 3개: ♥ 즐겨찾기 · ✓ 뛰어봤어요 · 공유하기.
-// 즐겨찾기·뛰어본 코스는 이 브라우저에만 저장(hooks/useCourseMarks). 공유는 휴대폰의 공유창(카카오톡 등)을 열고,
+// 코스 상세의 버튼 3개: ♥(즐겨찾기) · ✓(완주) — 그림만 — · 공유하기.
+// 즐겨찾기·완주한 코스는 이 브라우저에만 저장(hooks/useCourseMarks). 공유는 휴대폰의 공유창(카카오톡 등)을 열고,
 // 공유창이 없는 컴퓨터에서는 링크를 복사합니다.
 import { Check, Heart, Share2 } from "lucide-react";
 import { useState } from "react";
@@ -13,6 +13,7 @@ type Course = Pick<CourseSummary, "id" | "name" | "distance_m" | "minutes" | "di
 
 const base = "inline-flex items-center justify-center gap-1.5 rounded-pill border px-4 py-2 text-sm font-semibold transition-colors";
 const off = "border-line bg-surface text-ink hover:border-primary";
+const round = "grid size-10 place-items-center rounded-full border transition-colors";
 
 export function CourseActions({ course }: { course: Course }) {
   const { isFav, isRan, toggleFav, toggleRan } = useCourseMarks();
@@ -43,23 +44,26 @@ export function CourseActions({ course }: { course: Course }) {
   return (
     <div className="space-y-1.5">
       <div className="flex flex-wrap gap-2">
+        {/* ♥ · ✓ 는 그림만 (글자 없이). 화면 읽기 프로그램과 마우스를 올렸을 때는 이름으로 알려 줌 */}
         <button
           type="button"
           onClick={() => toggleFav(course.id)}
           aria-pressed={fav}
-          className={`${base} ${fav ? "border-hard bg-hard/10 text-hard" : off}`}
+          aria-label="즐겨찾기"
+          title={fav ? "즐겨찾기 빼기" : "즐겨찾기"}
+          className={`${round} ${fav ? "border-hard bg-hard/10 text-hard" : off}`}
         >
-          <Heart size={16} aria-hidden="true" fill={fav ? "currentColor" : "none"} />
-          {fav ? "즐겨찾기함" : "즐겨찾기"}
+          <Heart size={18} aria-hidden="true" fill={fav ? "currentColor" : "none"} />
         </button>
         <button
           type="button"
           onClick={() => toggleRan(course.id)}
           aria-pressed={ran}
-          className={`${base} ${ran ? "border-primary bg-primary text-white" : off}`}
+          aria-label="완주했어요"
+          title={ran ? "완주 표시 빼기" : "완주했어요"}
+          className={`${round} ${ran ? "border-primary bg-primary text-white" : off}`}
         >
-          <Check size={16} aria-hidden="true" />
-          {ran ? "뛰어봤어요" : "뛰어봤어요 체크"}
+          <Check size={18} aria-hidden="true" strokeWidth={2.6} />
         </button>
         <button type="button" onClick={share} className={`${base} ${off}`}>
           <Share2 size={16} aria-hidden="true" /> 공유하기

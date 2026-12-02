@@ -5,7 +5,7 @@ import '../models/course.dart';
 import 'course_marks_controller.dart';
 import 'safe_notifier.dart';
 
-/// 내 코스 탭: 즐겨찾기·뛰어본 코스의 번호로 서버에서 그 코스들만 받아 옵니다(`/courses?ids=`).
+/// 내 코스 탭: 즐겨찾기·완주한 코스의 번호로 서버에서 그 코스들만 받아 옵니다(`/courses?ids=`).
 /// 표시가 바뀌면(♥ 를 누르거나 뺌) 다시 받아 옵니다. 웹의 /mine 과 같은 내용입니다.
 class MyCoursesController extends ChangeNotifier with SafeNotifier {
   MyCoursesController({required this.api, required this.marks}) {

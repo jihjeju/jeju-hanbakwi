@@ -1,6 +1,6 @@
 "use client";
 
-// 즐겨찾기·뛰어본 코스를 이 브라우저(localStorage)에 기억합니다. 저장이 막혀도(사생활 보호 창 등)
+// 즐겨찾기·완주한 코스를 이 브라우저(localStorage)에 기억합니다. 저장이 막혀도(사생활 보호 창 등)
 // 이 탭에서는 동작하도록 메모리에 둡니다. 계산은 lib/courseMarks.ts 의 순수 함수가 합니다.
 import { useSyncExternalStore } from "react";
 import { EMPTY_MARKS, parseMarks, toggleId, type CourseMarks } from "@/lib/courseMarks";

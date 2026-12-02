@@ -1,4 +1,4 @@
-// 내 코스 표시: 즐겨찾기(♥)와 뛰어본 코스(✓). 이 휴대폰에만 저장합니다(로그인 없음). (웹 lib/courseMarks.ts 와 같은 규칙)
+// 내 코스 표시: 즐겨찾기(♥)와 완주한 코스(✓). 이 휴대폰에만 저장합니다(로그인 없음). (웹 lib/courseMarks.ts 와 같은 규칙)
 // 계산은 순수 함수로, 저장은 CourseMarksStore 가 맡습니다(테스트에서는 MemoryCourseMarksStore 를 넣음).
 import 'dart:convert';
 
@@ -41,7 +41,7 @@ String encodeMarks(Marks m) => jsonEncode({'fav': m.fav, 'ran': m.ran});
   );
 }
 
-/// 즐겨찾기·뛰어본 코스를 저장하는 곳
+/// 즐겨찾기·완주한 코스를 저장하는 곳
 abstract class CourseMarksStore {
   Future<Marks> load();
   Future<void> save(Marks marks);

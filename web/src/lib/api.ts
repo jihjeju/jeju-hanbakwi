@@ -52,7 +52,7 @@ export function getCourses(f: Partial<CourseFilters> & { oreum_id?: number }, si
   return getJson<CourseList>(`/courses${query}`, 600);
 }
 
-/** 내 코스: 이 번호(id)들의 코스만 (즐겨찾기·뛰어본 코스). 서버 /courses?ids= */
+/** 내 코스: 이 번호(id)들의 코스만 (즐겨찾기·완주한 코스). 서버 /courses?ids= */
 export async function getCoursesByIds(ids: number[]): Promise<CourseSummary[]> {
   if (!ids.length) return [];
   const body = await getJson<CourseList>(`/courses${buildQuery({ ids: ids.join(","), size: Math.min(ids.length, 200) })}`, 600);

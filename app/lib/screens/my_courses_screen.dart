@@ -11,7 +11,7 @@ import '../widgets/course_card.dart';
 import '../widgets/state_views.dart';
 import 'course_detail_screen.dart';
 
-/// 내 코스 탭 (웹 /mine 과 같은 내용): ♥ 즐겨찾기 · ✓ 뛰어본 코스. 표시는 이 휴대폰에만 저장됩니다.
+/// 내 코스 탭 (웹 /mine 과 같은 내용): ♥ 즐겨찾기 · ✓ 완주한 코스. 표시는 이 휴대폰에만 저장됩니다.
 class MyCoursesScreen extends StatefulWidget {
   const MyCoursesScreen({super.key});
 
@@ -54,23 +54,23 @@ class _MyCoursesScreenState extends State<MyCoursesScreen> {
             return ListView(
               padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
               children: [
-                const Text('즐겨찾기와 뛰어본 코스는 이 휴대폰에만 저장돼요.', style: TextStyle(fontSize: 13, color: AppColors.muted)),
+                const Text('즐겨찾기와 완주한 코스는 이 휴대폰에만 저장돼요.', style: TextStyle(fontSize: 13, color: AppColors.muted)),
                 const SizedBox(height: 16),
                 _Group(
                   icon: const Icon(Icons.favorite, color: AppColors.hard, size: 20),
                   title: '즐겨찾기',
                   items: c.favItems,
                   loading: c.loading,
-                  empty: '코스 상세에서 ♥ 즐겨찾기를 누르면 여기에 모여요.',
+                  empty: '코스 상세에서 ♥ 를 누르면 여기에 모여요.',
                   onOpen: _open,
                 ),
                 const SizedBox(height: 24),
                 _Group(
                   icon: const Icon(Icons.check, color: AppColors.primary, size: 20),
-                  title: '뛰어본 코스',
+                  title: '완주한 코스',
                   items: c.ranItems,
                   loading: c.loading,
-                  empty: '달려 본 코스는 코스 상세에서 "뛰어봤어요 체크"를 눌러 보세요.',
+                  empty: '끝까지 달린 코스는 코스 상세에서 ✓ 를 눌러 보세요.',
                   onOpen: _open,
                 ),
               ],
