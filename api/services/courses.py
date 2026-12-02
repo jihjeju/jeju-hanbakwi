@@ -71,12 +71,16 @@ def find_courses(
     lng: float | None = None,
     sort: str = "near",
     size: int = 30,
+    ids: list[int] | None = None,
 ) -> dict:
     has_position = lat is not None and lng is not None
     found = []
     courses = repo.list_courses()
     numbers = course_numbers(courses)
+    wanted = set(ids) if ids else None  # 내 코스(즐겨찾기·뛰어본 코스)만 받을 때
     for c in courses:
+        if wanted is not None and c["id"] not in wanted:
+            continue
         if not in_band(c["distance_m"], band):
             continue
         if difficulty and c["difficulty"] != difficulty:

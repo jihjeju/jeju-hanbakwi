@@ -5,7 +5,7 @@
 
 import { LIST_SIZE, type CourseFilters } from "./course";
 import { buildQuery } from "./format";
-import type { Course, CourseList } from "./types";
+import type { Course, CourseList, CourseSummary } from "./types";
 
 // .env.local 에서 바꿉니다. 비어 있으면 내 컴퓨터의 서버를 부릅니다.
 const API_URL = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000").replace(/\/+$/, "");
@@ -50,6 +50,13 @@ export function getCourses(f: Partial<CourseFilters> & { oreum_id?: number }, si
     size,
   });
   return getJson<CourseList>(`/courses${query}`, 600);
+}
+
+/** 내 코스: 이 번호(id)들의 코스만 (즐겨찾기·뛰어본 코스). 서버 /courses?ids= */
+export async function getCoursesByIds(ids: number[]): Promise<CourseSummary[]> {
+  if (!ids.length) return [];
+  const body = await getJson<CourseList>(`/courses${buildQuery({ ids: ids.join(","), size: Math.min(ids.length, 200) })}`, 600);
+  return body.items;
 }
 
 /** 코스 한 곳. 없는 코스면 null, 그 밖의 문제는 ApiError 를 던집니다. */

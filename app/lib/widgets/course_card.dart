@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../format.dart';
 import '../models/course.dart';
 import '../theme.dart';
+import 'course_actions.dart';
 import 'course_shape.dart';
 
 /// 난이도 배지 (쉬움 초록 · 보통 노랑 · 어려움 주황빨강)
@@ -68,6 +69,8 @@ class CourseCard extends StatelessWidget {
                         Text(kindLabel(course.kind), style: const TextStyle(fontSize: 12, color: AppColors.muted)),
                         const SizedBox(width: 8),
                         DifficultyBadge(value: course.difficulty),
+                        const SizedBox(width: 6),
+                        CourseMarkBadges(id: course.id),
                       ],
                     ),
                     const SizedBox(height: 6),

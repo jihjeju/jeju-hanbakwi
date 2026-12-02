@@ -7,6 +7,9 @@ class Config {
 
   /// API 서버 주소. 고르는 규칙은 아래 [resolveApiUrl] 에 있습니다.
   static String get apiUrl => resolveApiUrl(_apiUrl, isWeb: kIsWeb);
+
+  /// 공유하기에 넣을 웹 주소 (카카오톡에서 누르면 웹의 코스 상세가 열림). env.json 의 WEB_URL 로 바꿀 수 있음
+  static const String webUrl = String.fromEnvironment('WEB_URL', defaultValue: 'https://jeju-oreum-web-six.vercel.app');
 }
 
 /// 에뮬레이터 안에서 "내 PC" 를 가리키는 특별한 주소. 에뮬레이터 밖(크롬 등)에서는 닿지 않습니다.

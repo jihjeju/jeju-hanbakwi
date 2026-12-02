@@ -41,6 +41,7 @@ dependencies:
   # "출발점 길 안내"(카카오맵) · OpenStreetMap · 사진 원본을 바깥 브라우저로 여는 데 씁니다.
   url_launcher: ^6.3.2
   shared_preferences: ^2.5.6
+  share_plus: ^13.3.1
 
 dev_dependencies:
   flutter_test:

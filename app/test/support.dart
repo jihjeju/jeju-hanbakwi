@@ -82,9 +82,14 @@ class FakeApi extends ApiClient {
     String q = '',
     int? oreumId,
     int size = 10,
+    List<int> ids = const [],
   }) async {
-    calls.add({'band': band, 'difficulty': difficulty, 'sort': sort, 'lat': lat, 'lng': lng, 'q': q, 'oreumId': oreumId, 'size': size});
+    calls.add({'band': band, 'difficulty': difficulty, 'sort': sort, 'lat': lat, 'lng': lng, 'q': q, 'oreumId': oreumId, 'size': size, 'ids': ids});
     if (fail) throw const ApiException('서버에 연결할 수 없어요. 잠시 후 다시 시도해 주세요.');
+    if (ids.isNotEmpty) {
+      final found = courses.where((c) => ids.contains(c.id)).toList();
+      return CourseList(items: found, total: found.length, source: '길 © OpenStreetMap 기여자 (ODbL)');
+    }
     return CourseList(items: courses.take(size).toList(), total: total ?? courses.length, source: '길 © OpenStreetMap 기여자 (ODbL)');
   }
 

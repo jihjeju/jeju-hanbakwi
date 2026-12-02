@@ -162,3 +162,12 @@ def test_course_no_is_fixed_rank_from_city_hall(client):
     hard = client.get("/courses", params={"difficulty": "어려움"}).json()["items"]
     assert [c["no"] for c in hard] == [3]
     assert client.get("/courses/3").json()["no"] == 4
+
+
+def test_courses_by_ids_for_my_courses(client):
+    """내 코스: ids 로 고른 코스만, 없는 id 는 무시, 숫자가 아니면 422"""
+    body = client.get("/courses", params={"ids": "3,1,999"}).json()
+    assert {c["id"] for c in body["items"]} == {1, 3}
+    assert body["total"] == 2
+    assert client.get("/courses", params={"ids": "1,x"}).status_code == 422
+    assert client.get("/courses", params={"ids": ""}).json()["total"] == 4  # 비면 전체

@@ -4,7 +4,9 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Suspense } from "react";
-import { Mountain } from "lucide-react";
+import { Heart, Mountain } from "lucide-react";
+import { useCourseMarks } from "@/hooks/useCourseMarks";
+import { myCoursesHref } from "@/lib/courseMarks";
 import { BRAND, NAV_ITEMS } from "@/lib/brand";
 import { SearchBox } from "./SearchBox";
 
@@ -16,6 +18,8 @@ function isActive(pathname: string, href: string) {
 
 export function Header({ oreumNames = [] }: { oreumNames?: string[] }) {
   const pathname = usePathname();
+  const { marks } = useCourseMarks(); // 내 코스 주소에 즐겨찾기·뛰어본 코스 번호를 넣음
+  const mineActive = pathname === "/mine";
 
   return (
     <header className="sticky top-0 z-[1000] border-b border-line bg-surface/90 backdrop-blur">
@@ -30,7 +34,19 @@ export function Header({ oreumNames = [] }: { oreumNames?: string[] }) {
           <Suspense fallback={<div className="h-9 w-28 sm:w-44" />}>
             <SearchBox oreumNames={oreumNames} />
           </Suspense>
-          <nav aria-label="주요 메뉴" className="flex shrink-0 gap-1">
+          <nav aria-label="주요 메뉴" className="flex shrink-0 items-center gap-1">
+            {/* 내 코스(즐겨찾기·뛰어본 코스): 좁은 화면에서도 들어가게 ♥ 그림만 */}
+            <Link
+              href={myCoursesHref(marks)}
+              aria-label="내 코스"
+              title="내 코스"
+              aria-current={mineActive ? "page" : undefined}
+              className={`grid size-8 place-items-center rounded-full transition-colors md:size-9 ${
+                mineActive ? "bg-primary text-white" : "text-hard hover:bg-sand"
+              }`}
+            >
+              <Heart size={18} aria-hidden="true" fill={marks.fav.length ? "currentColor" : "none"} />
+            </Link>
             {NAV_ITEMS.map((item) => {
               const active = isActive(pathname, item.href);
               return (

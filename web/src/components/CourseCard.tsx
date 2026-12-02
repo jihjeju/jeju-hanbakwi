@@ -4,6 +4,7 @@ import { Clock, MapPin, TrendingUp } from "lucide-react";
 import { difficultyTone, formatAway, formatDistance, formatMinutes, kindLabel } from "@/lib/course";
 import type { CourseSummary } from "@/lib/types";
 import { CourseArt } from "./CourseArt";
+import { CourseMarkBadges } from "./CourseMarkBadges";
 import { card, difficultyBadge } from "./ui";
 
 type Props = {
@@ -42,6 +43,7 @@ export function CourseCard({ course, index, myPosition = false, highlight = fals
           <div className="flex items-center gap-2 text-xs text-muted">
             <span>{kindLabel(course.kind)}</span>
             <DifficultyBadge value={course.difficulty} />
+            <CourseMarkBadges id={course.id} />
           </div>
           <h3 className="truncate font-bold">{course.name}</h3>
           <dl className="flex flex-wrap gap-x-4 gap-y-1 text-sm">

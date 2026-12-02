@@ -7,6 +7,7 @@ import { ArrowLeft, Navigation } from "lucide-react";
 import { CourseCard, DifficultyBadge } from "@/components/CourseCard";
 import { CourseRouteView } from "@/components/CourseRouteView";
 import { CourseArt } from "@/components/CourseArt";
+import { CourseActions } from "@/components/CourseActions";
 import { ErrorState } from "@/components/States";
 import { btnOutline, btnPrimary, card } from "@/components/ui";
 import { getCourse, getCourses } from "@/lib/api";
@@ -74,6 +75,8 @@ export default async function CoursePage({ params }: Props) {
               </li>
             ))}
           </ul>
+          {/* ♥ 즐겨찾기 · ✓ 뛰어봤어요 · 공유하기 (이 브라우저에 저장, 공유는 휴대폰 공유창/링크 복사) */}
+          <CourseActions course={course} />
         </header>
         {/* 코스 그림: 실제 길 모양 + 지나는 오름 ▲·이름 (사진은 쓰지 않음) */}
         <CourseArt

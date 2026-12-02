@@ -42,6 +42,7 @@ class ApiClient {
     String q = '',
     int? oreumId,
     int size = 10,
+    List<int> ids = const [], // 내 코스: 이 번호의 코스만
   }) async {
     // 비어 있는 조건은 아예 보내지 않습니다.
     final query = <String, String>{
@@ -51,6 +52,7 @@ class ApiClient {
       if (lat != null && lng != null) ...{'lat': '$lat', 'lng': '$lng'},
       if (q.trim().isNotEmpty) 'q': q.trim(),
       if (oreumId != null) 'oreum_id': '$oreumId',
+      if (ids.isNotEmpty) 'ids': ids.join(','),
       'size': '$size',
     };
     return CourseList.fromJson(await _get('/courses', query: query) as Map<String, dynamic>);

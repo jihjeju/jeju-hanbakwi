@@ -28,8 +28,13 @@ def list_courses(
     lng: float | None = Query(default=None, ge=-180, le=180),
     sort: Sort = "near",
     size: int = Query(default=30, ge=1, le=200),
+    ids: str = Query(default="", max_length=2000, description="이 id 들의 코스만 (쉼표로 구분) — 내 코스"),
     repo=Depends(get_repo),
 ):
+    try:
+        id_list = [int(x) for x in ids.split(",") if x.strip()][:200]
+    except ValueError:
+        raise HTTPException(status_code=422, detail="ids 는 쉼표로 구분한 숫자여야 합니다.")
     return courses.find_courses(
         repo,
         band=band or "",
@@ -40,6 +45,7 @@ def list_courses(
         lng=lng,
         sort=sort,
         size=size,
+        ids=id_list or None,
     )
 
 

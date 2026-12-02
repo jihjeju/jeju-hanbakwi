@@ -11,6 +11,7 @@ import '../route.dart';
 import '../theme.dart';
 import '../widgets/course_card.dart';
 import '../widgets/elevation_chart.dart';
+import '../widgets/course_actions.dart';
 import '../widgets/course_shape.dart';
 import '../widgets/route_map.dart';
 import '../widgets/state_views.dart';
@@ -92,7 +93,10 @@ class _Body extends StatelessWidget {
         ),
         const SizedBox(height: 6),
         Text(course.name, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
-        const SizedBox(height: 8),
+        const SizedBox(height: 10),
+        // ♥ 즐겨찾기 · ✓ 뛰어봤어요 · 공유하기 (이 휴대폰에 저장, 공유는 휴대폰 공유창)
+        CourseActions(course: course),
+        const SizedBox(height: 10),
         Wrap(
           spacing: 6,
           runSpacing: 6,

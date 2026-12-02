@@ -1,0 +1,31 @@
+import { describe, expect, it } from "vitest";
+import { EMPTY_MARKS, myCoursesHref, parseIds, parseMarks, shareData, toggleId } from "./courseMarks";
+
+describe("내 코스 표시 (즐겨찾기·뛰어본 코스)", () => {
+  it("누르면 넣고, 다시 누르면 뺌 (새것이 맨 앞)", () => {
+    expect(toggleId([], 3)).toEqual([3]);
+    expect(toggleId([3], 5)).toEqual([5, 3]);
+    expect(toggleId([5, 3], 3)).toEqual([5]);
+  });
+
+  it("저장한 글 읽기: 깨진 값·이상한 번호는 버림", () => {
+    expect(parseMarks('{"fav":[1,2],"ran":[2]}')).toEqual({ fav: [1, 2], ran: [2] });
+    expect(parseMarks(null)).toBe(EMPTY_MARKS);
+    expect(parseMarks("{oops")).toBe(EMPTY_MARKS);
+    expect(parseMarks('{"fav":[1,1,"x",-2,3.5],"ran":"no"}')).toEqual({ fav: [1], ran: [] });
+  });
+
+  it("내 코스 주소와 주소 읽기", () => {
+    expect(myCoursesHref({ fav: [3, 1], ran: [1, 7] })).toBe("/mine?ids=3,1,7");
+    expect(myCoursesHref(EMPTY_MARKS)).toBe("/mine");
+    expect(parseIds("3, 1,x,0,7")).toEqual([3, 1, 7]);
+    expect(parseIds(undefined)).toEqual([]);
+  });
+
+  it("공유 글: 코스 이름·거리·시간·난이도 + 상세 주소", () => {
+    const s = shareData({ id: 7, name: "새별오름 둘레 코스", distance_m: 4820, minutes: 36, difficulty: "보통" }, "https://x.app/");
+    expect(s.title).toBe("새별오름 둘레 코스 | 제주오름");
+    expect(s.text).toBe("새별오름 둘레 코스 · 4.8km · 36분 · 보통");
+    expect(s.url).toBe("https://x.app/courses/7");
+  });
+});

@@ -1,0 +1,122 @@
+// Flutter 3.47+ 는 material.dart 사용 중단을 알립니다. 지도(flutter_map)가 아직 이것을 써서 함께 둡니다.
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
+
+import '../app_scope.dart';
+import '../controllers/my_courses_controller.dart';
+import '../format.dart';
+import '../models/course.dart';
+import '../theme.dart';
+import '../widgets/course_card.dart';
+import '../widgets/state_views.dart';
+import 'course_detail_screen.dart';
+
+/// 내 코스 탭 (웹 /mine 과 같은 내용): ♥ 즐겨찾기 · ✓ 뛰어본 코스. 표시는 이 휴대폰에만 저장됩니다.
+class MyCoursesScreen extends StatefulWidget {
+  const MyCoursesScreen({super.key});
+
+  @override
+  State<MyCoursesScreen> createState() => _MyCoursesScreenState();
+}
+
+class _MyCoursesScreenState extends State<MyCoursesScreen> {
+  MyCoursesController? _c;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final scope = AppScope.of(context);
+    _c ??= MyCoursesController(api: scope.api, marks: scope.marks)..load();
+  }
+
+  @override
+  void dispose() {
+    _c?.dispose();
+    super.dispose();
+  }
+
+  void _open(CourseSummary course) {
+    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => CourseDetailScreen(courseId: course.id)));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = _c!;
+    return Scaffold(
+      appBar: AppBar(title: const Text('내 코스')),
+      body: SafeArea(
+        child: ListenableBuilder(
+          listenable: c,
+          builder: (context, _) {
+            if (c.error != null && c.favItems.isEmpty && c.ranItems.isEmpty) {
+              return ErrorView(message: c.error!, onRetry: c.load);
+            }
+            return ListView(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
+              children: [
+                const Text('즐겨찾기와 뛰어본 코스는 이 휴대폰에만 저장돼요.', style: TextStyle(fontSize: 13, color: AppColors.muted)),
+                const SizedBox(height: 16),
+                _Group(
+                  icon: const Icon(Icons.favorite, color: AppColors.hard, size: 20),
+                  title: '즐겨찾기',
+                  items: c.favItems,
+                  loading: c.loading,
+                  empty: '코스 상세에서 ♥ 즐겨찾기를 누르면 여기에 모여요.',
+                  onOpen: _open,
+                ),
+                const SizedBox(height: 24),
+                _Group(
+                  icon: const Icon(Icons.check, color: AppColors.primary, size: 20),
+                  title: '뛰어본 코스',
+                  items: c.ranItems,
+                  loading: c.loading,
+                  empty: '달려 본 코스는 코스 상세에서 "뛰어봤어요 체크"를 눌러 보세요.',
+                  onOpen: _open,
+                ),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+
+class _Group extends StatelessWidget {
+  const _Group({required this.icon, required this.title, required this.items, required this.loading, required this.empty, required this.onOpen});
+  final Widget icon;
+  final String title;
+  final List<CourseSummary> items;
+  final bool loading;
+  final String empty;
+  final void Function(CourseSummary) onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            icon,
+            const SizedBox(width: 6),
+            Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+            const SizedBox(width: 6),
+            Text('${items.length}개', style: const TextStyle(fontSize: 13, color: AppColors.muted)),
+          ],
+        ),
+        const SizedBox(height: 8),
+        if (items.isEmpty)
+          SizedBox(
+            height: 120,
+            child: loading ? const LoadingView() : EmptyView(message: '아직 $title가 없어요\n$empty', icon: Icons.bookmark_border),
+          )
+        else
+          for (final c in items) ...[
+            CourseCard(course: c, index: courseNumber(c.no, 0), onTap: () => onOpen(c)),
+            const SizedBox(height: 10),
+          ],
+      ],
+    );
+  }
+}
