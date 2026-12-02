@@ -7,9 +7,9 @@ plugins {
 android {
     namespace = "com.goldmagnet.jeju_hanbakwi"
     compileSdk = flutter.compileSdkVersion
-    // ndkVersion 은 적지 않습니다: 이 앱에는 C/C++ 코드가 없어 NDK(약 1GB)가 필요 없습니다.
-    // (NDK 를 쓰는 플러그인을 더하면 Android Studio > SDK Manager 에서 NDK 를 설치하고 이 줄을 되살리세요)
-    // ndkVersion = flutter.ndkVersion
+    // Flutter 빌드가 이 NDK 버전을 꼭 찾습니다. 없으면 Android Studio > SDK Manager > SDK Tools > NDK 에서 설치하거나
+    // 터미널에서: android sdk install ndk/28.2.13676358  (cmdline-tools 의 android.exe)
+    ndkVersion = flutter.ndkVersion
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

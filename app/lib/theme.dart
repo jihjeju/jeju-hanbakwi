@@ -24,6 +24,14 @@ class AppColors {
   static const hard = Color(0xFFD9480F);
 }
 
+/// 그림 지도의 바탕(타일) 색 바꾸기: 채도를 반으로 줄이고 조금 밝고 따뜻하게 (웹 globals.css 의 .map-illust 와 비슷한 느낌)
+const List<double> illustTileMatrix = [
+  0.5578, 0.3290, 0.0332, 0, 26, //
+  0.0978, 0.7890, 0.0332, 0, 24,
+  0.0978, 0.3290, 0.4932, 0, 14,
+  0, 0, 0, 1, 0,
+];
+
 class AppRadius {
   static const double card = 16;
   static const double pill = 999;

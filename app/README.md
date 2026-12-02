@@ -22,6 +22,7 @@ flutter run -d chrome --dart-define-from-file=env.json       # 크롬
 | 화면 | 내용 |
 |---|---|
 | 코스 찾기 (첫 탭) | 검색 칸(초성만 맞아도 오름 5개 추천, 맞은 글자 주황색) · 거리 칩 · 난이도 · 정렬 · 지도(출발점 번호, 난이도 색) · 코스 목록 10개 + 더 보기. 지도 번호를 누르면 말풍선 + 그 코스의 길·오름 ▲ + 목록이 "고른 코스 + 가까운 10개"(원래 목록으로) |
+| 지도 모양 | 목록·상세 지도 오른쪽 위 "기본 지도로 ↔ 그림 지도로" 버튼. 그림 지도는 파스텔 바탕 + 난이도 색 오름 모양 번호, 기본 지도는 원래 OpenStreetMap + 동그라미 번호 (앱을 켜 둔 동안 기억, `lib/map_style.dart`) |
 | 코스 상세 | 사진(없으면 그 코스의 실제 길 모양 그림 + 오름 ▲·이름) + 출처, 숫자 6칸, 지도(경사도 색 · 1km 표지 · 진행 방향 화살표), 높이 그래프(누르거나 끌면 지도에 그 지점), 출발점 길 안내(카카오맵), 같은 오름의 다른 코스 |
 | 기준 안내 (둘째 탭) | 코스 만드는 방법 · 숫자 계산 기준 · 달리기 전 주의 · 자료 출처 |
 
@@ -59,5 +60,6 @@ flutter test      # 단위·위젯 테스트
 | 서비스 이름, 인사말, 검색 칸 안내 | `lib/brand.dart` |
 | 색, 모서리 | `lib/theme.dart` (`AppColors`, `AppRadius`) — 값은 이 한 곳에서만 |
 | 한 번에 보여 줄 코스 수, 거리 칩, 정렬 | `lib/format.dart` (`listSize`, `bands`, `sorts`) |
+| 그림 지도 바탕 색 | `lib/theme.dart` (`illustTileMatrix`) |
 | 경사도 색 기준, 화살표 간격 | `lib/route.dart` (`gradeTone`, `arrowMarks`) |
 | 새 API 메서드 | ① `docs/api.md` ② `lib/models/` ③ `lib/api/api_client.dart` ④ 컨트롤러 ⑤ `test/api_client_test.dart` |

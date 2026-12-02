@@ -9,7 +9,8 @@ import 'package:latlong2/latlong.dart' hide Path; // 그리기용 Path(dart:ui)�
 import '../models/course.dart';
 import '../route.dart';
 import '../theme.dart';
-import 'course_map.dart' show Epsg3857NoRepeat, osmAttribution, osmTiles;
+import '../map_style.dart';
+import 'course_map.dart' show Epsg3857NoRepeat, MapStyleButton, fitWhenSized, mapBackground, osmAttribution, osmTiles;
 
 LatLng _ll(Pt p) => LatLng(p[1], p[0]);
 
@@ -37,26 +38,39 @@ class _RouteMapState extends State<RouteMap> {
 
   @override
   Widget build(BuildContext context) {
-    final path = widget.path, profile = widget.profile, hoverAt = widget.hoverAt;
+    final path = widget.path;
     if (path.length < 2) return const SizedBox.shrink();
     final line = [for (final p in path) _ll(p)];
     final fit = CameraFit.bounds(bounds: LatLngBounds.fromPoints(line), padding: const EdgeInsets.all(24), maxZoom: 16);
+    return ValueListenableBuilder<MapStyle>(valueListenable: mapStyle, builder: (context, style, _) => _buildMap(style, line, fit));
+  }
+
+  Widget _buildMap(MapStyle style, List<LatLng> line, CameraFit fit) {
+    final path = widget.path, profile = widget.profile, hoverAt = widget.hoverAt;
     return FlutterMap(
       mapController: _map,
       options: MapOptions(
+        backgroundColor: mapBackground(style),
         // 지구를 되풀이해 그리지 않음 (이유는 course_map.dart 의 Epsg3857NoRepeat)
         crs: const Epsg3857NoRepeat(),
-        initialCameraFit: fit,
-        onMapReady: () => _map.fitCamera(fit), // 지도 그림(타일)을 바로 불러오게 (course_map.dart 와 같은 이유)
+        // 처음엔 출발점, 지도 크기가 정해지면 코스 전체에 맞춰 옮김 (이유는 course_map.dart 의 fitWhenSized)
+        initialCenter: line.first,
+        initialZoom: 13,
+        onMapReady: () => fitWhenSized(_map, fit, () => mounted),
         interactionOptions: const InteractionOptions(flags: InteractiveFlag.all & ~InteractiveFlag.rotate),
       ),
       children: [
-        osmTiles(),
+        osmTiles(style),
         PolylineLayer(
           polylines: [
             Polyline(points: line, color: Colors.white, strokeWidth: 10), // 흰 테두리
             for (final seg in gradeSegments(path, profile))
-              Polyline(points: [for (final p in seg.coords) _ll(p)], color: toneColor(seg.tone), strokeWidth: 6, strokeCap: StrokeCap.round),
+              Polyline(
+                points: [for (final p in seg.coords) _ll(p)],
+                color: toneColor(seg.tone),
+                strokeWidth: 6,
+                strokeCap: StrokeCap.round,
+              ),
           ],
         ),
         MarkerLayer(
@@ -68,11 +82,19 @@ class _RouteMapState extends State<RouteMap> {
                 width: 16,
                 height: 16,
                 child: IgnorePointer(
-                  child: Transform.rotate(angle: a.deg * math.pi / 180, child: const CustomPaint(painter: ArrowPainter())),
+                  child: Transform.rotate(
+                    angle: a.deg * math.pi / 180,
+                    child: const CustomPaint(painter: ArrowPainter()),
+                  ),
                 ),
               ),
             for (final m in kmMarks(path))
-              Marker(point: _ll(m.at), width: 38, height: 20, child: IgnorePointer(child: KmPin(km: m.km))),
+              Marker(
+                point: _ll(m.at),
+                width: 38,
+                height: 20,
+                child: IgnorePointer(child: KmPin(km: m.km)),
+              ),
             Marker(
               point: line.first,
               width: 90,
@@ -119,6 +141,7 @@ class _RouteMapState extends State<RouteMap> {
               ),
           ],
         ),
+        MapStyleButton(style: style),
         osmAttribution,
       ],
     );
@@ -167,7 +190,10 @@ class KmPin extends StatelessWidget {
         borderRadius: BorderRadius.circular(AppRadius.pill),
         border: Border.all(color: Colors.white, width: 2),
       ),
-      child: Text('${km}km', style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w700)),
+      child: Text(
+        '${km}km',
+        style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w700),
+      ),
     );
   }
 }
