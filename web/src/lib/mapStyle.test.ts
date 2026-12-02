@@ -1,29 +1,23 @@
 import { describe, expect, it } from "vitest";
-import { coursePinHtml, mapStyleClass, parseMapStyle, toggleLabel } from "./mapStyle";
+import { JEJU_BOUNDS, JEJU_MIN_ZOOM, coursePinHtml } from "./mapStyle";
 
 describe("지도 모양", () => {
-  it("저장한 값 읽기: 모르는 값은 그림 지도", () => {
-    expect(parseMapStyle("basic")).toBe("basic");
-    expect(parseMapStyle("illust")).toBe("illust");
-    expect(parseMapStyle(null)).toBe("illust");
-    expect(parseMapStyle("x")).toBe("illust");
-  });
-
-  it("버튼 글과 지도 상자 클래스", () => {
-    expect(toggleLabel("illust")).toBe("기본 지도로");
-    expect(toggleLabel("basic")).toBe("그림 지도로");
-    expect(mapStyleClass("illust")).toBe("map-illust");
-    expect(mapStyleClass("basic")).toBe("map-basic");
-  });
-
-  it("번호 표지: 그림 지도는 오름 모양, 기본은 동그라미", () => {
-    const hill = coursePinHtml(3, "#2e9e5b", "illust");
+  it("번호 표지: 난이도 색 오름 모양 + 번호", () => {
+    const hill = coursePinHtml(3, "#2e9e5b");
     expect(hill.html).toContain("course-pin--hill");
     expect(hill.html).toContain('fill="#2e9e5b"');
     expect(hill.html).toContain("<b>3</b>");
     expect(hill.size).toEqual([40, 34]);
-    const dot = coursePinHtml(3, "#2e9e5b", "basic");
-    expect(dot.html).not.toContain("course-pin--hill");
-    expect(dot.html).toContain(">3</span>");
+  });
+
+  it("지도 범위: 제주도(한라산·성산·마라도·우도)가 다 들어가고, 너무 많이 줄이지 못함", () => {
+    const [[south, west], [north, east]] = JEJU_BOUNDS;
+    const inside = ([lat, lng]: [number, number]) => lat > south && lat < north && lng > west && lng < east;
+    expect(inside([33.3617, 126.5292])).toBe(true); // 한라산
+    expect(inside([33.4581, 126.9425])).toBe(true); // 성산일출봉
+    expect(inside([33.1167, 126.2667])).toBe(true); // 마라도
+    expect(inside([33.5065, 126.9527])).toBe(true); // 우도
+    expect(inside([37.5665, 126.978])).toBe(false); // 서울
+    expect(JEJU_MIN_ZOOM).toBeGreaterThanOrEqual(9);
   });
 });

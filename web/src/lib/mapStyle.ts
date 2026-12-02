@@ -1,34 +1,18 @@
-// 지도 모양: "그림 지도"(일러스트 — 파스텔 바탕 + 오름 모양 번호) ↔ "기본 지도"(OpenStreetMap 그대로 + 동그라미 번호).
-// 순수 함수만 둡니다(mapStyle.test.ts). 고른 모양을 기억하는 일은 hooks/useMapStyle.ts 가 합니다.
+// 지도 모양: 그림 지도(일러스트 — 파스텔 바탕 + 오름 모양 번호)와 지도가 보여 줄 범위(제주도).
+// 순수 함수·값만 둡니다(mapStyle.test.ts). 파스텔 바탕은 globals.css 의 .map-illust 가 맡습니다.
 
-export type MapStyle = "illust" | "basic";
+/** 지도를 끌어도 벗어나지 않는 범위: 제주도 + 둘레 바다 조금 (남서 [위도, 경도], 북동 [위도, 경도]) */
+export const JEJU_BOUNDS: [[number, number], [number, number]] = [
+  [33.0, 125.9],
+  [33.75, 127.15],
+];
 
-export const DEFAULT_MAP_STYLE: MapStyle = "illust";
+/** 가장 많이 줄였을 때의 확대 정도. 9 면 휴대폰 폭(약 340px) 지도에도 제주도가 한 번에 다 들어옵니다.
+ *  (더 줄이면 한반도·세계가 보여서 막아 둠) */
+export const JEJU_MIN_ZOOM = 9;
 
-/** 저장해 둔 글을 모양으로 (이상한 값이면 기본값) */
-export function parseMapStyle(value: string | null | undefined): MapStyle {
-  return value === "basic" || value === "illust" ? value : DEFAULT_MAP_STYLE;
-}
-
-/** 전환 버튼에 쓸 글: 지금 모양의 반대쪽으로 가는 이름 */
-export function toggleLabel(style: MapStyle): string {
-  return style === "illust" ? "기본 지도로" : "그림 지도로";
-}
-
-/** 지도 상자에 붙이는 CSS 클래스 (globals.css 의 .map-illust 가 바탕 그림을 파스텔로 바꿈) */
-export function mapStyleClass(style: MapStyle): string {
-  return style === "illust" ? "map-illust" : "map-basic";
-}
-
-/** 코스 출발점 번호 표지(HTML). 그림 지도는 오름(언덕) 모양, 기본 지도는 동그라미. color 는 난이도 색. */
-export function coursePinHtml(number: number, color: string, style: MapStyle): { html: string; size: [number, number]; anchor: [number, number] } {
-  if (style === "basic") {
-    return {
-      html: `<span class="course-pin" style="display:flex;width:26px;height:26px;align-items:center;justify-content:center;border-radius:999px;background:${color};color:#fff;font:700 12px/1 var(--font-sans);border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.35)">${number}</span>`,
-      size: [26, 26],
-      anchor: [13, 13],
-    };
-  }
+/** 코스 출발점 번호 표지(HTML): 오름(언덕) 모양 + 가운데 번호. color 는 난이도 색. */
+export function coursePinHtml(number: number, color: string): { html: string; size: [number, number]; anchor: [number, number] } {
   // 언덕 + 왼쪽 밝은 면 + 바닥 그림자, 숫자는 언덕 가운데 아래쪽
   return {
     html:

@@ -1,7 +1,7 @@
 "use client";
 
 // 코스 지도 (Leaflet + OpenStreetMap 지도 그림).
-//  - 목록 화면: 코스 출발점에 번호 동그라미. 누르면 그 코스의 길(초록 선)과 지나는 오름(▲)을 지도에 그리고
+//  - 목록 화면: 코스 출발점에 오름 모양 번호(그림 지도). 누르면 그 코스의 길(초록 선)과 지나는 오름(▲)을 지도에 그리고
 //    (지도 확대 정도는 그대로) 오름 사진이 든 말풍선 → "코스 보기" 로 상세. 말풍선을 닫으면 길을 지웁니다.
 //  - 상세 화면: 코스 길을 경사도 색(완만·보통·가파름)으로, 1km 표지, 진행 방향 화살표, 출발점.
 //    높이 그래프에 손가락·마우스를 올리면 그 지점을 점(hoverAt)으로 보여 줍니다.
@@ -13,10 +13,8 @@ import type * as Leaflet from "leaflet";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
 import type { CourseSummary } from "@/lib/types";
-import { Map as MapIcon, Palette } from "lucide-react";
-import { useMapStyle } from "@/hooks/useMapStyle";
 import { coursePopupHtml, difficultyTone } from "@/lib/course";
-import { coursePinHtml, mapStyleClass, toggleLabel } from "@/lib/mapStyle";
+import { JEJU_BOUNDS, JEJU_MIN_ZOOM, coursePinHtml } from "@/lib/mapStyle";
 import { arrowMarks, gradeSegments, kmMarks, type LngLat } from "@/lib/route";
 
 type Props = {
@@ -76,7 +74,6 @@ export function CourseMap({
 }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const router = useRouter();
-  const { style, toggle } = useMapStyle(); // 그림 지도 ↔ 기본 지도 (오른쪽 위 버튼)
   const parts = useRef<Promise<MapParts | null> | null>(null);
   // 바뀌어도 지도를 다시 만들지 않도록 최신 값만 ref 에 담아 둡니다.
   const pickRef = useRef(onPick);
@@ -94,7 +91,14 @@ export function CourseMap({
     parts.current = (async () => {
       const L = (await import("leaflet")).default;
       if (cancelled || !box.current) return null;
-      const map = L.map(box.current, { scrollWheelZoom: false, zoomControl: true });
+      // 줄여도 제주도가 한 번에 다 보이는 데까지만, 끌어도 제주도 밖으로 나가지 않게 (lib/mapStyle.ts)
+      const map = L.map(box.current, {
+        scrollWheelZoom: false,
+        zoomControl: true,
+        minZoom: JEJU_MIN_ZOOM,
+        maxBounds: L.latLngBounds(JEJU_BOUNDS),
+        maxBoundsViscosity: 1,
+      });
       L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
         maxZoom: 18,
         attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> 기여자',
@@ -193,7 +197,7 @@ export function CourseMap({
       let pickedMarker: Leaflet.Marker | null = null;
 
       markers.forEach((c, i) => {
-        const pin = coursePinHtml(i + 1, token(difficultyTone(c.difficulty)), style);
+        const pin = coursePinHtml(i + 1, token(difficultyTone(c.difficulty)));
         const icon = L.divIcon({ className: "", html: pin.html, iconSize: pin.size, iconAnchor: pin.anchor });
         // riseOnHover: 마우스를 올린 번호를 다른 번호보다 위로(커질 때 가려지지 않게)
         const marker = L.marker([c.start_lat, c.start_lng], {
@@ -226,22 +230,12 @@ export function CourseMap({
     return () => {
       cancelled = true;
     };
-  }, [markers, pickedId, lat, lng, style]);
+  }, [markers, pickedId, lat, lng]);
 
   return (
-    // 모양 클래스는 바깥 상자에 둡니다(지도 상자의 클래스는 Leaflet 이 직접 붙이므로 React 가 덮어쓰면 안 됨)
-    <div className={`relative ${mapStyleClass(style)} ${className}`}>
+    // 그림 지도 클래스는 바깥 상자에 둡니다(지도 상자의 클래스는 Leaflet 이 직접 붙이므로 React 가 덮어쓰면 안 됨)
+    <div className={`relative map-illust ${className}`}>
       <div ref={box} className="absolute inset-0 z-0 rounded-card border border-line bg-primary-soft" />
-      {/* 마음에 안 들면 바로 바꿀 수 있게: 그림 지도 ↔ 기본 지도 */}
-      <button
-        type="button"
-        onClick={toggle}
-        aria-label={`지도 모양 바꾸기: ${toggleLabel(style)}`}
-        className="absolute right-2 top-2 z-[500] inline-flex items-center gap-1 rounded-pill border border-line bg-surface/95 px-3 py-1.5 text-xs font-semibold shadow-sm hover:border-primary"
-      >
-        {style === "illust" ? <MapIcon size={14} aria-hidden="true" /> : <Palette size={14} aria-hidden="true" />}
-        {toggleLabel(style)}
-      </button>
     </div>
   );
 }

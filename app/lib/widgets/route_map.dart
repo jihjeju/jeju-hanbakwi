@@ -9,8 +9,7 @@ import 'package:latlong2/latlong.dart' hide Path; // 그리기용 Path(dart:ui)�
 import '../models/course.dart';
 import '../route.dart';
 import '../theme.dart';
-import '../map_style.dart';
-import 'course_map.dart' show Epsg3857NoRepeat, MapStyleButton, fitWhenSized, mapBackground, osmAttribution, osmTiles;
+import 'course_map.dart' show Epsg3857NoRepeat, fitWhenSized, jejuCameraConstraint, jejuMinZoom, osmAttribution, osmTiles;
 
 LatLng _ll(Pt p) => LatLng(p[1], p[0]);
 
@@ -42,15 +41,13 @@ class _RouteMapState extends State<RouteMap> {
     if (path.length < 2) return const SizedBox.shrink();
     final line = [for (final p in path) _ll(p)];
     final fit = CameraFit.bounds(bounds: LatLngBounds.fromPoints(line), padding: const EdgeInsets.all(24), maxZoom: 16);
-    return ValueListenableBuilder<MapStyle>(valueListenable: mapStyle, builder: (context, style, _) => _buildMap(style, line, fit));
-  }
-
-  Widget _buildMap(MapStyle style, List<LatLng> line, CameraFit fit) {
-    final path = widget.path, profile = widget.profile, hoverAt = widget.hoverAt;
+    final profile = widget.profile, hoverAt = widget.hoverAt;
     return FlutterMap(
       mapController: _map,
       options: MapOptions(
-        backgroundColor: mapBackground(style),
+        backgroundColor: AppColors.primarySoft, // 타일이 오기 전 바탕
+        minZoom: jejuMinZoom, // 줄여도 제주도 전체까지만
+        cameraConstraint: jejuCameraConstraint,
         // 지구를 되풀이해 그리지 않음 (이유는 course_map.dart 의 Epsg3857NoRepeat)
         crs: const Epsg3857NoRepeat(),
         // 처음엔 출발점, 지도 크기가 정해지면 코스 전체에 맞춰 옮김 (이유는 course_map.dart 의 fitWhenSized)
@@ -60,7 +57,7 @@ class _RouteMapState extends State<RouteMap> {
         interactionOptions: const InteractionOptions(flags: InteractiveFlag.all & ~InteractiveFlag.rotate),
       ),
       children: [
-        osmTiles(style),
+        osmTiles(),
         PolylineLayer(
           polylines: [
             Polyline(points: line, color: Colors.white, strokeWidth: 10), // 흰 테두리
@@ -141,7 +138,6 @@ class _RouteMapState extends State<RouteMap> {
               ),
           ],
         ),
-        MapStyleButton(style: style),
         osmAttribution,
       ],
     );

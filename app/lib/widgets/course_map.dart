@@ -5,7 +5,6 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart' hide Path; // 그리기용 Path(dart:ui)와 이름이 겹쳐서
 
 import '../format.dart';
-import '../map_style.dart';
 import '../models/course.dart';
 import '../theme.dart';
 
@@ -21,16 +20,23 @@ class Epsg3857NoRepeat extends Epsg3857 {
 }
 
 /// OpenStreetMap 타일 (키 필요 없음). 목록 지도와 상세 지도가 같이 씁니다.
-/// 그림 지도면 타일마다 색을 파스텔로 바꿉니다(theme.dart 의 illustTileMatrix).
-TileLayer osmTiles(MapStyle style) => TileLayer(
+/// 그림 지도처럼 보이게 타일마다 색을 파스텔로 바꿉니다(theme.dart 의 illustTileMatrix).
+TileLayer osmTiles() => TileLayer(
   urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
   // OSM 타일 서버는 앱을 알아볼 수 있는 이름을 요구합니다.
   userAgentPackageName: 'com.goldmagnet.jejuhanbakwi',
   // 타일이 서서히 나타나는(페이드) 기본 방식은 지도를 처음 열 때 만지기 전까지 그림이 안 보였습니다. 바로 보이게 합니다.
   tileDisplay: const TileDisplay.instantaneous(),
-  tileBuilder: style == MapStyle.illust
-      ? (context, tile, _) => ColorFiltered(colorFilter: const ColorFilter.matrix(illustTileMatrix), child: tile)
-      : null,
+  tileBuilder: (context, tile, _) => ColorFiltered(colorFilter: const ColorFilter.matrix(illustTileMatrix), child: tile),
+);
+
+/// 가장 많이 줄였을 때의 확대 정도. 9 면 휴대폰 폭 지도에도 제주도가 한 번에 다 들어옵니다(더 줄이면 세계가 보여서 막음).
+/// 웹 lib/mapStyle.ts 의 JEJU_MIN_ZOOM 과 같은 값.
+const double jejuMinZoom = 9;
+
+/// 지도를 끌어도 화면 가운데가 제주도 + 둘레 바다 밖으로 나가지 않게 (웹 JEJU_BOUNDS 와 같은 범위)
+final CameraConstraint jejuCameraConstraint = CameraConstraint.containCenter(
+  bounds: LatLngBounds(const LatLng(33.0, 125.9), const LatLng(33.75, 127.15)),
 );
 
 /// 지도가 자리를 잡은 다음 장면에 [fit] 으로 화면을 맞춥니다. 목록 지도와 상세 지도가 같이 씁니다.
@@ -50,56 +56,7 @@ void fitWhenSized(MapController map, CameraFit fit, bool Function() mounted, [in
   WidgetsBinding.instance.scheduleFrame(); // 다음 장면이 오도록
 }
 
-/// 지도 바탕색(타일이 오기 전): 그림 지도는 옅은 초록
-Color mapBackground(MapStyle style) => style == MapStyle.illust ? AppColors.primarySoft : AppColors.line;
-
-/// 지도 오른쪽 위 "기본 지도로 ↔ 그림 지도로" 버튼 (FlutterMap 의 children 에 넣음)
-class MapStyleButton extends StatelessWidget {
-  const MapStyleButton({super.key, required this.style});
-
-  final MapStyle style;
-
-  @override
-  Widget build(BuildContext context) {
-    final label = mapToggleLabel(style);
-    return Align(
-      alignment: Alignment.topRight,
-      child: Padding(
-        padding: const EdgeInsets.all(8),
-        child: Semantics(
-          button: true,
-          label: '지도 모양 바꾸기: $label',
-          excludeSemantics: true,
-          child: Material(
-            color: AppColors.surface.withValues(alpha: 0.95),
-            shape: const StadiumBorder(side: BorderSide(color: AppColors.line)),
-            elevation: 1,
-            child: InkWell(
-              customBorder: const StadiumBorder(),
-              onTap: toggleMapStyle,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(style == MapStyle.illust ? Icons.map_outlined : Icons.palette_outlined, size: 15, color: AppColors.ink),
-                    const SizedBox(width: 4),
-                    Text(
-                      label,
-                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.ink),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// 그림 지도의 출발점 번호: 난이도 색 오름(언덕) 모양 + 가운데 번호. 웹 mapStyle.ts 의 SVG 와 같은 모양(40×34 기준).
+/// 출발점 번호: 난이도 색 오름(언덕) 모양 + 가운데 번호. 웹 mapStyle.ts 의 SVG 와 같은 모양(40×34 기준).
 class HillPin extends StatelessWidget {
   const HillPin({super.key, required this.number, required this.color, this.scale = 1});
 
@@ -261,18 +218,13 @@ class _CourseMapState extends State<CourseMap> {
     final points = [here, for (final c in courses) LatLng(c.startLat, c.startLng)];
     final route = picked?.shape ?? const <Pt>[];
     final fit = CameraFit.bounds(bounds: LatLngBounds.fromPoints(points), padding: const EdgeInsets.all(28), maxZoom: 13);
-    return ValueListenableBuilder<MapStyle>(
-      valueListenable: mapStyle,
-      builder: (context, style, _) => _buildMap(style, here, center.label, route, fit),
-    );
-  }
-
-  Widget _buildMap(MapStyle style, LatLng here, String label, List<Pt> route, CameraFit fit) {
     return FlutterMap(
       mapController: _map,
       options: MapOptions(
         crs: const Epsg3857NoRepeat(),
-        backgroundColor: mapBackground(style),
+        backgroundColor: AppColors.primarySoft, // 타일이 오기 전 바탕
+        minZoom: jejuMinZoom,
+        cameraConstraint: jejuCameraConstraint,
         // 처음에는 기준 위치를 넓게 보여 주고, 지도 크기가 정해지면 번호들에 맞춰 옮깁니다(fitWhenSized).
         // 그 뒤로는 목록이 바뀌어도 옮기지 않아 보던 확대 정도가 그대로입니다.
         initialCenter: here,
@@ -281,7 +233,7 @@ class _CourseMapState extends State<CourseMap> {
         interactionOptions: const InteractionOptions(flags: InteractiveFlag.all & ~InteractiveFlag.rotate),
       ),
       children: [
-        osmTiles(style),
+        osmTiles(),
         if (route.length > 1)
           PolylineLayer(
             polylines: [
@@ -301,7 +253,7 @@ class _CourseMapState extends State<CourseMap> {
               width: 18,
               height: 18,
               child: Tooltip(
-                message: label,
+                message: center.label,
                 child: Container(
                   decoration: BoxDecoration(
                     color: AppColors.accent,
@@ -313,58 +265,27 @@ class _CourseMapState extends State<CourseMap> {
             ),
             if (picked != null)
               for (final o in picked!.viaOreums) oreumMarker(o),
-            for (var i = 0; i < courses.length; i++) _pin(courses[i], i + 1, style),
+            for (var i = 0; i < courses.length; i++) _pin(courses[i], i + 1),
           ],
         ),
-        MapStyleButton(style: style),
         osmAttribution,
       ],
     );
   }
 
-  Marker _pin(CourseSummary c, int number, MapStyle style) {
-    final isPicked = picked?.id == c.id;
-    final color = toneColor(difficultyTone(c.difficulty));
-    if (style == MapStyle.illust) {
-      final scale = isPicked ? 1.2 : 1.0; // 고른 번호는 조금 크게
-      return Marker(
-        point: LatLng(c.startLat, c.startLng),
-        width: 40 * scale,
-        height: 34 * scale,
-        alignment: Alignment.topCenter, // 언덕 바닥이 출발점에 앉도록
-        child: Semantics(
-          button: true,
-          label: '$number번 ${c.name}',
-          child: GestureDetector(
-            onTap: () => widget.onTap(c),
-            child: HillPin(number: number, color: color, scale: scale),
-          ),
-        ),
-      );
-    }
-    final size = isPicked ? 34.0 : 28.0; // 고른 번호는 조금 크게
+  Marker _pin(CourseSummary c, int number) {
+    final scale = picked?.id == c.id ? 1.2 : 1.0; // 고른 번호는 조금 크게
     return Marker(
       point: LatLng(c.startLat, c.startLng),
-      width: size,
-      height: size,
+      width: 40 * scale,
+      height: 34 * scale,
+      alignment: Alignment.topCenter, // 언덕 바닥이 출발점에 앉도록
       child: Semantics(
         button: true,
         label: '$number번 ${c.name}',
         child: GestureDetector(
           onTap: () => widget.onTap(c),
-          child: Container(
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: color,
-              shape: BoxShape.circle,
-              border: Border.all(color: Colors.white, width: 2),
-              boxShadow: const [BoxShadow(color: Color(0x59000000), blurRadius: 4, offset: Offset(0, 1))],
-            ),
-            child: Text(
-              '$number',
-              style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: isPicked ? 14 : 12),
-            ),
-          ),
+          child: HillPin(number: number, color: toneColor(difficultyTone(c.difficulty)), scale: scale),
         ),
       ),
     );
