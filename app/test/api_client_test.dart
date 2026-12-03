@@ -23,7 +23,12 @@ void main() {
     );
     final list = await api.getCourses(band: '3-5', lat: 33.4996, lng: 126.5312, q: ' 새별 ', size: 20);
     expect(asked.path, '/courses');
-    expect(asked.queryParameters, {'band': '3-5', 'sort': 'near', 'lat': '33.4996', 'lng': '126.5312', 'q': '새별', 'size': '20'});
+    expect(asked.queryParameters, {
+      'band': '3-5', 'sort': 'near', 'lat': '33.4996', 'lng': '126.5312', 'q': '새별', 'size': '20',
+      'access': '사유지 주의,일부 통제,확인됨,확인 안 됨', // 출입 금지는 빼고
+    });
+    await api.getCourses(ids: [3, 1]);
+    expect(asked.queryParameters.containsKey('access'), isFalse); // 내 코스는 표시한 코스 그대로
     expect(list.total, 82);
     expect(list.items.single.name, '새별오름 둘레 코스');
   });

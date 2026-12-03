@@ -30,6 +30,31 @@ class DifficultyBadge extends StatelessWidget {
   }
 }
 
+/// 출입 상태 배지 (출입 금지 빨강 · 사유지 주의/일부 통제 노랑 · 확인됨 초록 · 확인 안 됨 회색)
+class AccessBadge extends StatelessWidget {
+  const AccessBadge({super.key, required this.value});
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    final (bg, fg) = switch (accessTone(value)) {
+      AccessTone.closed => (AppColors.hard, AppColors.surface),
+      AccessTone.caution => (AppColors.normal.withValues(alpha: 0.15), AppColors.normalInk),
+      AccessTone.ok => (AppColors.primarySoft, AppColors.primary),
+      AccessTone.unknown => (AppColors.sand, AppColors.muted),
+    };
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(AppRadius.pill),
+        border: accessTone(value) == AccessTone.unknown ? Border.all(color: AppColors.line) : null,
+      ),
+      child: Text(value, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: fg)),
+    );
+  }
+}
+
 /// 코스 카드 한 장: 번호 · 종류 · 난이도 · 이름 · 거리/시간/오르막 · 안내 줄 · 오른쪽 코스 모양 그림(사진은 쓰지 않음)
 class CourseCard extends StatelessWidget {
   const CourseCard({super.key, required this.course, this.index, this.note, this.highlight = false, required this.onTap});
@@ -66,12 +91,15 @@ class CourseCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
+                    // 배지가 늘어 좁은 휴대폰에서 넘치지 않게 줄바꿈되는 Wrap
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 4,
+                      crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
                         Text(kindLabel(course.kind), style: const TextStyle(fontSize: 12, color: AppColors.muted)),
-                        const SizedBox(width: 8),
                         DifficultyBadge(value: course.difficulty),
-                        const SizedBox(width: 6),
+                        if (showAccessOnCard(course.access)) AccessBadge(value: course.access),
                         CourseMarkBadges(id: course.id),
                       ],
                     ),

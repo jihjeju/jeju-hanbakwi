@@ -129,8 +129,13 @@ class _CoursesScreenState extends State<CoursesScreen> {
                         c.loadingMore ? '불러오는 중...' : '더 보기 (${(c.total - c.items.length).clamp(0, listSize)}개 더)',
                       ),
                     ),
+                  const SizedBox(height: 12),
+                  const Text(
+                    '자연휴식년제로 출입 금지인 코스는 뺐어요. 코스는 지도 자료로 자동으로 만들어 대부분 아직 실제로 확인하지 않았으니 현장 안내판을 따라 주세요.',
+                    style: TextStyle(fontSize: 11, color: AppColors.muted),
+                  ),
                   if (c.source.isNotEmpty) ...[
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 4),
                     Text(c.source, style: const TextStyle(fontSize: 11, color: AppColors.muted)),
                   ],
                 ],

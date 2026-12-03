@@ -6,6 +6,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 import '../config.dart';
+import '../format.dart';
 import '../models/course.dart';
 
 /// 서버가 돌려준 오류(또는 서버에 닿지 못한 상황)를 한국어 메시지로 담습니다.
@@ -53,6 +54,8 @@ class ApiClient {
       if (q.trim().isNotEmpty) 'q': q.trim(),
       if (oreumId != null) 'oreum_id': '$oreumId',
       if (ids.isNotEmpty) 'ids': ids.join(','),
+      // 목록·지도·추천은 출입 금지 코스를 빼고 받음. 내 코스(ids)는 표시한 코스를 그대로 보여 줌
+      if (ids.isEmpty) 'access': listAccess.join(','),
       'size': '$size',
     };
     return CourseList.fromJson(await _get('/courses', query: query) as Map<String, dynamic>);

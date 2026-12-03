@@ -12,6 +12,7 @@ import '../config.dart';
 import '../models/course.dart';
 import '../route.dart';
 import '../theme.dart';
+import '../widgets/access_info.dart';
 import '../widgets/course_card.dart';
 import '../widgets/elevation_chart.dart';
 import '../widgets/course_actions.dart';
@@ -93,6 +94,8 @@ class _Body extends StatelessWidget {
             Text(kindLabel(course.kind), style: const TextStyle(fontSize: 13, color: AppColors.muted)),
             const SizedBox(width: 8),
             DifficultyBadge(value: course.difficulty),
+            const SizedBox(width: 6),
+            AccessBadge(value: course.access),
           ],
         ),
         const SizedBox(height: 6),
@@ -118,6 +121,9 @@ class _Body extends StatelessWidget {
           borderRadius: BorderRadius.circular(AppRadius.card),
           child: AspectRatio(aspectRatio: 4 / 3, child: CourseShapeView(shape: course.shape, oreums: course.viaOreums, showNames: true, label: course.name)),
         ),
+        const SizedBox(height: 12),
+        // 달려도 되는지: 자연휴식년제·사유지 등 근거와 출처 (근거가 없으면 "확인 안 됨")
+        AccessInfo(access: course.access, notes: course.accessNotes, onOpen: _launch),
         const SizedBox(height: 12),
         GridView.count(
           crossAxisCount: 3,

@@ -55,6 +55,35 @@ enum Tone { easy, normal, hard }
 /// 난이도 → 색 단계
 Tone difficultyTone(String d) => d == '어려움' ? Tone.hard : (d == '보통' ? Tone.normal : Tone.easy);
 
+/// 목록·지도·추천에 부르는 출입 상태: "출입 금지"(자연휴식년제 등)만 뺌 (웹 LIST_ACCESS 와 같음)
+/// 확인된 코스가 아직 적어서 "확인됨"만 보여 주면 목록이 비기 때문에, 나머지는 배지로 알립니다.
+const listAccess = ['사유지 주의', '일부 통제', '확인됨', '확인 안 됨'];
+
+enum AccessTone { closed, caution, ok, unknown }
+
+/// 출입 상태 → 배지 색 종류
+AccessTone accessTone(String a) => switch (a) {
+  '출입 금지' => AccessTone.closed,
+  '사유지 주의' || '일부 통제' => AccessTone.caution,
+  '확인됨' => AccessTone.ok,
+  _ => AccessTone.unknown,
+};
+
+/// 카드에는 알릴 것이 있을 때만 배지 (대부분인 "확인 안 됨"까지 붙이면 배지가 눈에 안 띔)
+bool showAccessOnCard(String a) => a != '확인 안 됨';
+
+/// 상세 화면의 출입 상태 설명 (웹 ACCESS_HELP 와 같은 글)
+const accessHelp = {
+  '출입 금지': '자연휴식년제 등으로 지금은 들어갈 수 없는 오름을 지나요. 목록과 추천에서는 뺐어요.',
+  '사유지 주의': "땅 주인이 출입을 막았거나 '출입 금지·사유'로 표시된 길을 지나요. 현장 안내판을 꼭 확인하세요.",
+  '일부 통제': '지나는 오름의 정상부 등 일부가 닫혀 있어요. 둘레 길은 대개 지날 수 있지만 통제 구역에는 들어가지 마세요.',
+  '확인됨': '근거를 보고 달릴 수 있다고 확인한 코스예요. 그래도 현장 안내를 따라 주세요.',
+  '확인 안 됨': '지도 자료로 자동으로 만든 코스라 아직 실제로 확인하지 않았어요. 막힌 길이 있으면 현장 안내를 따라 주세요.',
+};
+
+/// 근거 출처를 링크로 열 수 있는가 (OSM 근거는 주소가 아니라 "OpenStreetMap")
+bool isLink(String source) => source.startsWith('http://') || source.startsWith('https://');
+
 /// 검색어 다듬기: 앞뒤 빈칸을 없애고 30자까지 (서버 q 와 같은 제한)
 String cleanSearch(String? text) {
   final t = (text ?? '').trim();

@@ -19,6 +19,17 @@ class ViaOreum {
       ViaOreum(name: j['name'] as String, lat: (j['lat'] as num).toDouble(), lng: (j['lng'] as num).toDouble());
 }
 
+/// 출입 상태를 그렇게 정한 근거 하나
+class AccessNote {
+  final String text; // 설명
+  final String source; // 출처 주소 또는 "OpenStreetMap"
+  final String checked; // 확인한 날 YYYY-MM-DD
+  const AccessNote({required this.text, required this.source, required this.checked});
+
+  factory AccessNote.fromJson(Map<String, dynamic> j) =>
+      AccessNote(text: j['text'] as String? ?? '', source: j['source'] as String? ?? '', checked: j['checked'] as String? ?? '');
+}
+
 /// 러닝 코스 (목록용 — 길·높이 자료 없음)
 class CourseSummary {
   final int id;
@@ -41,6 +52,8 @@ class CourseSummary {
   final String? imageSourceUrl;
   final List<ViaOreum> viaOreums;
   final List<Pt> shape; // 그 코스의 실제 길을 48점 안팎으로 줄인 것 [경도, 위도]
+  final String access; // 출입 상태: 출입 금지 · 사유지 주의 · 일부 통제 · 확인됨 · 확인 안 됨
+  final List<AccessNote> accessNotes; // 그렇게 정한 근거
 
   const CourseSummary({
     required this.id,
@@ -63,6 +76,8 @@ class CourseSummary {
     this.imageSourceUrl,
     this.viaOreums = const [],
     this.shape = const [],
+    this.access = '확인 안 됨',
+    this.accessNotes = const [],
   });
 
   factory CourseSummary.fromJson(Map<String, dynamic> j) => CourseSummary(
@@ -86,6 +101,9 @@ class CourseSummary {
     imageSourceUrl: j['image_source_url'] as String?,
     viaOreums: [for (final o in (j['via_oreums'] as List? ?? const [])) ViaOreum.fromJson(o as Map<String, dynamic>)],
     shape: _points(j['shape']),
+    // 서버가 옛 모양(access 없음)으로 답해도 깨지지 않게 기본값
+    access: j['access'] as String? ?? '확인 안 됨',
+    accessNotes: [for (final n in (j['access_notes'] as List? ?? const [])) AccessNote.fromJson(n as Map<String, dynamic>)],
   );
 
   /// 중심 오름 이름 (사진 설명에 씀)
@@ -119,6 +137,8 @@ class Course extends CourseSummary {
         imageSourceUrl: s.imageSourceUrl,
         viaOreums: s.viaOreums,
         shape: s.shape,
+        access: s.access,
+        accessNotes: s.accessNotes,
       );
 
   factory Course.fromJson(Map<String, dynamic> j) =>
