@@ -29,26 +29,29 @@ def extract_json(text: str) -> dict:
     return data
 
 
-def ask_json(system: str, prompt: str) -> dict:
+def ask_json(system: str, prompt: str, api_key: str = "") -> dict:
     """system(역할·규칙)과 prompt(질문)를 주고 JSON 객체 하나를 받아 옵니다. 실패하면 예외.
 
     주 모델이 붐비면(503·시간 초과 — 무료 키에서 자주 생김) 가벼운 모델로 한 번 더 묻습니다.
+    api_key 를 주면(사용자 본인 키) 서버 키 대신 그 키로 묻습니다. 키는 어디에도 남기지 않습니다.
     """
+    key = api_key or settings.gemini_api_key
     main, fallback = settings.gemini_model, settings.gemini_fallback_model
     if not fallback or fallback == main:
-        return _ask_model(main, system, prompt)
+        return _ask_model(main, system, prompt, key)
     try:
-        return _ask_model(main, system, prompt)
+        return _ask_model(main, system, prompt, key)
     except Exception as error:
-        log.warning("Gemini %s 실패, %s 로 한 번 더: %s", main, fallback, str(error)[:200])
-        return _ask_model(fallback, system, prompt)
+        # 오류 글에 키가 섞여 나올 수 있어 키 부분은 가립니다.
+        log.warning("Gemini %s 실패, %s 로 한 번 더: %s", main, fallback, str(error)[:200].replace(key, "***"))
+        return _ask_model(fallback, system, prompt, key)
 
 
-def _ask_model(model: str, system: str, prompt: str) -> dict:
+def _ask_model(model: str, system: str, prompt: str, key: str) -> dict:
     from google import genai  # 키가 없는 환경(테스트)에서는 불러오지도 않게 함수 안에서 import
     from google.genai import types
 
-    client = genai.Client(api_key=settings.gemini_api_key, http_options=types.HttpOptions(timeout=AI_TIMEOUT_MS))
+    client = genai.Client(api_key=key, http_options=types.HttpOptions(timeout=AI_TIMEOUT_MS))
     response = client.models.generate_content(
         model=model,
         contents=prompt,

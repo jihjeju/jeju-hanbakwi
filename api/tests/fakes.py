@@ -94,6 +94,7 @@ class FakeRepo:
         self.spots = [dict(spot) for spot in SPOTS]
         self.oreums = [dict(o) for o in OREUMS]
         self.courses = [dict(c) for c in COURSES]
+        self.chat_usage: dict[str, dict] = {}  # 기기 번호 → 사용량 한 줄
 
     def list_spots(self, page=1, size=20):
         start = (page - 1) * size
@@ -120,3 +121,10 @@ class FakeRepo:
     def get_course(self, course_id):
         found = next((dict(c) for c in self.courses if c["id"] == course_id), None)
         return found and self._with_oreum_photo(found)
+
+    def get_chat_usage(self, device_id):
+        row = self.chat_usage.get(device_id)
+        return dict(row) if row else None
+
+    def save_chat_usage(self, row):
+        self.chat_usage[row["device_id"]] = dict(row)

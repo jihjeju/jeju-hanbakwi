@@ -10,6 +10,8 @@
   get_oreum(oreum_id) → 한 곳 또는 None
   list_courses() → 러닝 코스 모두 (길·높이 자료 없이)
   get_course(course_id) → 한 곳(길·높이 포함) 또는 None
+  get_chat_usage(device_id) → 그 기기의 챗봇 사용량 한 줄 또는 None
+  save_chat_usage(row) → 그 기기의 사용량 한 줄을 넣거나 덮어씀
   export_rows(table) / import_rows(table, rows, on_conflict) → 다른 DB 로 옮길 때만(copy_to_cloud.py)
 """
 
@@ -79,6 +81,16 @@ class SupabaseRepo:
         columns = self.COURSE_COLUMNS + ",path,profile"
         result = self.db.table("courses").select(columns).eq("id", course_id).limit(1).execute()
         return result.data[0] if result.data else None
+
+
+    # ---------- 코치 챗봇 사용량 (기기마다) ----------
+    # 질의에는 항상 device_id 조건을 붙여, 다른 기기의 줄을 읽거나 고치지 않습니다.
+    def get_chat_usage(self, device_id: str):
+        result = self.db.table("chat_usage").select("*").eq("device_id", device_id).limit(1).execute()
+        return result.data[0] if result.data else None
+
+    def save_chat_usage(self, row: dict):
+        self.db.table("chat_usage").upsert(row, on_conflict="device_id").execute()
 
 
     # ---------- 다른 DB 로 옮기기 (copy_to_cloud.py 전용) ----------

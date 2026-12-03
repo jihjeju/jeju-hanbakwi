@@ -182,11 +182,25 @@ class ChatCourse(CourseSummary):
     reason: str = ""             # 고른 이유 한 문장
 
 
+class ChatUsageNow(BaseModel):
+    free_total: int              # 기기마다 무료 횟수 (3)
+    free_left: int               # 남은 무료 횟수
+    own_key: bool                # 이번 질문에 본인 키를 썼는지
+
+
 class ChatReply(BaseModel):
     mode: Literal["ai", "rule"]  # rule = AI 를 못 써서 규칙으로 고른 대체 답
     answer: str
     conditions: ChatConditions
     courses: list[ChatCourse]
+    usage: ChatUsageNow
+    notice: str = ""             # 화면에 따로 알릴 글 (본인 키로 AI 를 못 불렀을 때 등)
+
+
+class ChatUsage(BaseModel):
+    free_total: int
+    free_left: int
+    ai: Literal["ai", "rule"]    # 서버에 AI 키가 있는지
 
 
 class Status(BaseModel):
