@@ -13,11 +13,12 @@ import type * as Leaflet from "leaflet";
 import { useRouter } from "next/navigation";
 import { Info } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import type { CourseSummary } from "@/lib/types";
+import type { CourseSummary, NearbyPlace } from "@/lib/types";
 import { useProfile } from "@/hooks/useProfile";
 import { ROUTE_MAX_ZOOM, courseNo, coursePopupHtml, difficultyTone, routePoints } from "@/lib/course";
 import { personalMinutes } from "@/lib/profile";
 import { JEJU_BOUNDS, JEJU_MIN_ZOOM, coursePinHtml } from "@/lib/mapStyle";
+import { NEARBY_KIND, formatNearbyDistance, nearbyPinHtml } from "@/lib/nearby";
 import { arrowGaps, arrowMarks, gradeSegments, kmMarks, metersPerPixel, type LngLat } from "@/lib/route";
 
 type Props = {
@@ -26,6 +27,7 @@ type Props = {
   path?: [number, number][]; // 상세 화면의 길 [경도, 위도]
   profile?: [number, number][]; // 상세 화면의 높이 [거리, 높이] — 길을 경사도 색으로 칠할 때
   hoverAt?: LngLat | null; // 높이 그래프에서 가리킨 지점 [경도, 위도]
+  places?: NearbyPlace[]; // 상세 화면: 출발점 근처 주차장·화장실·버스 정류장 작은 표지
   center: { lat: number; lng: number; label: string }; // 기준 위치(내 위치 또는 제주시청)
   pickedId?: number | null; // 지도에서 고른 코스: 번호가 다시 그려진 뒤에도 말풍선을 열어 둠
   onPick?: (courseId: number) => void; // 번호를 눌렀을 때
@@ -42,6 +44,8 @@ type MapParts = {
   hover: Leaflet.Marker | null; // 높이 그래프에서 가리킨 지점
   fitted: boolean; // 처음 한 번만 번호에 맞춰 화면을 맞춤
 };
+
+const NO_PLACES: NearbyPlace[] = []; // 기본값을 매번 새 배열로 만들면 표지 그리기가 그릴 때마다 다시 돎
 
 /** 색은 globals.css 의 토큰을 읽어 씁니다(값을 여기 다시 적지 않기 위해). */
 function token(name: string): string {
@@ -74,6 +78,7 @@ export function CourseMap({
   path,
   profile,
   hoverAt = null,
+  places = NO_PLACES,
   center,
   pickedId = null,
   onPick,
@@ -206,6 +211,29 @@ export function CourseMap({
       cancelled = true;
     };
   }, [hoverAt]);
+
+  // 4) 출발점 근처 시설 표지 (근처 자료가 늦게 와도 그때 그림. 지도를 새로 만들면 다시 그림)
+  useEffect(() => {
+    let cancelled = false;
+    let layer: Leaflet.LayerGroup | null = null;
+    parts.current?.then((p) => {
+      if (cancelled || !p || places.length === 0) return;
+      layer = p.L.layerGroup().addTo(p.map);
+      places.forEach((place) => {
+        const kind = NEARBY_KIND[place.kind];
+        const pin = nearbyPinHtml(place.kind, token(kind.tone));
+        const icon = p.L.divIcon({ className: "", html: pin.html, iconSize: pin.size, iconAnchor: pin.anchor });
+        // 길·1km 표지보다 아래(zIndexOffset 음수)에 두어 코스를 가리지 않게. 누르거나 올리면 이름·거리
+        p.L.marker([place.lat, place.lng], { icon, title: `${kind.label} ${place.name}`, zIndexOffset: -500 })
+          .bindTooltip(`${place.name} · ${formatNearbyDistance(place.distance_m)}`, { direction: "top", offset: [0, -8] })
+          .addTo(layer!);
+      });
+    });
+    return () => {
+      cancelled = true;
+      layer?.remove();
+    };
+  }, [places, lat, lng, label, path, profile]);
 
   // 2) 번호 그리기 (목록이 바뀔 때마다). 확대 정도는 처음 한 번만 맞춥니다.
   useEffect(() => {

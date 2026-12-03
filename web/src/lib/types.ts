@@ -124,3 +124,8 @@ export type WeatherNow = {
 export type WeatherHour = Pick<WeatherNow, "time" | "label" | "icon" | "temp" | "wind_ms" | "rain_prob">;
 export type RunLevel = "good" | "caution" | "bad"; // 달리기 좋음 · 조심 · 오늘은 쉬기 권함
 export type Weather = { now: WeatherNow; hours: WeatherHour[]; level: RunLevel; advice: string; source: string };
+
+/** 출발점 근처 편의시설 (GET /nearby) — 1km 안 주차장·화장실·버스 정류장, 가까운 순 */
+export type NearbyKind = "parking" | "toilet" | "bus_stop";
+export type NearbyPlace = { kind: NearbyKind; name: string; lat: number; lng: number; distance_m: number };
+export type Nearby = { items: NearbyPlace[]; radius_m: number; source: string };

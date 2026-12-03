@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ApiError, postChat } from "./api";
+import { ApiError, getNearby, postChat } from "./api";
 
 const body = { message: "쉬운 코스", history: [] };
 const who = { deviceId: "device-0001" };
@@ -45,5 +45,22 @@ describe("코치에게 묻기 postChat", () => {
     const detail = "무료 3번을 다 썼어요. 본인 Gemini 키를 넣으면 계속 쓸 수 있어요.";
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ detail }, { status: 402 })));
     await expect(postChat(body, who)).rejects.toMatchObject({ status: 402, message: detail });
+  });
+});
+
+describe("출발점 근처 getNearby", () => {
+  it("서버가 꺼져 있거나 오류면 null (그 칸만 안내로 바꿈)", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("fetch failed")));
+    expect(await getNearby(33.37, 126.36)).toBeNull();
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("{}", { status: 500 })));
+    expect(await getNearby(33.37, 126.36)).toBeNull();
+  });
+
+  it("위치를 쿼리로 보내고 답을 그대로 돌려줌", async () => {
+    const data = { items: [{ kind: "toilet", name: "화장실", lat: 33.37, lng: 126.36, distance_m: 120 }], radius_m: 1000, source: "OSM" };
+    const fetchMock = vi.fn().mockResolvedValue(Response.json(data));
+    vi.stubGlobal("fetch", fetchMock);
+    expect(await getNearby(33.37, 126.36)).toEqual(data);
+    expect(String(fetchMock.mock.calls[0][0])).toMatch(/\/nearby\?lat=33\.37&lng=126\.36$/);
   });
 });
