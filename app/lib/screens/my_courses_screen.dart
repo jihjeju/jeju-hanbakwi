@@ -8,6 +8,7 @@ import '../format.dart';
 import '../models/course.dart';
 import '../theme.dart';
 import '../widgets/course_card.dart';
+import '../widgets/home_button.dart';
 import '../widgets/profile_widgets.dart';
 import '../widgets/state_views.dart';
 import 'course_detail_screen.dart';
@@ -44,7 +45,7 @@ class _MyCoursesScreenState extends State<MyCoursesScreen> {
   Widget build(BuildContext context) {
     final c = _c!;
     return Scaffold(
-      appBar: AppBar(title: const Text('내 코스'), actions: const [ProfileButton()]),
+      appBar: AppBar(title: const Text('내 코스'), actions: const [HomeButton(), ProfileButton()]),
       body: SafeArea(
         child: ListenableBuilder(
           listenable: c,

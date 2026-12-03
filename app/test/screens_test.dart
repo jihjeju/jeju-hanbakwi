@@ -71,6 +71,26 @@ void main() {
     expect(find.textContaining('검색 결과'), findsOneWidget);
   });
 
+  testWidgets('🏠 첫 화면으로: 다른 탭에서 눌러도 코스 찾기로, 걸어 둔 조건은 풀고 새로 불러옴', (tester) async {
+    final api = FakeApi(courses: [for (var i = 1; i <= 12; i++) course(id: i, name: '코스 $i', away: 1000 + i)]);
+    await pumpApp(tester, api);
+    await tester.tap(find.text('3~5km'));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(api.calls.last['band'], '3-5');
+
+    await tester.tap(find.text('기준 안내').last);
+    await tester.pump();
+    expect(find.text('숫자는 이렇게 계산해요'), findsOneWidget);
+    final before = api.calls.length;
+    await tester.tap(find.byTooltip('첫 화면으로').last);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.text('오늘은 어느 오름을 달려 볼까요?'), findsOneWidget); // 코스 찾기 탭
+    expect(api.calls.length, greaterThan(before)); // 새로 불러옴
+    expect(api.calls.last['band'] ?? '', ''); // 거리 칩은 처음(전체)으로
+    expect(find.textContaining('12개 중 10개'), findsOneWidget);
+  });
+
   testWidgets('기준 안내 탭', (tester) async {
     await pumpApp(tester, FakeApi(courses: [course()]));
     await tester.tap(find.text('기준 안내').last);

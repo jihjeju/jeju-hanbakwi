@@ -8,6 +8,7 @@ import '../chat_access.dart';
 import '../controllers/chat_controller.dart';
 import '../theme.dart';
 import '../widgets/course_card.dart';
+import '../widgets/home_button.dart';
 import '../widgets/profile_widgets.dart';
 import 'course_detail_screen.dart';
 
@@ -67,7 +68,7 @@ class _ChatScreenState extends State<ChatScreen> {
   Widget build(BuildContext context) {
     final c = _c!;
     return Scaffold(
-      appBar: AppBar(title: const Text(Coach.title), actions: const [ProfileButton()]),
+      appBar: AppBar(title: const Text(Coach.title), actions: const [HomeButton(), ProfileButton()]),
       body: SafeArea(
         child: ListenableBuilder(
           listenable: c,

@@ -10,6 +10,7 @@ import '../gpx.dart';
 import '../models/artrun.dart';
 import '../theme.dart';
 import '../widgets/artrun_map.dart';
+import '../widgets/home_button.dart';
 import '../widgets/profile_widgets.dart';
 import '../widgets/state_views.dart';
 
@@ -41,7 +42,7 @@ class _ArtrunScreenState extends State<ArtrunScreen> {
   Widget build(BuildContext context) {
     final c = _c!;
     return Scaffold(
-      appBar: AppBar(title: const Text('제주 아트런'), actions: const [ProfileButton()]),
+      appBar: AppBar(title: const Text('제주 아트런'), actions: const [HomeButton(), ProfileButton()]),
       body: SafeArea(
         child: ListenableBuilder(
           listenable: c,

@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme.dart';
+import '../widgets/home_button.dart';
 import '../widgets/state_views.dart';
 
 /// 기준 안내 (웹 /about 과 같은 내용): 코스 만드는 방법 · 숫자 계산 기준 · 달리기 전 주의 · 자료 출처
@@ -52,7 +53,10 @@ class AboutScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('기준 안내', style: TextStyle(fontWeight: FontWeight.w800))),
+      appBar: AppBar(
+        title: const Text('기준 안내', style: TextStyle(fontWeight: FontWeight.w800)),
+        actions: const [HomeButton(), SizedBox(width: 4)],
+      ),
       body: CenteredBody(
         maxWidth: 760,
         child: ListView(

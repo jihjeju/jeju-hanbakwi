@@ -11,6 +11,7 @@ import '../models/course.dart';
 import '../theme.dart';
 import '../widgets/course_card.dart';
 import '../widgets/course_map.dart';
+import '../widgets/home_button.dart';
 import '../widgets/profile_widgets.dart';
 import '../widgets/course_sheet.dart';
 import '../widgets/search_field.dart';
@@ -64,7 +65,7 @@ class _CoursesScreenState extends State<CoursesScreen> {
             Text(Brand.name, style: TextStyle(fontWeight: FontWeight.w800, color: AppColors.primary)),
           ],
         ),
-        actions: const [ProfileButton()], // 오른쪽 위 동그란 프로필
+        actions: const [HomeButton(), ProfileButton()], // 오른쪽 위 🏠(첫 화면 새로) · 동그란 프로필
       ),
       body: ListenableBuilder(
         listenable: c,

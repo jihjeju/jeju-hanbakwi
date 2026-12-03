@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 
 import '../app_scope.dart';
+import '../widgets/home_button.dart';
 import 'about_screen.dart';
 import 'artrun_screen.dart';
 import 'chat_screen.dart';
@@ -24,6 +25,17 @@ class HomeShell extends StatefulWidget {
 class _HomeShellState extends State<HomeShell> {
   int _tab = 0;
 
+  /// 🏠 을 누를 때마다 1씩 올려 코스 찾기 화면을 새로 만듭니다(검색·칩·지도·목록이 처음 상태로, 새로 불러옴).
+  int _homeVersion = 0;
+
+  bool _goHome(GoHomeNotification _) {
+    setState(() {
+      _tab = 0;
+      _homeVersion++;
+    });
+    return true;
+  }
+
   @override
   Widget build(BuildContext context) {
     final profile = AppScope.of(context).profile;
@@ -40,7 +52,20 @@ class _HomeShellState extends State<HomeShell> {
   Widget _tabs() {
     return Scaffold(
       // IndexedStack: 탭을 바꿔도 코스 찾기의 조건·목록·지도 위치를 그대로 둡니다.
-      body: IndexedStack(index: _tab, children: const [CoursesScreen(), ArtrunScreen(), ChatScreen(), MyCoursesScreen(), AboutScreen()]),
+      // 🏠 은 코스 찾기만 새로 만들고, 다른 탭(코치 대화 등)은 그대로 둡니다.
+      body: NotificationListener<GoHomeNotification>(
+        onNotification: _goHome,
+        child: IndexedStack(
+          index: _tab,
+          children: [
+            CoursesScreen(key: ValueKey('courses-$_homeVersion')),
+            const ArtrunScreen(),
+            const ChatScreen(),
+            const MyCoursesScreen(),
+            const AboutScreen(),
+          ],
+        ),
+      ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _tab,
         onDestinationSelected: (i) => setState(() => _tab = i),
