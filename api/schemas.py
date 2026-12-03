@@ -98,6 +98,8 @@ class CourseSummary(BaseModel):
     image_url: str | None = None          # 중심 오름의 사진 (없으면 None)
     image_credit: str | None = None
     image_source_url: str | None = None
+    rating_avg: float | None = None       # 후기 별점 평균 (후기 없으면 None)
+    review_count: int = 0                 # 후기 수
 
 
 class Course(CourseSummary):
@@ -111,6 +113,41 @@ class CourseList(BaseModel):
     items: list[CourseSummary]
     total: int
     source: str                  # 출처 표시 글 (화면에 꼭 보여 줍니다)
+
+
+class User(BaseModel):
+    """로그인한 사용자 — Supabase 가 토큰을 확인해 준 값만 담습니다(auth.py)."""
+
+    id: str
+    email: str | None = None
+
+
+# 코스 별점 후기 — docs/api.md "코스 별점 후기"
+class ReviewIn(BaseModel):
+    """후기 쓰기·고치기 요청. 0.5 단위 확인은 services/reviews.py 에서 합니다."""
+
+    rating: float = Field(ge=0, le=5)
+    body: str = Field(default="", max_length=500)
+    nickname: str = Field(default="", max_length=20)
+
+
+class Review(BaseModel):
+    id: int
+    course_id: int
+    nickname: str
+    rating: float
+    body: str
+    created_at: str
+    updated_at: str
+    mine: bool = False
+
+
+class ReviewList(BaseModel):
+    items: list[Review]
+    total: int
+    rating_avg: float | None = None
+    review_count: int = 0
+    mine: Review | None = None
 
 
 # 아트런 (제주 도형 GPS 아트 코스) — docs/api.md "아트런"

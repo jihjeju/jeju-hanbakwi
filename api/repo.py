@@ -10,6 +10,11 @@
   get_oreum(oreum_id) → 한 곳 또는 None
   list_courses() → 러닝 코스 모두 (길·높이 자료 없이)
   get_course(course_id) → 한 곳(길·높이 포함) 또는 None
+  review_stats() → {코스 id: {"rating_avg", "review_count"}} (후기 있는 코스만)
+  list_reviews(course_id, page, size) → (후기 목록 최근 순, 전체 개수)
+  get_review(course_id, user_id) → 그 사람의 후기 또는 None
+  save_review(row) → 그 사람의 후기를 넣거나 덮어쓰고 저장된 줄을 돌려줌
+  delete_review(course_id, user_id) → 그 사람의 후기를 지움
   get_chat_usage(device_id) → 그 기기의 챗봇 사용량 한 줄 또는 None
   save_chat_usage(row) → 그 기기의 사용량 한 줄을 넣거나 덮어씀
   export_rows(table) / import_rows(table, rows, on_conflict) → 다른 DB 로 옮길 때만(copy_to_cloud.py)
@@ -81,6 +86,39 @@ class SupabaseRepo:
         columns = self.COURSE_COLUMNS + ",path,profile"
         result = self.db.table("courses").select(columns).eq("id", course_id).limit(1).execute()
         return result.data[0] if result.data else None
+
+
+    # ---------- 코스 별점 후기 ----------
+    # 쓰고 고치고 지우는 질의에는 항상 user_id 조건을 붙여, 남의 후기를 건드리지 않습니다.
+    # (서버는 비밀 키로 접속해 RLS 를 건너뛰기 때문)
+    REVIEW_COLUMNS = "id,course_id,user_id,nickname,rating,body,created_at,updated_at"
+
+    def review_stats(self):
+        rows = self.db.table("course_review_stats").select("*").execute().data
+        return {r["course_id"]: {"rating_avg": r["rating_avg"], "review_count": r["review_count"]} for r in rows}
+
+    def list_reviews(self, course_id: int, page: int = 1, size: int = 20):
+        start = (page - 1) * size
+        result = (
+            self.db.table("course_reviews").select(self.REVIEW_COLUMNS, count="exact")
+            .eq("course_id", course_id).order("updated_at", desc=True).order("id", desc=True)
+            .range(start, start + size - 1).execute()
+        )
+        return result.data, result.count or 0
+
+    def get_review(self, course_id: int, user_id: str):
+        result = (
+            self.db.table("course_reviews").select(self.REVIEW_COLUMNS)
+            .eq("course_id", course_id).eq("user_id", user_id).limit(1).execute()
+        )
+        return result.data[0] if result.data else None
+
+    def save_review(self, row: dict):
+        result = self.db.table("course_reviews").upsert(row, on_conflict="course_id,user_id").execute()
+        return result.data[0]
+
+    def delete_review(self, course_id: int, user_id: str):
+        self.db.table("course_reviews").delete().eq("course_id", course_id).eq("user_id", user_id).execute()
 
 
     # ---------- 코치 챗봇 사용량 (기기마다) ----------

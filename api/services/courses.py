@@ -62,6 +62,47 @@ def climb_per_km(course: dict) -> float:
     return course["ascent_m"] / max(course["distance_m"] / 1000, 0.1)
 
 
+def sort_courses(found: list[dict], sort: str, has_position: bool, fav: list[int] | None = None) -> list[dict]:
+    """고른 정렬로 줄 세운 뒤, 즐겨찾기(fav) 코스를 맨 위로 올립니다.
+    두 묶음 각각 안에서는 정렬 순서가 그대로입니다(sorted 는 같은 값끼리 순서를 지키는 '안정 정렬')."""
+    if sort == "near" and has_position:
+        key = lambda c: (c["away_m"], c["id"])  # noqa: E731
+    elif sort == "short":
+        key = lambda c: (c["distance_m"], c["id"])  # noqa: E731
+    elif sort == "long":
+        key = lambda c: (-c["distance_m"], c["id"])  # noqa: E731
+    elif sort == "no":
+        key = lambda c: (c["no"], c["id"])  # noqa: E731
+    elif sort == "name":
+        # 한글 글자는 유니코드 순서가 곧 가나다 순입니다.
+        key = lambda c: (c["name"], c["no"])  # noqa: E731
+    elif sort == "rating":
+        # 평균 높은 것 → 후기 많은 것 → 번호 순. 후기 없는 코스는 맨 뒤.
+        key = lambda c: (c["rating_avg"] is None, -(c["rating_avg"] or 0), -c["review_count"], c["no"])  # noqa: E731
+    else:  # easy, 또는 위치 없는 near
+        key = lambda c: (climb_per_km(c), c["id"])  # noqa: E731
+    ordered = sorted(found, key=key)
+    if not fav:
+        return ordered
+    pinned = set(fav)
+    return sorted(ordered, key=lambda c: c["id"] not in pinned)
+
+
+def safe_review_stats(repo) -> dict[int, dict]:
+    """후기 평균·개수. 후기 표(008 마이그레이션)를 아직 만들지 않은 DB 에서도 코스 목록은 보이도록,
+    읽지 못하면 "후기 없음"으로 둡니다."""
+    try:
+        return repo.review_stats()
+    except Exception:
+        return {}
+
+
+def with_stats(course: dict, stats: dict[int, dict]) -> dict:
+    """후기 평균 별점·후기 수를 붙입니다(후기 없으면 None · 0)."""
+    s = stats.get(course["id"], {})
+    return course | {"rating_avg": s.get("rating_avg"), "review_count": s.get("review_count", 0)}
+
+
 def find_courses(
     repo,
     band: str = "",
@@ -74,11 +115,13 @@ def find_courses(
     size: int = 30,
     ids: list[int] | None = None,
     access: list[str] | None = None,
+    fav: list[int] | None = None,
 ) -> dict:
     has_position = lat is not None and lng is not None
     found = []
     courses = repo.list_courses()
     numbers = course_numbers(courses)
+    stats = safe_review_stats(repo)
     wanted = set(ids) if ids else None  # 내 코스(즐겨찾기·뛰어본 코스)만 받을 때
     for c in courses:
         if wanted is not None and c["id"] not in wanted:
@@ -91,19 +134,12 @@ def find_courses(
             continue
         if q and q not in c["name"] and not any(q in v for v in c["via"]):
             continue
-        row = with_numbers(c, lat, lng) | {"no": numbers[c["id"]]}
+        row = with_stats(with_numbers(c, lat, lng) | {"no": numbers[c["id"]]}, stats)
         if access and row["access"] not in access:
             continue
         found.append(row)
 
-    if sort == "near" and has_position:
-        found.sort(key=lambda c: (c["away_m"], c["id"]))
-    elif sort == "short":
-        found.sort(key=lambda c: (c["distance_m"], c["id"]))
-    elif sort == "long":
-        found.sort(key=lambda c: (-c["distance_m"], c["id"]))
-    else:  # easy, 또는 위치 없는 near
-        found.sort(key=lambda c: (climb_per_km(c), c["id"]))
+    found = sort_courses(found, sort, has_position, fav)
 
     # 지나는 오름 위치는 돌려줄 코스에만 붙입니다(오름 목록은 한 번만 읽음).
     index = oreum_index(repo)
@@ -116,4 +152,5 @@ def get_course(repo, course_id: int, lat: float | None = None, lng: float | None
     if course is None:
         return None
     no = course_numbers(repo.list_courses()).get(course_id, 0)  # 번호는 전체 코스 중 순서라 목록을 함께 읽음
-    return with_via_oreums(with_numbers(course, lat, lng) | {"no": no}, oreum_index(repo))
+    row = with_stats(with_numbers(course, lat, lng) | {"no": no}, safe_review_stats(repo))
+    return with_via_oreums(row, oreum_index(repo))

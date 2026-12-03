@@ -95,6 +95,8 @@ class FakeRepo:
         self.oreums = [dict(o) for o in OREUMS]
         self.courses = [dict(c) for c in COURSES]
         self.chat_usage: dict[str, dict] = {}  # 기기 번호 → 사용량 한 줄
+        self.reviews: list[dict] = []  # 코스 별점 후기 (진짜 DB 의 course_reviews 와 같은 칸)
+        self._review_id = 0
 
     def list_spots(self, page=1, size=20):
         start = (page - 1) * size
@@ -128,3 +130,33 @@ class FakeRepo:
 
     def save_chat_usage(self, row):
         self.chat_usage[row["device_id"]] = dict(row)
+
+    # ---------- 코스 별점 후기 ----------
+    def review_stats(self):
+        stats: dict[int, dict] = {}
+        for cid in {r["course_id"] for r in self.reviews}:
+            ratings = [r["rating"] for r in self.reviews if r["course_id"] == cid]
+            stats[cid] = {"rating_avg": round(sum(ratings) / len(ratings), 1), "review_count": len(ratings)}
+        return stats
+
+    def list_reviews(self, course_id, page=1, size=20):
+        found = [dict(r) for r in self.reviews if r["course_id"] == course_id]
+        found.sort(key=lambda r: (r["updated_at"], r["id"]), reverse=True)
+        start = (page - 1) * size
+        return found[start : start + size], len(found)
+
+    def get_review(self, course_id, user_id):
+        return next((dict(r) for r in self.reviews if r["course_id"] == course_id and r["user_id"] == user_id), None)
+
+    def save_review(self, row):
+        old = next((r for r in self.reviews if r["course_id"] == row["course_id"] and r["user_id"] == row["user_id"]), None)
+        if old:
+            old.update(row)
+            return dict(old)
+        self._review_id += 1
+        new = {"id": self._review_id, "created_at": row["updated_at"]} | row
+        self.reviews.append(new)
+        return dict(new)
+
+    def delete_review(self, course_id, user_id):
+        self.reviews = [r for r in self.reviews if not (r["course_id"] == course_id and r["user_id"] == user_id)]

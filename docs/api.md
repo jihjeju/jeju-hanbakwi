@@ -107,6 +107,8 @@
   "image_url": "https://upload.wikimedia.org/...jpg",
   "image_credit": "홍길동 · CC BY-SA 4.0",
   "image_source_url": "https://commons.wikimedia.org/wiki/File:...jpg",
+  "rating_avg": 4.5,
+  "review_count": 3,
   "path": [[126.3601, 33.3612], [126.3605, 33.3618]],
   "profile": [[0, 410], [100, 418]]
 }
@@ -129,6 +131,7 @@
   - `확인 안 됨`: 막혔다는 근거도, 확인한 근거도 없음. 지도 자료로 자동으로 만든 코스는 처음에 모두 이것입니다.
 - `access_notes`: `access` 를 그렇게 정한 근거 목록. `text`(설명) · `source`(출처 주소, OSM 근거는 `"OpenStreetMap"`) · `checked`(확인한 날, `YYYY-MM-DD`). 근거가 없으면 `[]`.
   - 근거 표: 공고는 `api/services/access.py` 의 `NOTICES`, 사람 확인은 `VERIFIED`, OSM 은 `api/check_osm_access.py` 가 만든 `api/data/course_osm_access.json`(출처 © OpenStreetMap 기여자, ODbL).
+- `rating_avg`: 이 코스 후기 별점의 평균(소수 첫째 자리까지 반올림). 후기가 없으면 `null`. `review_count`: 후기 수(없으면 `0`).
 - `path`: 길 `[경도, 위도]` 목록(GeoJSON 순서). `profile`: `[출발부터 거리 m, 높이 m]` 목록(100m 간격).
 - 자료: 길 © OpenStreetMap 기여자(ODbL), 높이 AWS Terrain Tiles(Mapzen). `api/sync_courses.py` 로 만들어 `supabase/seed_courses.sql` 에 저장합니다.
 
@@ -145,6 +148,9 @@
 | GET | `/oreums/{id}` | - | 오름 한 곳 (없으면 404) |
 | GET | `/courses` | - | 오름 러닝 코스 목록 (거리 칩·정렬) |
 | GET | `/courses/{id}` | - | 코스 한 곳, 길·높이 포함 (없으면 404) |
+| GET | `/courses/{id}/reviews` | 선택 | 코스 별점 후기 목록 (로그인했으면 내 후기도) |
+| PUT | `/courses/{id}/reviews/mine` | 필요 | 내 후기 쓰기·고치기 (한 코스에 한 사람 하나) |
+| DELETE | `/courses/{id}/reviews/mine` | 필요 | 내 후기 지우기 |
 | GET | `/artrun/shapes` | - | 아트런: 제주 도형·아트런 가능 구역 목록 |
 | GET | `/artrun/random` | - | 아트런: 아무 도형이나 골라 도로에 맞춘 코스 후보 3개 ("코스 생성하기") |
 | GET | `/artrun` | - | 아트런: 고른 도형(또는 단어)·구역의 코스 후보 3개 |
@@ -231,7 +237,8 @@
 | `oreum_id` | `251` | 이 오름을 지나는 코스만(중심 오름 기준) |
 | `q` | `새별` | 코스 이름·지나는 오름 이름에서 찾기(30자까지) |
 | `lat`, `lng` | `33.4996`, `126.5312` | 내 위치. 둘 다 있어야 `away_m` 과 가까운 순이 됩니다 |
-| `sort` | `near` | `near`(가까운 순, 기본) · `easy`(완만한 순: 1km 당 오르막) · `short`(짧은 순) · `long`(긴 순). 위치가 없는데 `near` 면 `easy` 로 정렬 |
+| `sort` | `near` | `near`(가까운 순, 기본) · `easy`(완만한 순: 1km 당 오르막) · `short`(짧은 순) · `long`(긴 순) · `no`(번호 순: `no` 작은 것부터) · `name`(가나다 순: 코스 이름) · `rating`(별점 순: 평균 높은 것부터, 같으면 후기 많은 것, 후기 없는 코스는 맨 뒤). 위치가 없는데 `near` 면 `easy` 로 정렬 |
+| `fav` | `12,40` | 즐겨찾기(♥)한 코스 번호(`id`, 쉼표로 구분, 200개까지). 이 코스들을 **맨 위**에 둡니다. 맨 위 묶음 안에서도, 그 아래 나머지 안에서도 `sort` 순서를 그대로 지킵니다. 거르기 조건은 똑같이 적용됩니다(맞지 않는 즐겨찾기는 나오지 않음). 숫자가 아닌 값은 `422` |
 | `size` | `30` | 개수(1~200, 기본 30) |
 | `access` | `확인됨,확인 안 됨` | 이 출입 상태의 코스만 (쉼표로 구분). 예: `출입 금지` 를 빼고 보기. 모르는 값은 `422` |
 | `ids` | `12,40,7` | 이 번호(`id`)의 코스만 (쉼표로 구분, 200개까지). 즐겨찾기·뛰어본 코스("내 코스")를 한 번에 받을 때. 숫자가 아닌 값은 `422` |
@@ -248,6 +255,37 @@
 ### GET /courses/{id}
 
 `Course` 하나(`path`·`profile` 포함). `lat`·`lng` 을 주면 `away_m` 도 채웁니다. 없으면 `404` `{ "detail": "코스를 찾을 수 없습니다." }`
+
+### 코스 별점 후기
+
+로그인(구글)한 사람만 씁니다. **한 사람은 한 코스에 후기 하나**만 남기고, 다시 쓰면 그 후기가 고쳐집니다. 사진 첨부는 아직 없습니다.
+
+`Review` 모양:
+
+```json
+{ "id": 7, "course_id": 12, "nickname": "새별러너", "rating": 4.5, "body": "해 질 녘에 달리기 좋아요", "created_at": "2026-12-03T09:00:00+00:00", "updated_at": "2026-12-03T09:00:00+00:00", "mine": false }
+```
+
+- `rating`: `0` ~ `5`, `0.5` 단위(0, 0.5, 1, …, 5).
+- `nickname`: 글쓴이가 정한 이름(20자까지, 비우면 `러너`). 이메일·사용자 ID 는 내보내지 않습니다.
+- `body`: 짧은 글(500자까지, 비워도 됨).
+- `mine`: 로그인한 사람 자신의 후기인지.
+
+**GET /courses/{id}/reviews** — 쿼리 `page`(1부터, 기본 1), `size`(1~50, 기본 20). 최근에 쓰거나 고친 순.
+
+```json
+{ "items": [ Review, ... ], "total": 3, "rating_avg": 4.2, "review_count": 3, "mine": Review 또는 null }
+```
+
+- `Authorization` 헤더가 있으면 `mine` 에 내 후기를 채웁니다(없거나 틀려도 `401` 을 내지 않고 `mine` 만 `null`).
+- 코스가 없으면 `404`.
+
+**PUT /courses/{id}/reviews/mine** (로그인 필요) — 요청 `{ "rating": 4.5, "body": "좋아요", "nickname": "새별러너" }` → `200` 저장된 `Review`.
+
+- `rating` 이 0~5 가 아니거나 0.5 단위가 아니면 `422`. `body` 500자, `nickname` 20자를 넘으면 `422`.
+- 토큰이 없거나 틀리면 `401`, 코스가 없으면 `404`.
+
+**DELETE /courses/{id}/reviews/mine** (로그인 필요) → `204` (본문 없음, 후기가 없어도 `204`).
 
 ### 아트런 (제주 도형 GPS 아트 코스) — 서비스: 제주오름
 

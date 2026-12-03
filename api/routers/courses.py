@@ -15,7 +15,7 @@ from services.access import STATUSES
 router = APIRouter(tags=["러닝 코스"])
 
 Band = Literal["0-3", "3-5", "5-10", "10-"]
-Sort = Literal["near", "easy", "short", "long"]
+Sort = Literal["near", "easy", "short", "long", "no", "name", "rating"]
 Difficulty = Literal["쉬움", "보통", "어려움"]
 
 
@@ -31,12 +31,14 @@ def list_courses(
     size: int = Query(default=30, ge=1, le=200),
     ids: str = Query(default="", max_length=2000, description="이 id 들의 코스만 (쉼표로 구분) — 내 코스"),
     access: str = Query(default="", max_length=100, description="이 출입 상태의 코스만 (쉼표로 구분)"),
+    fav: str = Query(default="", max_length=2000, description="즐겨찾기한 코스 id (쉼표로 구분) — 맨 위에 둠"),
     repo=Depends(get_repo),
 ):
     try:
         id_list = [int(x) for x in ids.split(",") if x.strip()][:200]
+        fav_list = [int(x) for x in fav.split(",") if x.strip()][:200]
     except ValueError:
-        raise HTTPException(status_code=422, detail="ids 는 쉼표로 구분한 숫자여야 합니다.")
+        raise HTTPException(status_code=422, detail="ids · fav 는 쉼표로 구분한 숫자여야 합니다.")
     access_list = [x.strip() for x in access.split(",") if x.strip()]
     if any(x not in STATUSES for x in access_list):
         raise HTTPException(status_code=422, detail=f"access 는 {' · '.join(STATUSES)} 중에서 고릅니다.")
@@ -52,6 +54,7 @@ def list_courses(
         size=size,
         ids=id_list or None,
         access=access_list or None,
+        fav=fav_list or None,
     )
 
 

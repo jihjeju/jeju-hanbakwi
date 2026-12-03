@@ -173,3 +173,26 @@ def test_courses_by_ids_for_my_courses(client):
     assert body["total"] == 2
     assert client.get("/courses", params={"ids": "1,x"}).status_code == 422
     assert client.get("/courses", params={"ids": ""}).json()["total"] == 4  # 비면 전체
+
+
+def test_courses_sort_by_no_and_name(client):
+    """번호 순은 no 작은 것부터, 가나다 순은 코스 이름 순"""
+    by_no = client.get("/courses", params={"sort": "no"}).json()["items"]
+    assert [c["id"] for c in by_no] == [2, 1, 4, 3]
+    by_name = client.get("/courses", params={"sort": "name"}).json()["items"]
+    assert [c["name"] for c in by_name] == sorted(c["name"] for c in by_name)
+    assert [c["id"] for c in by_name] == [4, 1, 2, 3]  # 다랑쉬오름 · … → 다랑쉬오름 둘레 → 새별 → 성산
+
+
+def test_courses_fav_on_top_keeps_sort_in_both_groups(client):
+    """즐겨찾기 코스는 맨 위, 위 묶음·아래 묶음 각각 안에서는 고른 정렬 그대로"""
+    plain = [c["id"] for c in client.get("/courses", params={"sort": "easy"}).json()["items"]]
+    assert plain == [3, 2, 1, 4]
+    pinned = [c["id"] for c in client.get("/courses", params={"sort": "easy", "fav": "4,1"}).json()["items"]]
+    assert pinned == [1, 4, 3, 2]  # fav 를 준 순서가 아니라 정렬 순서(1 이 4 보다 완만)
+    by_no = [c["id"] for c in client.get("/courses", params={"sort": "no", "fav": "3"}).json()["items"]]
+    assert by_no == [3, 2, 1, 4]
+    # 거르기에 맞지 않는 즐겨찾기는 나오지 않음
+    hard = client.get("/courses", params={"difficulty": "쉬움", "fav": "4"}).json()["items"]
+    assert [c["id"] for c in hard] == [3, 2]
+    assert client.get("/courses", params={"fav": "1,x"}).status_code == 422
