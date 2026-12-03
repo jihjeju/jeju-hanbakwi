@@ -27,4 +27,8 @@ void main() {
       expect(resolveApiUrl(' http://localhost:8000/ ', isWeb: true), 'http://localhost:8000');
     });
   });
+
+  test('공유 링크의 웹 주소는 지금 배포하는 jeju ax 팀 주소 (예전 -six 아님)', () {
+    expect(Config.webUrl, 'https://jeju-oreum-web-mu.vercel.app');
+  });
 }

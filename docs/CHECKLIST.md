@@ -97,6 +97,7 @@ VS Code 에서는 `Ctrl+Shift+P` → `Tasks: Run Task` 의 "검사: …" 작업�
 | 로컬 → Supabase 옮기기 `api/copy_to_cloud.py` (키 입력 `api/set_cloud_env.ps1`) | — | ✅ 관광지 12 · 오름 397(사진 19) · 코스 485, Supabase 에서 다시 읽어 확인 | — |
 | 배포: api `jeju-oreum-api-blue.vercel.app` + Supabase | — | ✅ /health, /courses?band=3-5 (82개 중 1번 새별오름·사진), /oreums 397, /courses/{id} 200·404 | — |
 | 배포: web `jeju-oreum-web-six.vercel.app` | — | ✅ | ✅ 목록 485개·카드 사진·지도 번호 60개·말풍선(사진·출처)·상세(사진·숫자 6칸·지도 선·높이 그래프) |
+| 배포: web 새 주소 `jeju-oreum-web-mu.vercel.app` (2026-12-03) — 예전 -six 프로젝트는 다른 계정 것이라 배포 권한이 없어 jeju ax 팀에 `jeju-oreum-web` 을 새로 만듦(`NEXT_PUBLIC_API_URL` = 배포 서버). 앱 공유 링크(`Config.webUrl` 기본값)도 새 주소로 | ✅ 앱 1건(공유 웹 주소) | ✅ 새 주소: 목록 480개 · 지도 · 프로필 말풍선 메뉴(새 순서) | ⏳ 브라우저에서 서버를 바로 부르는 기능(코치·아트런·내 코스 목록·후기)은 서버의 허용 주소(ALLOWED_ORIGINS)에 웹 주소가 없어 막힘 — 예전 -six 주소도 똑같이 막힘. 서버 주인이 허용 주소에 새 주소를 넣어야 함 |
 
 검사: 서버 pytest 33건 · 웹 lint 0건 · 타입 오류 0건 · 테스트 67건 · 빌드 성공
 
