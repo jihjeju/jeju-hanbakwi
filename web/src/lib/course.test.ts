@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  ROUTE_MAX_ZOOM,
+  routePoints,
   ACCESS_HELP,
   accessTone,
   isLink,
@@ -276,5 +278,18 @@ describe("출입 상태", () => {
   it("출처가 주소일 때만 링크", () => {
     expect(isLink("https://www.khan.co.kr/article/1")).toBe(true);
     expect(isLink("OpenStreetMap")).toBe(false);
+  });
+});
+
+describe("코스 길 범위 (고르거나 검색했을 때 확대)", () => {
+  it("길(shape) 점을 [위도, 경도] 로 모두, 길이 없으면 출발점", () => {
+    const a = { shape: [[126.35, 33.36], [126.36, 33.37]] as [number, number][], start_lat: 33.36, start_lng: 126.35 };
+    const b = { shape: [] as [number, number][], start_lat: 33.5, start_lng: 126.6 };
+    expect(routePoints([a, b])).toEqual([
+      [33.36, 126.35],
+      [33.37, 126.36],
+      [33.5, 126.6],
+    ]);
+    expect(ROUTE_MAX_ZOOM).toBe(15); // 앱 routeMaxZoom 과 같음
   });
 });

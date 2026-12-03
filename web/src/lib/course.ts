@@ -49,6 +49,19 @@ export function mapFitKey(f: CourseFilters): string {
   return [f.band, f.difficulty, f.sort, f.q, f.lat, f.lng].join("|");
 }
 
+/** 코스 길이 크게 보이게 확대할 때의 가장 큰 확대 정도 (짧은 코스도 너무 가까이 붙지 않게) — 앱 routeMaxZoom 과 같음 */
+export const ROUTE_MAX_ZOOM = 15;
+
+/**
+ * 코스들의 실제 길(shape) 점 [위도, 경도]. 길 자료가 없는 코스는 출발점.
+ * 출발점 번호만으로 맞추면 길이 화면 밖으로 삐져나가서, 고르거나 검색했을 때 길 전체가 크게 보이게 씁니다(앱 routeBounds 와 같음).
+ */
+export function routePoints(courses: Pick<CourseSummary, "shape" | "start_lat" | "start_lng">[]): [number, number][] {
+  return courses.flatMap((c) =>
+    c.shape.length ? c.shape.map(([lng, lat]): [number, number] => [lat, lng]) : [[c.start_lat, c.start_lng] as [number, number]],
+  );
+}
+
 /** "더 보기" 로 늘릴 수 있는 최대 개수 (서버 /courses 의 size 최대와 같음) */
 export const LIST_MAX = 200;
 

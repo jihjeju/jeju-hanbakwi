@@ -15,7 +15,7 @@ import { Info } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { CourseSummary } from "@/lib/types";
 import { useProfile } from "@/hooks/useProfile";
-import { courseNo, coursePopupHtml, difficultyTone } from "@/lib/course";
+import { ROUTE_MAX_ZOOM, courseNo, coursePopupHtml, difficultyTone, routePoints } from "@/lib/course";
 import { personalMinutes } from "@/lib/profile";
 import { JEJU_BOUNDS, JEJU_MIN_ZOOM, coursePinHtml } from "@/lib/mapStyle";
 import { arrowGaps, arrowMarks, gradeSegments, kmMarks, metersPerPixel, type LngLat } from "@/lib/route";
@@ -29,6 +29,7 @@ type Props = {
   pickedId?: number | null; // 지도에서 고른 코스: 번호가 다시 그려진 뒤에도 말풍선을 열어 둠
   onPick?: (courseId: number) => void; // 번호를 눌렀을 때
   fitKey?: string; // 바뀌면 지도를 새 번호들에 맞춰 다시 잡음(조건을 바꿨을 때, lib/course.ts mapFitKey)
+  fitToRoutes?: boolean; // 검색 중이면 true: 기준 위치는 빼고 찾은 코스들의 길에 맞춰 크게
   className?: string;
 };
 
@@ -75,6 +76,7 @@ export function CourseMap({
   pickedId = null,
   onPick,
   fitKey = "",
+  fitToRoutes = false,
   className = "",
 }: Props) {
   const box = useRef<HTMLDivElement>(null);
@@ -86,6 +88,7 @@ export function CourseMap({
   const pickRef = useRef(onPick);
   const pickedRef = useRef(pickedId);
   const fitKeyRef = useRef(fitKey); // 지난번에 화면을 맞춘 조건
+  const fittedPickRef = useRef<number | null>(null); // 지난번에 길에 맞춰 확대한 고른 코스
   useEffect(() => {
     pickRef.current = onPick;
   }, [onPick]);
@@ -237,19 +240,41 @@ export function CourseMap({
         fitKeyRef.current = fitKey;
         p.fitted = false;
       }
+      const picked = markers.find((c) => c.id === pickedId);
+      if (picked && fittedPickRef.current !== picked.id) {
+        // 번호를 눌러 고른 코스: 그 코스 길이 화면에 꽉 차게 확대.
+        // 위쪽은 말풍선(약 230px) 자리를 비워 둠 — 안 비우면 말풍선이 열리며 지도를 밀어 올려 길 아래쪽이 잘렸음
+        const top = Math.min(230, Math.round(map.getSize().y * 0.45));
+        map.fitBounds(L.latLngBounds(routePoints([picked])), {
+          paddingTopLeft: [24, top],
+          paddingBottomRight: [24, 24],
+          maxZoom: ROUTE_MAX_ZOOM,
+        });
+        fittedPickRef.current = picked.id;
+        p.fitted = true;
+      } else if (!pickedId && fittedPickRef.current !== null) {
+        // "원래 목록으로": 고른 코스에 맞췄던 지도를 목록 전체에 다시 맞춤
+        fittedPickRef.current = null;
+        p.fitted = false;
+      }
       if (!p.fitted && markers.length) {
-        const bounds = L.latLngBounds(markers.map((c) => L.latLng(c.start_lat, c.start_lng)));
-        bounds.extend(L.latLng(lat, lng));
-        map.fitBounds(bounds.pad(0.1), { maxZoom: 13 });
+        if (fitToRoutes) {
+          // 검색: 제주시청은 빼고 찾은 코스들의 길에 맞춤 (제주시청까지 넣으면 멀리 있는 오름이 작게 보였음)
+          map.fitBounds(L.latLngBounds(routePoints(markers)).pad(0.1), { maxZoom: ROUTE_MAX_ZOOM });
+        } else {
+          const bounds = L.latLngBounds(markers.map((c) => L.latLng(c.start_lat, c.start_lng)));
+          bounds.extend(L.latLng(lat, lng));
+          map.fitBounds(bounds.pad(0.1), { maxZoom: 13 });
+        }
         p.fitted = true;
       }
-      // 고른 코스는 번호를 다시 그린 뒤에도 말풍선·길을 그대로 보여 줌 (확대 정도는 그대로)
+      // 고른 코스는 번호를 다시 그린 뒤에도 말풍선·길을 그대로 보여 줌
       (pickedMarker as Leaflet.Marker | null)?.openPopup();
     });
     return () => {
       cancelled = true;
     };
-  }, [markers, pickedId, lat, lng, fitKey, me]);
+  }, [markers, pickedId, lat, lng, fitKey, fitToRoutes, me]);
 
   return (
     // 그림 지도 클래스는 바깥 상자에 둡니다(지도 상자의 클래스는 Leaflet 이 직접 붙이므로 React 가 덮어쓰면 안 됨)
