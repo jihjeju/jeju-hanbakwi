@@ -45,7 +45,7 @@ class ArtCandidate {
   final int rank;
   final int score; // 완성도 %
   final int distanceM;
-  final int bigRoadPct; // 큰 차도 위를 달리는 비율 %
+  final int? bigRoadPct; // 큰 차도 위를 달리는 비율 % (내 위치 아트런에서 자료 범위 밖이면 null)
   final int minutes;
   final int kcal;
   final double startLat;
@@ -57,7 +57,7 @@ class ArtCandidate {
     required this.rank,
     required this.score,
     required this.distanceM,
-    required this.bigRoadPct,
+    this.bigRoadPct,
     required this.minutes,
     required this.kcal,
     required this.startLat,
@@ -70,7 +70,7 @@ class ArtCandidate {
     rank: j['rank'] as int,
     score: j['score'] as int,
     distanceM: j['distance_m'] as int,
-    bigRoadPct: j['big_road_pct'] as int,
+    bigRoadPct: j['big_road_pct'] as int?,
     minutes: j['minutes'] as int,
     kcal: j['kcal'] as int,
     startLat: (j['start_lat'] as num).toDouble(),

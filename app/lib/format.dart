@@ -103,8 +103,9 @@ String osmUrl(double lat, double lng) => 'https://www.openstreetmap.org/?mlat=$l
 String artScoreLabel(int score) => score >= 80 ? '또렷해요' : (score >= 65 ? '알아볼 만해요' : '조금 뭉개져요');
 
 /// 차도 비율 말: 30% 넘으면 조심
-({String text, bool caution}) artRoadLabel(int pct) =>
-    pct >= 30 ? (text: '차도 $pct% · 인도로 달리세요', caution: true) : (text: '차도 $pct%', caution: false);
+({String text, bool caution}) artRoadLabel(int? pct) => pct == null
+    ? (text: '차도 비율 확인 안 됨', caution: false)
+    : (pct >= 30 ? (text: '차도 $pct% · 인도로 달리세요', caution: true) : (text: '차도 $pct%', caution: false));
 
 /// GPX 파일·화면에 쓰는 코스 이름
 String artrunName(String shapeName, String zoneName, int rank) => '아트런 $shapeName · $zoneName $rank안';

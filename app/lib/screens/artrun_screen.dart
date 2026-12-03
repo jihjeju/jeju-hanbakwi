@@ -23,24 +23,18 @@ class ArtrunScreen extends StatefulWidget {
 
 class _ArtrunScreenState extends State<ArtrunScreen> {
   ArtrunController? _c;
-  final _word = TextEditingController();
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _c ??= ArtrunController(api: AppScope.of(context).api)..load();
+    final scope = AppScope.of(context);
+    _c ??= ArtrunController(api: scope.api, locate: scope.locate);
   }
 
   @override
   void dispose() {
     _c?.dispose();
-    _word.dispose();
     super.dispose();
-  }
-
-  void _search() {
-    FocusScope.of(context).unfocus();
-    _c!.search(_word.text);
   }
 
   @override
@@ -52,28 +46,27 @@ class _ArtrunScreenState extends State<ArtrunScreen> {
         child: ListenableBuilder(
           listenable: c,
           builder: (context, _) {
-            if (c.error != null && c.run == null) return ErrorView(message: c.error!, onRetry: c.load);
-            if (c.run == null) return const LoadingView(message: '제주 그림을 길 위에 그리는 중이에요...');
+            final run = c.run;
             return ListView(
               padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
               children: [
                 const Text('달린 길이 지도 위에 제주 그림이 돼요.', style: TextStyle(fontSize: 13, color: AppColors.muted)),
                 const SizedBox(height: 12),
                 _controls(c),
-                if (c.notice.isNotEmpty) ...[
-                  const SizedBox(height: 12),
-                  Container(
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(color: AppColors.primarySoft, borderRadius: BorderRadius.circular(AppRadius.card)),
-                    child: Text(c.notice, style: const TextStyle(fontSize: 13)),
-                  ),
-                ],
                 if (c.error != null) ...[
                   const SizedBox(height: 12),
                   Text(c.error!, style: const TextStyle(color: AppColors.hard, fontSize: 13)),
                 ],
                 const SizedBox(height: 16),
-                ..._result(c, c.run!),
+                if (run == null && c.loading)
+                  const Padding(padding: EdgeInsets.only(top: 40), child: LoadingView(message: '제주 그림을 길 위에 그리는 중이에요...'))
+                else if (run == null)
+                  const EmptyView(
+                    message: '아트런 만들기를 눌러 보세요.\n귤 · 돌하르방 · 조랑말 · 동백 … 제주 그림 하나를 길 위에 그려 드려요.',
+                    icon: Icons.gesture,
+                  )
+                else
+                  ..._result(c, run),
               ],
             );
           },
@@ -83,67 +76,39 @@ class _ArtrunScreenState extends State<ArtrunScreen> {
   }
 
   Widget _controls(ArtrunController c) {
-    final run = c.run;
+    final String note;
+    if (!c.useMine) {
+      note = '내 위치를 켜지 않으면 제주 시내 코스 중에서 골라요.';
+    } else if (c.locating) {
+      note = '내 위치를 찾는 중이에요...';
+    } else if (c.locateError != null) {
+      note = c.locateError!;
+    } else {
+      note = '내 위치에서 출발해 한 바퀴 돌아오는 코스를 만들어요. (위치는 저장하지 않아요)';
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        FilledButton.icon(
-          onPressed: c.loading ? null : c.generate,
-          icon: const Icon(Icons.auto_awesome, size: 18),
-          label: Text(c.loading ? '만드는 중...' : '다시 생성'),
-        ),
-        const SizedBox(height: 10),
         Row(
           children: [
-            Expanded(
-              child: TextField(
-                controller: _word,
-                maxLength: 20,
-                textInputAction: TextInputAction.search,
-                onSubmitted: (_) => _search(),
-                decoration: const InputDecoration(hintText: '제주 단어 (예: 귤, 해녀, 조랑말)', counterText: '', isDense: true),
-              ),
+            FilterChip(
+              selected: c.useMine,
+              onSelected: (_) => c.toggleMine(),
+              avatar: Icon(Icons.my_location, size: 18, color: c.useMine ? Colors.white : AppColors.primary),
+              label: const Text('내 위치'),
             ),
             const SizedBox(width: 8),
-            OutlinedButton(onPressed: c.loading ? null : _search, child: const Text('그리기')),
+            Expanded(
+              child: FilledButton.icon(
+                onPressed: c.canMake ? c.make : null,
+                icon: const Icon(Icons.auto_awesome, size: 18),
+                label: Text(c.loading ? '만드는 중...' : '아트런 만들기'),
+              ),
+            ),
           ],
         ),
-        const SizedBox(height: 10),
-        SizedBox(
-          height: 40,
-          child: ListView(
-            scrollDirection: Axis.horizontal,
-            children: [
-              for (final s in c.shapes)
-                Padding(
-                  padding: const EdgeInsets.only(right: 6),
-                  child: ChoiceChip(
-                    selected: run?.shape.key == s.key,
-                    onSelected: c.loading ? null : (_) => c.pickShape(s.key),
-                    avatar: ShapeIcon(outline: s.outline, size: 18, color: run?.shape.key == s.key ? Colors.white : AppColors.primary),
-                    label: Text(s.name),
-                  ),
-                ),
-            ],
-          ),
-        ),
-        if (c.zones.length > 1) ...[
-          const SizedBox(height: 6),
-          Wrap(
-            spacing: 6,
-            runSpacing: 6,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              const Text('구역', style: TextStyle(fontSize: 13, color: AppColors.muted)),
-              for (final z in c.zones)
-                ChoiceChip(
-                  selected: c.zone == z.key,
-                  onSelected: c.loading ? null : (_) => c.setZone(z.key),
-                  label: Text(z.name),
-                ),
-            ],
-          ),
-        ],
+        const SizedBox(height: 6),
+        Text(note, style: TextStyle(fontSize: 12, color: c.locateError != null && c.useMine ? AppColors.hard : AppColors.muted)),
       ],
     );
   }
@@ -160,7 +125,7 @@ class _ArtrunScreenState extends State<ArtrunScreen> {
       ],
     );
     if (cand == null) {
-      return [title, EmptyView(message: '${run.zone.name}에는 ${run.shape.name} 코스를 만들지 못했어요.\n다른 구역이나 도형을 골라 보세요.')];
+      return [title, EmptyView(message: '${run.zone.name} 근처에는 ${run.shape.name} 모양을 그리지 못했어요.\n길이 듬성듬성한 곳이에요. 아트런 만들기를 다시 눌러 보세요.')];
     }
     return [
       title,
@@ -190,7 +155,7 @@ class _ArtrunScreenState extends State<ArtrunScreen> {
             final name = artrunName(run.shape.name, run.zone.name, cand.rank);
             AppScope.of(context).shareFile(
               gpxFileName(name),
-              courseGpx(name: name, path: cand.path, profile: const [], url: '${Config.webUrl}/artrun?shape=${run.shape.key}&zone=${run.zone.key}'),
+              courseGpx(name: name, path: cand.path, profile: const [], url: '${Config.webUrl}/artrun'),
             );
           },
           icon: const Icon(Icons.download, size: 18),
@@ -199,7 +164,7 @@ class _ArtrunScreenState extends State<ArtrunScreen> {
       ),
       const SizedBox(height: 12),
       for (final t in const [
-        '도형은 미리 그린 제주 그림을 실제 걷는 길 위에 크기·회전·위치를 바꿔 가며 가장 잘 맞는 자리에 놓은 거예요.',
+        '미리 그린 제주 그림을 실제 걷는 길 위에 크기·회전·위치를 바꿔 가며 가장 잘 맞게 놓은 거예요.',
         '완성도: 원래 도형(점선)과 달릴 길이 40m 안으로 겹치는 정도예요. 차도: 큰 찻길 위를 달리는 비율(40% 넘는 후보는 뺐어요).',
         '아직 길 안내는 없어요. GPX 를 워치·러닝 앱에 넣어 따라 달리세요. 밤에는 밝은 큰길로, 찻길은 인도로 달려 주세요.',
       ])

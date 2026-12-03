@@ -8,6 +8,7 @@ import 'brand.dart';
 import 'controllers/course_marks_controller.dart';
 import 'controllers/profile_controller.dart';
 import 'course_marks.dart';
+import 'locate.dart';
 import 'profile.dart';
 import 'search_history.dart';
 import 'screens/home_shell.dart';
@@ -15,7 +16,7 @@ import 'theme.dart';
 
 /// 앱의 뿌리. api·저장소·공유를 밖에서 받으므로 테스트에서 가짜를 넣을 수 있습니다.
 class JejuApp extends StatefulWidget {
-  const JejuApp({super.key, required this.api, this.history, this.marksStore, this.profileStore, this.shareFn, this.shareFileFn, this.askWelcome = false});
+  const JejuApp({super.key, required this.api, this.history, this.marksStore, this.profileStore, this.shareFn, this.shareFileFn, this.locateFn, this.askWelcome = false});
   final ApiClient api;
 
   /// 없으면 휴대폰에 저장(shared_preferences)
@@ -29,6 +30,9 @@ class JejuApp extends StatefulWidget {
 
   /// 파일 공유 — GPX 내보내기 (없으면 휴대폰 공유창)
   final Future<void> Function(String fileName, String content)? shareFileFn;
+
+  /// 내 위치 찾기 — 아트런 (없으면 휴대폰 위치)
+  final LocateFn? locateFn;
 
   /// 내 정보 저장소 (없으면 휴대폰에 저장)
   final ProfileStore? profileStore;
@@ -63,6 +67,7 @@ class _JejuAppState extends State<JejuApp> {
       profile: _profile,
       shareFn: widget.shareFn,
       shareFileFn: widget.shareFileFn,
+      locateFn: widget.locateFn,
       child: MaterialApp(
         title: Brand.name,
         debugShowCheckedModeBanner: false,

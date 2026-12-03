@@ -86,6 +86,12 @@ class ApiClient {
     return ArtRun.fromJson(await _get(random ? '/artrun/random' : '/artrun', query: query) as Map<String, dynamic>);
   }
 
+  /// 내 위치에서 출발하는 아무 도형 아트런 `GET /artrun/near` (서버가 길찾기를 몇 번 불러 몇 초 걸림)
+  Future<ArtRun> getArtrunNear({required double lat, required double lng, String exclude = ''}) async {
+    final query = {'lat': '$lat', 'lng': '$lng', if (exclude.isNotEmpty) 'exclude': exclude};
+    return ArtRun.fromJson(await _get('/artrun/near', query: query) as Map<String, dynamic>);
+  }
+
   // ---- 공통 처리 ----
 
   Future<dynamic> _get(String path, {Map<String, String>? query}) => _send('GET', path, query: query);

@@ -132,8 +132,20 @@ class FakeApi extends ApiClient {
     }
     if (key.isEmpty) key = exclude == 'gyul' ? 'heart' : 'gyul'; // 아무 도형(빼라는 것 말고)
     final z = artZonesJson.firstWhere((x) => x['key'] == (zone.isEmpty ? 'a' : zone));
-    final cands = key == 'heart' && z['key'] == 'b' ? <Map<String, Object>>[] : [for (var r = 1; r <= 3; r++) artCandJson(r)];
+    final cands = key == 'heart' && z['key'] == 'b' ? <Map<String, Object?>>[] : [for (var r = 1; r <= 3; r++) artCandJson(r)];
     return ArtRun.fromJson({'shape': artShapesJson.firstWhere((x) => x['key'] == key), 'zone': z, 'candidates': cands, 'source': '길 © OpenStreetMap'});
+  }
+  @override
+  Future<ArtRun> getArtrunNear({required double lat, required double lng, String exclude = ''}) async {
+    artCalls.add({'near': '$lat,$lng', 'exclude': exclude});
+    if (fail) throw const ApiException('서버에 연결할 수 없어요. 잠시 후 다시 시도해 주세요.');
+    final key = exclude == 'heart' ? 'gyul' : 'heart';
+    return ArtRun.fromJson({
+      'shape': artShapesJson.firstWhere((x) => x['key'] == key),
+      'zone': {'key': 'near', 'name': '내 위치', 'lat': lat, 'lng': lng},
+      'candidates': [for (var r = 1; r <= 2; r++) artCandJson(r)..['big_road_pct'] = null],
+      'source': '길 © OpenStreetMap',
+    });
   }
 }
 
@@ -146,7 +158,7 @@ const artZonesJson = [
   {'key': 'b', 'name': '나 구역', 'lat': 33.25, 'lng': 126.56},
 ];
 
-Map<String, Object> artCandJson(int rank) => {
+Map<String, Object?> artCandJson(int rank) => {
   'rank': rank, 'score': 90 - rank * 5, 'distance_m': 6000 + rank * 500, 'big_road_pct': rank == 3 ? 35 : 10,
   'minutes': 39, 'kcal': 400, 'start_lat': 33.5, 'start_lng': 126.5,
   'path': [[126.5, 33.5], [126.51, 33.5], [126.51, 33.51], [126.5, 33.5]],

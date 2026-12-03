@@ -10,6 +10,7 @@ import 'package:share_plus/share_plus.dart';
 import 'api/api_client.dart';
 import 'controllers/course_marks_controller.dart';
 import 'controllers/profile_controller.dart';
+import 'locate.dart';
 import 'search_history.dart';
 
 /// 화면 어디서든 서버 클라이언트(api)를 꺼내 쓰게 해 주는 통로.
@@ -23,6 +24,7 @@ class AppScope extends InheritedWidget {
     required this.profile,
     this.shareFn,
     this.shareFileFn,
+    this.locateFn,
     required super.child,
   });
 
@@ -54,6 +56,11 @@ class AppScope extends InheritedWidget {
     await SharePlus.instance.share(ShareParams(text: text, subject: subject));
   }
 
+  /// 내 위치 찾기 (없으면 휴대폰 위치). 테스트에서는 가짜를 넣음
+  final LocateFn? locateFn;
+
+  Future<Position> locate() => (locateFn ?? deviceLocate)();
+
   static AppScope of(BuildContext context) {
     final scope = context.dependOnInheritedWidgetOfExactType<AppScope>();
     assert(scope != null, 'AppScope 가 위젯 트리에 없어요.');
@@ -67,5 +74,6 @@ class AppScope extends InheritedWidget {
       marks != oldWidget.marks ||
       profile != oldWidget.profile ||
       shareFn != oldWidget.shareFn ||
-      shareFileFn != oldWidget.shareFileFn;
+      shareFileFn != oldWidget.shareFileFn ||
+      locateFn != oldWidget.locateFn;
 }

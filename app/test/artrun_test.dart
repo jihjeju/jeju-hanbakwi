@@ -13,6 +13,7 @@ import 'package:jeju_hanbakwi/controllers/course_marks_controller.dart';
 import 'package:jeju_hanbakwi/controllers/profile_controller.dart';
 import 'package:jeju_hanbakwi/course_marks.dart';
 import 'package:jeju_hanbakwi/format.dart';
+import 'package:jeju_hanbakwi/locate.dart';
 import 'package:jeju_hanbakwi/profile.dart';
 import 'package:jeju_hanbakwi/screens/artrun_screen.dart';
 import 'package:jeju_hanbakwi/search_history.dart';
@@ -53,41 +54,55 @@ void main() {
     expect(seen[2].queryParameters, {'shape': 'gyul'});
   });
 
-  test('컨트롤러: 처음엔 아무 도형, 다시 생성은 지금 도형을 빼고, 후보 고르기', () async {
+  Future<Position> here() async => (lat: 33.499612345, lng: 126.531249);
+  Future<Position> denied() async => throw const LocateException('위치 권한이 꺼져 있어요.');
+
+  test('컨트롤러: 내 위치 끄고 만들기 → 시내 코스, 다시 만들기는 지금 도형을 빼고, 후보 고르기', () async {
     final api = FakeApi();
-    final c = ArtrunController(api: api);
-    await c.load();
-    expect(c.shapes.length, 2);
+    final c = ArtrunController(api: api, locate: here);
+    expect(c.run, isNull);
+    await c.make();
     expect(c.run!.shape.key, 'gyul');
-    expect(c.candidate!.rank, 1);
     c.pick(3);
     expect(c.candidate!.bigRoadPct, 35);
-    await c.generate();
+    await c.make();
     expect(api.artCalls.last['exclude'], 'gyul');
     expect(c.run!.shape.key, 'heart');
     expect(c.picked, 1); // 새 도형이면 첫 후보부터
-    await c.setZone('b');
-    expect(c.run!.zone.key, 'b');
-    expect(c.candidate, isNull); // 그 구역엔 하트 후보가 없음
   });
 
-  test('컨트롤러: 맞는 도형이 없는 단어는 안내만 (지금 코스는 그대로)', () async {
-    final c = ArtrunController(api: FakeApi());
-    await c.load();
-    await c.search('비행기');
-    expect(c.notice, contains('귤 · 하트'));
-    expect(c.error, isNull);
-    expect(c.run!.shape.key, 'gyul');
-    await c.search('사랑해');
-    expect(c.run!.shape.key, 'heart');
-    expect(c.notice, isEmpty);
+  test('컨트롤러: 내 위치 켜고 만들기 → 내 위치(약 10m 단위)에서 출발', () async {
+    final api = FakeApi();
+    final c = ArtrunController(api: api, locate: here);
+    await c.toggleMine();
+    expect(c.useMine, isTrue);
+    expect(c.position, (lat: 33.4996, lng: 126.5312));
+    await c.make();
+    expect(api.artCalls.last['near'], '33.4996,126.5312');
+    expect(c.run!.zone.name, '내 위치');
+    expect(c.candidate!.bigRoadPct, isNull);
+    await c.toggleMine(); // 끄면 다시 시내 코스
+    await c.make();
+    expect(api.artCalls.last.containsKey('near'), isFalse);
+  });
+
+  test('컨트롤러: 위치를 못 찾으면 안내하고 만들기를 막음', () async {
+    final c = ArtrunController(api: FakeApi(), locate: denied);
+    await c.toggleMine();
+    expect(c.locateError, '위치 권한이 꺼져 있어요.');
+    expect(c.canMake, isFalse);
   });
 
   test('컨트롤러: 서버가 꺼져 있으면 오류', () async {
-    final c = ArtrunController(api: FakeApi(fail: true));
-    await c.load();
+    final c = ArtrunController(api: FakeApi(fail: true), locate: here);
+    await c.make();
     expect(c.error, isNotNull);
     expect(c.run, isNull);
+  });
+
+  test('내 위치 줄이기 · 차도 비율 모름', () {
+    expect(roundPosition(33.499612345, 126.531249), (lat: 33.4996, lng: 126.5312));
+    expect(artRoadLabel(null), (text: '차도 비율 확인 안 됨', caution: false));
   });
 
   Future<void> pumpScreen(WidgetTester tester, FakeApi api) async {
@@ -100,6 +115,7 @@ void main() {
         history: MemorySearchHistoryStore(),
         marks: CourseMarksController(store: MemoryCourseMarksStore()),
         profile: ProfileController(store: MemoryProfileStore()),
+        locateFn: here,
         child: MaterialApp(theme: buildTheme(), home: const ArtrunScreen()),
       ),
     );
@@ -107,22 +123,34 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
   }
 
-  testWidgets('화면: 후보 3개 · 완성도 · 차도 조심 · 도형 칩으로 바꾸기', (tester) async {
+  testWidgets('화면: 처음엔 안내 → 만들기 → 후보 3개 · 차도 조심 → 내 위치 켜고 만들기', (tester) async {
     final api = FakeApi();
     await pumpScreen(tester, api);
+    expect(find.textContaining('아트런 만들기를 눌러 보세요'), findsOneWidget);
+    expect(find.byType(TextField), findsNothing); // 검색 칸 없음
+    await tester.tap(find.text('아트런 만들기'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
     expect(find.text('귤 아트런'), findsOneWidget);
     expect(find.textContaining('완성도 85%'), findsOneWidget);
     expect(find.textContaining('차도 35% · 인도로 달리세요'), findsOneWidget);
     expect(find.text('GPX 내보내기'), findsOneWidget);
-    await tester.tap(find.widgetWithText(ChoiceChip, '하트'));
+    await tester.tap(find.text('내 위치'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
-    expect(api.artCalls.last['shape'], 'heart');
-    expect(find.text('하트 아트런'), findsOneWidget);
+    expect(find.textContaining('내 위치에서 출발해'), findsOneWidget);
+    await tester.tap(find.text('아트런 만들기'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(api.artCalls.last['near'], '33.4996,126.5312');
+    expect(find.textContaining('차도 비율 확인 안 됨'), findsWidgets);
   });
 
-  testWidgets('화면: 서버가 꺼져 있으면 다시 시도', (tester) async {
+  testWidgets('화면: 서버가 꺼져 있으면 오류 글', (tester) async {
     await pumpScreen(tester, FakeApi(fail: true));
-    expect(find.text('다시 시도'), findsOneWidget);
+    await tester.tap(find.text('아트런 만들기'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.textContaining('서버에 연결할 수 없어요'), findsOneWidget);
   });
 }
