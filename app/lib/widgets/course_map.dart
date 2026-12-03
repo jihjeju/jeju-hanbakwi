@@ -83,11 +83,11 @@ class HillPin extends StatelessWidget {
         clipBehavior: Clip.none, // 왕관은 번호 칸 위로 삐져나옴(누르는 자리는 그대로)
         children: [
           Positioned.fill(child: CustomPaint(painter: _HillPainter(color))),
-          // 왕관 아래(y=12)가 꼭대기(y≈7)에 걸쳐야 씌운 것처럼 보임. 웹(-7)보다 2 내림 — 에뮬레이터에서 -7 은 떠 보였음
+          // 왕관 아래(y=9)가 꼭대기(y≈7)보다 내려와 모자처럼 씌워 보이게 (웹 globals.css 와 같은 -3, -5 이상은 떠 보였음)
           if (crowned)
             Positioned(
               left: 11 * scale,
-              top: -5 * scale,
+              top: -3 * scale,
               child: CustomPaint(key: const ValueKey('crown'), size: Size(18 * scale, 14 * scale), painter: const _CrownPainter()),
             ),
           Positioned(
