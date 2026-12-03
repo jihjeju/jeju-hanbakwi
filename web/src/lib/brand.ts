@@ -49,3 +49,8 @@ export const COACH = {
   ruleBadge: "간단 추천",
   ruleHelp: "AI 를 쓸 수 없어 조건으로만 고른 답이에요.",
 };
+
+/** 첫 화면 "오늘 달리기 좋은 코스" 카드 (서버 GET /courses/today) */
+export const TODAY_PICK = {
+  title: "오늘 달리기 좋은 코스",
+};
