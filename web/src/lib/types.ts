@@ -108,3 +108,19 @@ export type ReviewList = {
   mine: Review | null;
 };
 export type ReviewInput = { rating: number; body: string; nickname: string };
+
+/** 오늘 달리기 날씨 (GET /weather) — 코스 출발점의 지금과 앞으로 6시간 */
+export type WeatherIcon = "sun" | "cloud" | "rain" | "snow" | "fog" | "storm";
+export type WeatherNow = {
+  time: string; // 2026-12-03T15:00 (제주 시각)
+  label: string;
+  icon: WeatherIcon;
+  temp: number | null; // °C
+  feels: number | null; // 체감 °C
+  wind_ms: number | null;
+  gust_ms: number | null;
+  rain_prob: number | null; // %
+};
+export type WeatherHour = Pick<WeatherNow, "time" | "label" | "icon" | "temp" | "wind_ms" | "rain_prob">;
+export type RunLevel = "good" | "caution" | "bad"; // 달리기 좋음 · 조심 · 오늘은 쉬기 권함
+export type Weather = { now: WeatherNow; hours: WeatherHour[]; level: RunLevel; advice: string; source: string };

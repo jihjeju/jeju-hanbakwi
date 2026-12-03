@@ -3,6 +3,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 import { ArrowLeft, Navigation } from "lucide-react";
 import { AccessInfo } from "@/components/AccessInfo";
 import { AccessBadge, CourseCard, DifficultyBadge } from "@/components/CourseCard";
@@ -10,11 +11,12 @@ import { CourseRouteView } from "@/components/CourseRouteView";
 import { CourseArt } from "@/components/CourseArt";
 import { CourseActions } from "@/components/CourseActions";
 import { CourseReviews } from "@/components/CourseReviews";
+import { CourseWeather, WeatherLoading } from "@/components/CourseWeather";
 import { GpxButton } from "@/components/GpxButton";
 import { PersonalKcal, PersonalMinutes } from "@/components/PersonalStats";
 import { ErrorState } from "@/components/States";
 import { btnOutline, btnPrimary, card } from "@/components/ui";
-import { getCourse, getCourses } from "@/lib/api";
+import { getCourse, getCourses, getWeather } from "@/lib/api";
 import { directionsUrl, formatDistance, kindLabel } from "@/lib/course";
 import type { Course, CourseSummary } from "@/lib/types";
 
@@ -96,6 +98,11 @@ export default async function CoursePage({ params }: Props) {
 
       {/* 달려도 되는지: 자연휴식년제·사유지 등 근거와 출처 (근거가 없으면 "확인 안 됨") */}
       <AccessInfo access={course.access} notes={course.access_notes} />
+
+      {/* 오늘 달리기 날씨(출발점): 날씨가 늦어도 코스 정보는 먼저 보이게 Suspense 로 따로 */}
+      <Suspense fallback={<WeatherLoading />}>
+        <CourseWeather weather={getWeather(course.start_lat, course.start_lng)} />
+      </Suspense>
 
       <dl className="grid grid-cols-3 gap-2 md:grid-cols-6">
         {stats.map((s) => (

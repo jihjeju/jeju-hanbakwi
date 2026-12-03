@@ -16,6 +16,7 @@ import type {
   Review,
   ReviewInput,
   ReviewList,
+  Weather,
 } from "./types";
 
 // .env.local 에서 바꿉니다. 비어 있으면 내 컴퓨터의 서버를 부릅니다.
@@ -46,6 +47,15 @@ async function getJson<T>(path: string, revalidateSeconds: number, timeoutMs = 1
     throw new ApiError(res.status, `서버가 요청을 처리하지 못했어요. (${res.status})`);
   }
   return (await res.json()) as T;
+}
+
+/** 오늘 달리기 날씨(코스 출발점). 날씨는 자주 바뀌어 10분만 기억하고, 실패하면 null — 코스 화면은 날씨 칸만 안내로 바꿈 */
+export async function getWeather(lat: number, lng: number): Promise<Weather | null> {
+  try {
+    return await getJson<Weather>(`/weather${buildQuery({ lat, lng })}`, 600, 8_000);
+  } catch {
+    return null;
+  }
 }
 
 /** 코스 목록 (거리 칩·난이도·정렬·기준 위치). 출입 금지 코스는 빼고 받습니다(LIST_ACCESS). */
