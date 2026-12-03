@@ -89,6 +89,7 @@ export function CourseMap({
   const pickedRef = useRef(pickedId);
   const fitKeyRef = useRef(fitKey); // 지난번에 화면을 맞춘 조건
   const fittedPickRef = useRef<number | null>(null); // 지난번에 길에 맞춰 확대한 고른 코스
+  const flyingRef = useRef(false); // 고른 코스로 날아가는 중(말풍선은 다 날아간 뒤에 엶)
   useEffect(() => {
     pickRef.current = onPick;
   }, [onPick]);
@@ -245,11 +246,19 @@ export function CourseMap({
         // 번호를 눌러 고른 코스: 그 코스 길이 화면에 꽉 차게 확대.
         // 위쪽은 말풍선(약 230px) 자리를 비워 둠 — 안 비우면 말풍선이 열리며 지도를 밀어 올려 길 아래쪽이 잘렸음
         const top = Math.min(230, Math.round(map.getSize().y * 0.45));
-        map.fitBounds(L.latLngBounds(routePoints([picked])), {
-          paddingTopLeft: [24, top],
-          paddingBottomRight: [24, 24],
-          maxZoom: ROUTE_MAX_ZOOM,
-        });
+        const bounds = L.latLngBounds(routePoints([picked]));
+        const fit = { paddingTopLeft: [24, top] as Leaflet.PointTuple, paddingBottomRight: [24, 24] as Leaflet.PointTuple, maxZoom: ROUTE_MAX_ZOOM };
+        if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+          map.fitBounds(bounds, fit); // 움직임 줄이기를 켠 사람에게는 바로 맞춤
+        } else {
+          // 툭 바뀌지 않게 0.8초 동안 부드럽게 날아가며 확대. 길은 먼저 그려 날아가는 동안에도 보이게
+          drawRoute(p, picked);
+          flyingRef.current = true;
+          map.flyToBounds(bounds, { ...fit, duration: 0.8 });
+          map.once("moveend", () => {
+            flyingRef.current = false;
+          });
+        }
         fittedPickRef.current = picked.id;
         p.fitted = true;
       } else if (!pickedId && fittedPickRef.current !== null) {
@@ -268,8 +277,13 @@ export function CourseMap({
         }
         p.fitted = true;
       }
-      // 고른 코스는 번호를 다시 그린 뒤에도 말풍선·길을 그대로 보여 줌
-      (pickedMarker as Leaflet.Marker | null)?.openPopup();
+      // 고른 코스는 번호를 다시 그린 뒤에도 말풍선·길을 그대로 보여 줌.
+      // 날아가는 중에 열면 말풍선이 지도를 끌어당겨(autoPan) 움직임이 끊겨서 다 날아간 뒤에 엶
+      const openPicked = () => {
+        if (!cancelled) (pickedMarker as Leaflet.Marker | null)?.openPopup();
+      };
+      if (flyingRef.current) map.once("moveend", openPicked);
+      else openPicked();
     });
     return () => {
       cancelled = true;
