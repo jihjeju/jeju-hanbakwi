@@ -112,3 +112,30 @@ def test_route_outside_jeju_and_down(client, monkeypatch):
     monkeypatch.setattr(weather, "_fetch", down)
     r = client.get("/weather", params={"lat": 33.36, "lng": 126.35})
     assert r.status_code == 503 and "날씨" in r.json()["detail"]
+
+
+def with_sun(data):
+    """가짜 응답에 오늘·내일 일출·일몰을 붙임"""
+    data["daily"] = {"time": ["2026-12-03", "2026-12-04"], "sunrise": ["2026-12-03T07:22", "2026-12-04T07:23"],
+                     "sunset": ["2026-12-03T17:24", "2026-12-04T17:24"]}
+    return data
+
+
+def test_sunrise_sunset_of_today():
+    assert weather.build(with_sun(om()))["sun"] == {"sunrise": "2026-12-03T07:22", "sunset": "2026-12-03T17:24"}
+    # 밤 12시가 넘으면 그날(4일) 것
+    assert weather.build(with_sun(om(now="2026-12-04T00:30")))["sun"]["sunset"] == "2026-12-04T17:24"
+
+
+def test_sun_missing_does_not_break_weather():
+    assert weather.build(om())["sun"] is None  # daily 없음
+    data = with_sun(om())
+    data["daily"]["sunset"] = []  # 모양이 틀림
+    w = weather.build(data)
+    assert w["sun"] is None and w["level"] == "good"
+
+
+def test_route_has_sun(client, monkeypatch):
+    monkeypatch.setattr(weather, "_fetch", lambda lat, lng: with_sun(om()))
+    body = client.get("/weather", params={"lat": 33.36, "lng": 126.35}).json()
+    assert body["sun"] == {"sunrise": "2026-12-03T07:22", "sunset": "2026-12-03T17:24"}

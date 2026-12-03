@@ -8,8 +8,8 @@ from typing import Literal
 from fastapi import APIRouter, Depends, HTTPException, Query
 
 from repo import get_repo
-from schemas import Course, CourseList
-from services import courses
+from schemas import Course, CourseList, TodayCourses
+from services import courses, today, weather
 from services.access import STATUSES
 
 router = APIRouter(tags=["러닝 코스"])
@@ -56,6 +56,19 @@ def list_courses(
         access=access_list or None,
         fav=fav_list or None,
     )
+
+
+# /courses/{course_id} 보다 먼저 적어야 "today" 가 코스 id 로 읽히지 않습니다.
+@router.get("/courses/today", response_model=TodayCourses)
+def today_courses(
+    lat: float | None = Query(default=None, ge=-90, le=90, description="기준 위치 (없으면 제주시청)"),
+    lng: float | None = Query(default=None, ge=-180, le=180),
+    repo=Depends(get_repo),
+):
+    try:
+        return today.today_courses(repo, lat, lng)
+    except weather.WeatherUnavailable:
+        raise HTTPException(status_code=503, detail="날씨 정보를 잠시 가져올 수 없어요.")
 
 
 @router.get("/courses/{course_id}", response_model=Course)

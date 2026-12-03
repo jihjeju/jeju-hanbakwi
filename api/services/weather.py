@@ -132,11 +132,22 @@ def judge(now: dict, hours: list[dict], code: int) -> tuple[str, str]:
     return "good", f"{now['label']}{temp} · 바람 초속 {wind:.0f}m. 달리기 좋은 날이에요."
 
 
+def parse_sun(data: dict, today: str) -> dict | None:
+    """오늘(제주 시각 날짜) 해 뜨는·지는 시각. 받은 자료에 없거나 모양이 다르면 None — 날씨는 그대로 보여 주게."""
+    daily = data.get("daily") or {}
+    try:
+        i = daily["time"].index(today)
+        return {"sunrise": daily["sunrise"][i], "sunset": daily["sunset"][i]}
+    except (KeyError, ValueError, IndexError, TypeError, AttributeError):
+        return None
+
+
 def build(data: dict) -> dict:
     """Open-Meteo 응답 → 화면에 줄 모양 (docs/api.md 의 GET /weather)"""
     now, hours, codes = parse(data)
     level, advice = judge(now, hours, next(iter(codes)))
-    return {"now": now, "hours": hours, "level": level, "advice": advice, "source": SOURCE}
+    sun = parse_sun(data, now["time"][:10])
+    return {"now": now, "hours": hours, "level": level, "advice": advice, "sun": sun, "source": SOURCE}
 
 
 def _fetch(lat: float, lng: float) -> dict:
@@ -147,6 +158,7 @@ def _fetch(lat: float, lng: float) -> dict:
             "longitude": lng,
             "current": "temperature_2m,apparent_temperature,weather_code,wind_speed_10m,wind_gusts_10m",
             "hourly": "temperature_2m,weather_code,wind_speed_10m,precipitation_probability",
+            "daily": "sunrise,sunset",  # 코스 상세의 "몇 시 전에 출발하세요" 용
             "wind_speed_unit": "ms",
             "timezone": "Asia/Seoul",
             "forecast_days": 2,  # 밤에 봐도 앞으로 6시간이 다음 날로 이어지게
