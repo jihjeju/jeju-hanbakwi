@@ -23,14 +23,14 @@ export function CourseShape({ shape, oreums = [], showNames = false, label, clas
       className={`flex items-center justify-center bg-primary-soft ${className}`}
     >
       <svg viewBox="0 0 100 100" className="h-full w-full" aria-hidden="true">
-        <path d={g.d} fill="none" stroke="white" strokeWidth={6} strokeLinejoin="round" strokeLinecap="round" />
+        <path d={g.d} fill="none" stroke="var(--color-surface)" strokeWidth={6} strokeLinejoin="round" strokeLinecap="round" />
         <path d={g.d} fill="none" className="stroke-primary" strokeWidth={3} strokeLinejoin="round" strokeLinecap="round" />
         {g.oreums.map((o) => (
           <g key={o.name}>
             <path
               d={oreumMarkPath(o.x, o.y, showNames ? 4 : 5)}
               fill="var(--color-oreum)"
-              stroke="white"
+              stroke="var(--color-surface)"
               strokeWidth={1.5}
               strokeLinejoin="round"
             />
@@ -42,7 +42,7 @@ export function CourseShape({ shape, oreums = [], showNames = false, label, clas
                 fontSize={4.5}
                 fontWeight={700}
                 fill="var(--color-ink)"
-                stroke="white"
+                stroke="var(--color-surface)"
                 strokeWidth={1.6}
                 paintOrder="stroke"
               >
@@ -52,7 +52,7 @@ export function CourseShape({ shape, oreums = [], showNames = false, label, clas
           </g>
         ))}
         {/* 출발점: 감귤색 고리. 오름에서 출발하는 코스도 고리 안에 ▲ 가 보이게 속을 비웁니다. */}
-        <circle cx={g.start[0]} cy={g.start[1]} r={showNames ? 6 : 7} fill="none" stroke="white" strokeWidth={4} />
+        <circle cx={g.start[0]} cy={g.start[1]} r={showNames ? 6 : 7} fill="none" stroke="var(--color-surface)" strokeWidth={4} />
         <circle cx={g.start[0]} cy={g.start[1]} r={showNames ? 6 : 7} fill="none" className="stroke-accent" strokeWidth={2.2} />
       </svg>
     </div>

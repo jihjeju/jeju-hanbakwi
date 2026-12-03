@@ -6,6 +6,21 @@ export type Gender = "none" | "female" | "male";
 export type Level = "beginner" | "intermediate" | "advanced";
 export type Band = "" | "0-3" | "3-5" | "5-10" | "10-";
 
+/** 프로필 그림: 직접 그린 제주 일러스트 10개 중 하나 (그림은 components/JejuAvatar.tsx, 앱 profile.dart 와 같은 이름) */
+export const AVATARS = [
+  { id: "dolharubang", label: "돌하르방" },
+  { id: "hallabong", label: "한라봉" },
+  { id: "tangerine", label: "감귤" },
+  { id: "haenyeo", label: "해녀" },
+  { id: "pony", label: "조랑말" },
+  { id: "camellia", label: "동백꽃" },
+  { id: "hallasan", label: "한라산" },
+  { id: "seongsan", label: "성산일출봉" },
+  { id: "canola", label: "유채꽃" },
+  { id: "dolphin", label: "남방큰돌고래" },
+] as const;
+export type AvatarId = (typeof AVATARS)[number]["id"];
+
 export type Profile = {
   gender: Gender; // 선택 (계산에는 쓰지 않음)
   age: number | null; // 선택 (계산에는 쓰지 않음)
@@ -13,9 +28,10 @@ export type Profile = {
   paceSec: number; // 평소 1km 에 걸리는 초 — 예상 시간 계산
   level: Level; // 러닝 수준 — 추천 난이도
   band: Band; // 선호 거리 — 추천 거리 칩
+  avatar: AvatarId | null; // 프로필 그림 (고르기 전에는 사람 모양)
 };
 
-export const DEFAULT_PROFILE: Profile = { gender: "none", age: null, weightKg: 65, paceSec: 390, level: "intermediate", band: "" };
+export const DEFAULT_PROFILE: Profile = { gender: "none", age: null, weightKg: 65, paceSec: 390, level: "intermediate", band: "", avatar: null };
 
 const BASE_PACE_SEC = 390; // 서버 기본 페이스 6'30"
 const CLIMB_M_PER_MIN = 20;
@@ -50,6 +66,7 @@ export function parseProfile(raw: string | null): Profile {
       paceSec: clampNum(v.paceSec, 180, 720) ?? DEFAULT_PROFILE.paceSec,
       level: v.level === "beginner" || v.level === "advanced" ? v.level : "intermediate",
       band: BANDS.some((b) => b.value === v.band) ? (v.band as Band) : "",
+      avatar: AVATARS.some((a) => a.id === v.avatar) ? (v.avatar as AvatarId) : null,
     };
   } catch {
     return DEFAULT_PROFILE;

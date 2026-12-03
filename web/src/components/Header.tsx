@@ -10,6 +10,7 @@ import { myCoursesHref } from "@/lib/courseMarks";
 import { BRAND, NAV_ITEMS } from "@/lib/brand";
 import { ProfileButton } from "./ProfileDialogs";
 import { SearchBox } from "./SearchBox";
+import { ThemeToggle } from "./ThemeToggle";
 
 // 좁은 화면(휴대폰)에서는 메뉴가 한 줄에 들어가게 그림만 보여 주는 메뉴 (글자는 화면 읽기 프로그램용으로 남김)
 const MOBILE_ICON: Record<string, typeof Info> = { "/artrun": Spline, "/chat": MessageCircle, "/about": Info };
@@ -91,6 +92,10 @@ export function Header({ oreumNames = [] }: { oreumNames?: string[] }) {
           >
             <House size={18} aria-hidden="true" />
           </button>
+          {/* 해·달 스위치: 밝은 화면 ↔ 어두운 화면. 휴대폰 폭에서는 한 줄에 다 들어가지 않아 프로필 창 안에만 둠 */}
+          <div className="hidden sm:flex">
+            <ThemeToggle />
+          </div>
           {/* 맨 오른쪽: 동그란 프로필 (누르면 내 정보 보기·고치기) */}
           <ProfileButton />
         </div>

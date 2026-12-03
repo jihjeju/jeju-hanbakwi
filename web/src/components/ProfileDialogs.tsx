@@ -3,11 +3,13 @@
 // 오른쪽 위 동그란 프로필 버튼(누르면 내 정보 보기·고치기 창)과, 처음 들어왔을 때 한 번 뜨는 인사 창.
 // 인사 창: ① 로그인(구글 — 아직 준비 중) 또는 비회원으로 시작 ② 내 정보 입력(건너뛸 수 있음).
 // 내 정보는 이 브라우저에만 저장(hooks/useProfile).
-import { UserRound, X } from "lucide-react";
+import { X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { useProfile } from "@/hooks/useProfile";
-import { BANDS, LEVELS, formatPace } from "@/lib/profile";
+import { AVATARS, BANDS, LEVELS, formatPace } from "@/lib/profile";
+import { JejuAvatar } from "./JejuAvatar";
+import { ThemeToggle } from "./ThemeToggle";
 import { ProfileForm } from "./ProfileForm";
 import { btnOutline, btnPrimary } from "./ui";
 
@@ -21,7 +23,7 @@ function Dialog({ title, onClose, children }: { title: string; onClose?: () => v
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
   return createPortal(
-    <div className="fixed inset-0 z-[2000] flex items-end justify-center bg-ink/40 p-0 sm:items-center sm:p-4" onClick={onClose}>
+    <div className="scrim fixed inset-0 z-[2000] flex items-end justify-center p-0 sm:items-center sm:p-4" onClick={onClose}>
       <div
         role="dialog"
         aria-modal="true"
@@ -60,9 +62,10 @@ export function ProfileButton() {
         onClick={() => setOpen(true)}
         aria-label="내 프로필"
         title="내 프로필"
-        className={`grid size-8 place-items-center rounded-full border md:size-9 ${saved ? "border-primary bg-primary text-white" : "border-line bg-surface text-muted hover:border-primary"}`}
+        className={`grid size-8 shrink-0 place-items-center rounded-full border-2 md:size-9 ${saved ? "border-primary" : "border-line hover:border-primary"}`}
       >
-        <UserRound size={18} aria-hidden="true" />
+        {/* 고른 제주 그림(없으면 사람 모양) */}
+        <JejuAvatar avatar={profile.avatar} className="size-full" />
       </button>
       {open && (
         <Dialog title="내 프로필" onClose={close}>
@@ -77,11 +80,13 @@ export function ProfileButton() {
           ) : (
             <div className="space-y-4">
               <div className="flex items-center gap-3">
-                <span className="grid size-14 place-items-center rounded-full bg-primary-soft text-primary">
-                  <UserRound size={28} aria-hidden="true" />
-                </span>
+                {/* 프로필 그림: "프로필 고치기"에서 제주 그림 10개 중 고름 */}
+                <JejuAvatar avatar={profile.avatar} className="size-16" />
                 <div>
-                  <p className="font-bold">비회원</p>
+                  <p className="font-bold">
+                    비회원
+                    {profile.avatar && <span className="ml-1.5 text-xs font-semibold text-primary">{AVATARS.find((a) => a.id === profile.avatar)?.label}</span>}
+                  </p>
                   <p className="text-xs text-muted">로그인(구글)은 준비 중이에요. 내 정보는 이 브라우저에만 저장돼요.</p>
                 </div>
               </div>
@@ -100,6 +105,11 @@ export function ProfileButton() {
                   </div>
                 ))}
               </dl>
+              {/* 다크 모드 (휴대폰 폭에서는 위쪽 줄에 자리가 없어 여기서 바꿈) */}
+              <div className="flex items-center justify-between rounded-card border border-line px-3 py-2 text-sm">
+                <span className="font-semibold">다크 모드</span>
+                <ThemeToggle />
+              </div>
               {!saved && <p className="text-xs text-muted">아직 기본값(65kg · 6&apos;30&quot;)으로 계산하고 있어요.</p>}
               <button type="button" onClick={() => setEditing(true)} className={btnPrimary}>
                 프로필 고치기

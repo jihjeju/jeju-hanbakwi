@@ -4,18 +4,21 @@
 // 처음 인사 창과 오른쪽 위 프로필 창에서 같이 씁니다. 계산은 lib/profile.ts.
 import { useState } from "react";
 import {
+  AVATARS,
   BANDS,
   LEVELS,
   formatPace,
   parsePace,
   personalKcal,
   personalMinutes,
+  type AvatarId,
   type Band,
   type Gender,
   type Level,
   type Profile,
 } from "@/lib/profile";
 import { formatMinutes } from "@/lib/course";
+import { JejuAvatar } from "./JejuAvatar";
 import { btnOutline, btnPrimary, chip } from "./ui";
 
 const GENDERS: { value: Gender; label: string }[] = [
@@ -43,6 +46,7 @@ export function ProfileForm({
   const [gender, setGender] = useState<Gender>(initial.gender);
   const [level, setLevel] = useState<Level>(initial.level);
   const [band, setBand] = useState<Band>(initial.band);
+  const [avatar, setAvatar] = useState<AvatarId | null>(initial.avatar);
 
   const weightKg = Number(weight);
   const paceSec = parsePace(pace);
@@ -50,7 +54,7 @@ export function ProfileForm({
   const weightOk = Number.isFinite(weightKg) && weightKg >= 30 && weightKg <= 150;
   const ageOk = ageNum === null || (Number.isInteger(ageNum) && ageNum >= 10 && ageNum <= 90);
   const ok = weightOk && paceSec !== null && ageOk;
-  const draft: Profile = { gender, age: ageOk ? ageNum : null, weightKg: weightOk ? weightKg : initial.weightKg, paceSec: paceSec ?? initial.paceSec, level, band };
+  const draft: Profile = { gender, age: ageOk ? ageNum : null, weightKg: weightOk ? weightKg : initial.weightKg, paceSec: paceSec ?? initial.paceSec, level, band, avatar };
 
   return (
     <form
@@ -60,6 +64,28 @@ export function ProfileForm({
         if (ok) onSave(draft);
       }}
     >
+      {/* 프로필 그림: 직접 그린 제주 그림 10개 중 하나 (다시 누르면 고르기 전으로) */}
+      <fieldset className="space-y-1.5">
+        <legend className="text-sm font-semibold">
+          프로필 그림 <span className="font-normal text-muted">{avatar ? `· ${AVATARS.find((a) => a.id === avatar)?.label}` : "(선택)"}</span>
+        </legend>
+        <div className="grid grid-cols-5 gap-2">
+          {AVATARS.map((a) => (
+            <button
+              key={a.id}
+              type="button"
+              aria-pressed={avatar === a.id}
+              aria-label={a.label}
+              title={a.label}
+              onClick={() => setAvatar(avatar === a.id ? null : a.id)}
+              className={`mx-auto rounded-full p-0.5 transition-shadow ${avatar === a.id ? "ring-3 ring-primary" : "ring-1 ring-line hover:ring-primary"}`}
+            >
+              <JejuAvatar avatar={a.id} className="size-12" />
+            </button>
+          ))}
+        </div>
+      </fieldset>
+
       <div className="grid grid-cols-2 gap-3">
         <label className="space-y-1 text-sm">
           <span className="block font-semibold">몸무게</span>

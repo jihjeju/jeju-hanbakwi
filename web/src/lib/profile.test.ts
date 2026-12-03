@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_PROFILE, formatPace, parsePace, parseProfile, personalKcal, personalMinutes, recommendedFilters } from "./profile";
+import { AVATARS, DEFAULT_PROFILE, formatPace, parsePace, parseProfile, personalKcal, personalMinutes, recommendedFilters } from "./profile";
 
 describe("내 정보 (개인 맞춤)", () => {
   it("기본값은 서버 계산과 같음 (4.8km·오르막 96m → 36분, 325kcal)", () => {
@@ -18,9 +18,17 @@ describe("내 정보 (개인 맞춤)", () => {
     expect(parseProfile(null)).toBe(DEFAULT_PROFILE);
     expect(parseProfile("{oops")).toBe(DEFAULT_PROFILE);
     const p = parseProfile('{"gender":"female","age":31,"weightKg":55,"paceSec":360,"level":"beginner","band":"3-5"}');
-    expect(p).toEqual({ gender: "female", age: 31, weightKg: 55, paceSec: 360, level: "beginner", band: "3-5" });
+    expect(p).toEqual({ gender: "female", age: 31, weightKg: 55, paceSec: 360, level: "beginner", band: "3-5", avatar: null });
     const bad = parseProfile('{"gender":"x","age":200,"weightKg":5,"paceSec":10,"level":"pro","band":"99"}');
     expect(bad).toEqual(DEFAULT_PROFILE);
+  });
+
+  it("프로필 그림: 제주 그림 10개 중 하나만, 모르는 이름은 고르기 전(null)", () => {
+    expect(AVATARS).toHaveLength(10);
+    expect(new Set(AVATARS.map((a) => a.id)).size).toBe(10);
+    expect(parseProfile('{"avatar":"dolharubang"}').avatar).toBe("dolharubang");
+    expect(parseProfile('{"avatar":"pikachu"}').avatar).toBeNull();
+    expect(parseProfile('{"weightKg":70}').avatar).toBeNull(); // 그림이 생기기 전에 저장한 정보도 그대로 읽힘
   });
 
   it("페이스 글: 6:30·6분 30초·6 → 초, 이상한 값은 null", () => {

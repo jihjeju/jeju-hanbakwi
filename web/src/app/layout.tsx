@@ -5,21 +5,25 @@ import { Header } from "@/components/Header";
 import { WelcomeDialog } from "@/components/ProfileDialogs";
 import { getOreumNames } from "@/lib/api";
 import { BRAND } from "@/lib/brand";
+import { THEME_INIT_SCRIPT } from "@/lib/theme";
 
 export const metadata: Metadata = {
   title: { default: `${BRAND.name} - ${BRAND.tagline}`, template: `%s | ${BRAND.name}` },
   description: BRAND.description,
 };
 
-// 브라우저 주소창 색 (globals.css 의 primary 와 같은 값)
-export const viewport: Viewport = { themeColor: "#2E9E5B" };
+// 브라우저 주소창 색 (globals.css 의 primary 와 같은 값). colorScheme: 기기가 밝게·어둡게 둘 다 그릴 수 있음을 알림
+export const viewport: Viewport = { themeColor: "#2E9E5B", colorScheme: "light dark" };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   // 검색 칸 추천용 오름 이름 (서버에서 한 번 받아 1시간 기억)
   const oreumNames = await getOreumNames();
   return (
-    <html lang="ko">
+    // suppressHydrationWarning: 아래 코드가 그리기 전에 class="dark" 를 붙여 서버 HTML 과 달라지는 것은 일부러임
+    <html lang="ko" suppressHydrationWarning>
       <head>
+        {/* 다크 모드: 화면이 그려지기 전에 테마를 정해 밝은 화면이 깜빡이지 않게 (lib/theme.ts) */}
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
         {/* Pretendard 글꼴. 불러오지 못하면 globals.css 의 시스템 글꼴로 대체됩니다. */}
         <link
           rel="stylesheet"

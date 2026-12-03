@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* dark: 는 기기 설정이 아니라 <html class="dark"> 를 따름(해·달 스위치로 고른 것, lib/theme.ts) */
+@custom-variant dark (&:where(.dark, .dark *));
+
 /*
   디자인 토큰 — 브랜드를 바꾸려면 이 값 몇 개만 고치세요. (설명: docs/design.md)
   @theme 안에 --color-이름 으로 적으면 bg-이름, text-이름, border-이름 처럼 바로 쓸 수 있습니다.
@@ -36,6 +39,30 @@
 @theme static {
   --color-oreum: #8a5a3b; /* 화산송이 갈색: 코스 모양 그림의 오름 ▲ */
   --color-crown: #ffc83d; /* 왕관 노랑: 지도에서 완주한 코스 번호 위 왕관 (normal 노랑보다 밝아 노란 번호 위에서도 보임) */
+
+  /* 프로필 그림(제주 일러스트, components/JejuAvatar.tsx)에서만 쓰는 색 */
+  --color-stone: #7b8580; /* 현무암 회색: 돌하르방 */
+  --color-stone-dark: #4a524e; /* 짙은 현무암: 돌하르방 눈·모자, 해녀 물옷, 조랑말 갈기 */
+  --color-sea: #3a8fc7; /* 제주 바다: 해녀·성산일출봉·돌고래 */
+  --color-camellia: #d63b4a; /* 동백 빨강 */
+  --color-skin: #f2c6a0; /* 해녀 얼굴 */
+}
+
+/*
+  어두운 화면(다크 모드): <html class="dark"> 일 때 위 토큰 값만 바꿉니다. 화면 코드는 그대로(bg-surface, text-ink …).
+  primary·accent·난이도 색은 어두운 바탕에서도 읽혀서 그대로 두고, 글자로 쓰는 진한 색만 밝게 올립니다.
+*/
+.dark {
+  color-scheme: dark; /* 스크롤바·입력 칸도 어둡게 */
+  --color-primary-dark: #4cc47f; /* 어두운 바탕에서는 "더 진한 초록" 대신 밝은 초록이 눈에 띔 */
+  --color-primary-soft: #1d3a29;
+  --color-ink: #e4ebe6;
+  --color-muted: #9aa9a0;
+  --color-line: #2e3b33;
+  --color-sand: #0f1612;
+  --color-surface: #18221c;
+  --color-normal-ink: #f0c24a;
+  --color-hard: #f0703c;
 }
 
 body {
@@ -48,6 +75,11 @@ body {
 :focus-visible {
   outline: 3px solid var(--color-accent);
   outline-offset: 2px;
+}
+
+/* 화면 위에 뜨는 창 뒤의 어두운 막 (밝게·어둡게 모두 검정으로 — ink 는 다크 모드에서 밝아지므로) */
+.scrim {
+  background: rgb(0 0 0 / 0.45);
 }
 
 /* 칩 가로 스크롤 줄에서 스크롤바를 숨깁니다. */
@@ -199,7 +231,7 @@ body {
 .course-pin--hill .course-pin__crown {
   position: absolute;
   left: 11px;
-  top: -7px; /* 왕관 아래가 꼭대기(y≈7)에 걸쳐야 씌운 것처럼 보임 (더 위면 떠 보였음) */
+  top: -3px; /* 왕관 아래(y=9)가 꼭대기(y≈7)보다 내려와 모자처럼 씌워 보이게 (-7 은 떠 보였음) */
 }
 .course-pin--hill b {
   position: absolute;
@@ -210,4 +242,34 @@ body {
   color: #fff;
   font: 800 12px/1 var(--font-sans);
   text-shadow: 0 1px 1px rgb(0 0 0 / 0.25);
+}
+
+/*
+  어두운 화면의 지도: 바탕 지도를 뒤집어(invert) 어둡게 하고 색상은 다시 돌려(hue-rotate) 바다는 파랗게.
+  Leaflet 이 흰색으로 그리는 말풍선·이름표·확대 버튼도 카드 색으로.
+*/
+.dark .leaflet-tile-pane {
+  filter: invert(1) hue-rotate(180deg) brightness(0.9) contrast(0.9);
+}
+.dark .map-illust .leaflet-tile-pane {
+  filter: invert(1) hue-rotate(180deg) saturate(0.5) brightness(0.85) contrast(0.85);
+}
+.dark .leaflet-container {
+  background: var(--color-sand);
+}
+.dark .leaflet-popup-content-wrapper,
+.dark .leaflet-popup-tip,
+.dark .leaflet-bar a,
+.dark .leaflet-control-attribution {
+  background: var(--color-surface);
+  color: var(--color-ink);
+  border-color: var(--color-line);
+}
+.dark .leaflet-tooltip.oreum-label {
+  background: color-mix(in srgb, var(--color-surface) 90%, transparent);
+}
+.dark .km-pin {
+  border-color: var(--color-surface);
+  background: var(--color-ink);
+  color: var(--color-surface);
 }

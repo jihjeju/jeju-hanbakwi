@@ -297,16 +297,16 @@ function shapeSvg(shape: [number, number][], oreums: ViaOreum[] = []): string | 
   const marks = g.oreums
     .map(
       (o) =>
-        `<path d="${oreumMarkPath(o.x, o.y)}" fill="var(--color-oreum)" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/>` +
-        `<text x="${o.x}" y="${(o.y + 15).toFixed(1)}" text-anchor="middle" font-size="6" font-weight="700" fill="var(--color-ink)" stroke="#fff" stroke-width="2" paint-order="stroke">${escapeHtml(o.name)}</text>`,
+        `<path d="${oreumMarkPath(o.x, o.y)}" fill="var(--color-oreum)" stroke="var(--color-surface)" stroke-width="1.5" stroke-linejoin="round"/>` +
+        `<text x="${o.x}" y="${(o.y + 15).toFixed(1)}" text-anchor="middle" font-size="6" font-weight="700" fill="var(--color-ink)" stroke="var(--color-surface)" stroke-width="2" paint-order="stroke">${escapeHtml(o.name)}</text>`,
     )
     .join("");
   return (
     `<svg viewBox="0 0 100 100" aria-hidden="true">` +
-    `<path d="${g.d}" fill="none" stroke="#fff" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>` +
+    `<path d="${g.d}" fill="none" stroke="var(--color-surface)" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>` +
     `<path d="${g.d}" fill="none" stroke="var(--color-primary)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>` +
     marks +
-    `<circle cx="${g.start[0]}" cy="${g.start[1]}" r="7" fill="none" stroke="#fff" stroke-width="4"/>` +
+    `<circle cx="${g.start[0]}" cy="${g.start[1]}" r="7" fill="none" stroke="var(--color-surface)" stroke-width="4"/>` +
     `<circle cx="${g.start[0]}" cy="${g.start[1]}" r="7" fill="none" stroke="var(--color-accent)" stroke-width="2.2"/></svg>`
   );
 }

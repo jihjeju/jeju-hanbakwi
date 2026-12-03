@@ -46,7 +46,7 @@ export function ElevationChart({ profile, onHover }: Props) {
       <div className="relative">
         {at !== null && (
           <p
-            className="pointer-events-none absolute -top-1 z-10 -translate-x-1/2 -translate-y-full whitespace-nowrap rounded-pill bg-ink px-2.5 py-1 text-xs font-semibold text-white"
+            className="pointer-events-none absolute -top-1 z-10 -translate-x-1/2 -translate-y-full whitespace-nowrap rounded-pill bg-ink px-2.5 py-1 text-xs font-semibold text-surface"
             style={{ left: `${Math.min(Math.max((x / W) * 100, 12), 88)}%` }}
             aria-live="polite"
           >
@@ -69,7 +69,7 @@ export function ElevationChart({ profile, onHover }: Props) {
           {at !== null && (
             <g>
               <line x1={x} x2={x} y1={0} y2={H} className="stroke-ink/40" strokeWidth={1} vectorEffect="non-scaling-stroke" />
-              <circle cx={x} cy={yOf(ele)} r={5} className="fill-ink stroke-white" strokeWidth={2} vectorEffect="non-scaling-stroke" />
+              <circle cx={x} cy={yOf(ele)} r={5} className="fill-ink stroke-surface" strokeWidth={2} vectorEffect="non-scaling-stroke" />
             </g>
           )}
         </svg>
