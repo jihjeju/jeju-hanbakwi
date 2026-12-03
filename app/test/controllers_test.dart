@@ -47,6 +47,9 @@ void main() {
       expect(c.mapFitVersion, start + 1);
       await c.setDifficulty('어려움');
       expect(c.mapFitVersion, start + 2);
+      await c.pick(c.items[0]);
+      await c.unpick(); // 원래 목록으로: 고른 코스에 맞췄던 지도를 목록 전체에 다시 맞춤
+      expect(c.mapFitVersion, start + 3);
     });
 
     test('지도에서 고르기: 고른 코스 맨 위 + 그 출발점 기준 가까운 코스, 원래 목록으로', () async {

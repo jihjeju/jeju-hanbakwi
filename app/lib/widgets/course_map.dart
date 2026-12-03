@@ -55,6 +55,15 @@ void fitWhenSized(MapController map, CameraFit fit, bool Function() mounted, [in
   WidgetsBinding.instance.scheduleFrame(); // 다음 장면이 오도록
 }
 
+/// 코스 길이 크게 보이게 확대할 때의 가장 큰 확대 정도 (짧은 코스도 너무 가까이 붙지 않게)
+const double routeMaxZoom = 15;
+
+/// 코스들의 실제 길(shape)이 모두 들어오는 범위. 길 자료가 없는 코스는 출발점으로.
+/// (출발점 번호만으로 맞추면 길이 화면 밖으로 삐져나가서, 고르거나 검색했을 때 길 전체가 크게 보이게 함)
+LatLngBounds routeBounds(List<CourseSummary> courses) => LatLngBounds.fromPoints([
+  for (final c in courses) ...(c.shape.isEmpty ? [LatLng(c.startLat, c.startLng)] : [for (final p in c.shape) _ll(p)]),
+]);
+
 /// 출발점 번호: 난이도 색 오름(언덕) 모양 + 가운데 번호. 웹 mapStyle.ts 의 SVG 와 같은 모양(40×34 기준).
 class HillPin extends StatelessWidget {
   const HillPin({super.key, required this.number, required this.color, this.scale = 1});
@@ -195,9 +204,18 @@ class _TrianglePainter extends CustomPainter {
 /// 코스 찾기 지도: 기준 위치(감귤 점) + 코스 출발점 번호(난이도 색). 번호를 누르면 [onTap].
 /// 고른 코스([picked])가 있으면 그 코스의 길(초록 선)과 지나는 오름 ▲·이름표를 그립니다.
 /// 지도는 처음과 조건(거리·난이도·정렬·검색)을 바꿨을 때만 번호에 맞춰 화면을 잡고([fitVersion]),
-/// "더 보기"나 번호를 눌러 목록이 바뀔 때는 보던 확대 정도를 그대로 둡니다.
+/// "더 보기"로 목록이 늘 때는 보던 확대 정도를 그대로 둡니다.
+/// 번호를 눌러 코스를 고르면 그 코스 길이 크게 보이게 확대하고, 검색했을 때([fitToRoutes])는 찾은 코스들의 길에 맞춥니다.
 class CourseMap extends StatefulWidget {
-  const CourseMap({super.key, required this.courses, required this.center, this.picked, this.fitVersion = 0, required this.onTap});
+  const CourseMap({
+    super.key,
+    required this.courses,
+    required this.center,
+    this.picked,
+    this.fitVersion = 0,
+    this.fitToRoutes = false,
+    required this.onTap,
+  });
 
   final List<CourseSummary> courses;
   final ({double lat, double lng, String label}) center;
@@ -205,6 +223,9 @@ class CourseMap extends StatefulWidget {
 
   /// 이 값이 바뀌면 지도를 지금 번호들에 맞춰 다시 잡습니다(거리·난이도 등 조건을 바꿨을 때, 컨트롤러의 mapFitVersion).
   final int fitVersion;
+
+  /// 검색 중이면 true: 기준 위치(제주시청)는 빼고 찾은 코스들의 길에 맞춰 크게 보여 줌
+  final bool fitToRoutes;
   final void Function(CourseSummary course) onTap;
 
   @override
@@ -223,18 +244,28 @@ class _CourseMapState extends State<CourseMap> {
   List<CourseSummary> get courses => widget.courses;
   CourseSummary? get picked => widget.picked;
 
-  /// 기준 위치 + 지금 번호들이 모두 들어오는 화면
+  /// 기준 위치 + 지금 번호들이 모두 들어오는 화면. 검색 중이면 찾은 코스들의 길이 크게 보이는 화면.
   CameraFit get _fit {
+    if (widget.fitToRoutes && courses.isNotEmpty) return _routeFit(courses);
     final center = widget.center;
     final points = [LatLng(center.lat, center.lng), for (final c in courses) LatLng(c.startLat, c.startLng)];
     return CameraFit.bounds(bounds: LatLngBounds.fromPoints(points), padding: const EdgeInsets.all(28), maxZoom: 13);
   }
 
+  CameraFit _routeFit(List<CourseSummary> cs) =>
+      CameraFit.bounds(bounds: routeBounds(cs), padding: const EdgeInsets.all(32), maxZoom: routeMaxZoom);
+
   @override
   void didUpdateWidget(CourseMap old) {
     super.didUpdateWidget(old);
-    // 조건을 바꿔 새 목록이 오면 그 번호들이 다 보이게 다시 잡음 (예: 10km~ 코스는 멀리 있어서 안 보였음)
-    if (widget.fitVersion != old.fitVersion && courses.isNotEmpty) fitWhenSized(_map, _fit, () => mounted);
+    final p = picked;
+    if (p != null && p.id != old.picked?.id) {
+      // 번호를 눌러 고른 코스: 그 코스 길이 화면에 꽉 차게 확대
+      fitWhenSized(_map, _routeFit([p]), () => mounted);
+    } else if (widget.fitVersion != old.fitVersion && courses.isNotEmpty) {
+      // 조건을 바꿔 새 목록이 오면 그 번호들이 다 보이게 다시 잡음 (예: 10km~ 코스는 멀리 있어서 안 보였음)
+      fitWhenSized(_map, _fit, () => mounted);
+    }
   }
 
   @override

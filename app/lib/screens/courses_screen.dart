@@ -98,7 +98,14 @@ class _CoursesScreenState extends State<CoursesScreen> {
                       // 목록이 처음 올 때 한 번 만들고, 그 뒤로는 번호만 바뀝니다. 조건을 바꾸면 새 번호에 맞춰 다시 잡음.
                       child: c.items.isEmpty && c.loading
                           ? const ColoredBox(color: AppColors.primarySoft, child: LoadingView())
-                          : CourseMap(courses: c.items, center: defaultPosition, picked: c.picked, fitVersion: c.mapFitVersion, onTap: _tapPin),
+                          : CourseMap(
+                              courses: c.items,
+                              center: defaultPosition,
+                              picked: c.picked,
+                              fitVersion: c.mapFitVersion,
+                              fitToRoutes: c.q.isNotEmpty, // 검색하면 찾은 코스 길이 크게 보이게
+                              onTap: _tapPin,
+                            ),
                     ),
                   ),
                   const SizedBox(height: 16),

@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:jeju_hanbakwi/app.dart';
 import 'package:jeju_hanbakwi/search_history.dart';
 import 'package:jeju_hanbakwi/models/course.dart';
@@ -60,5 +61,56 @@ void main() {
     expect(find.byType(Image), findsNothing);
     expect(find.byType(CourseShapeView), findsWidgets);
     expect(find.textContaining('사진:'), findsNothing);
+  });
+
+  test('코스 길 범위: 길(shape) 점이 모두 들어가고, 길이 없으면 출발점', () {
+    final b = routeBounds([course(id: 1, lat: 33.36, lng: 126.35), course(id: 2, lat: 33.40, lng: 126.50)]);
+    expect(b.south, 33.36);
+    expect(b.north, closeTo(33.41, 1e-9)); // 2번 코스 길의 북쪽 끝
+    expect(b.east, closeTo(126.51, 1e-9));
+    final noShape = CourseSummary.fromJson(courseJson(id: 3, lat: 33.5, lng: 126.6)..['shape'] = []);
+    expect(routeBounds([noShape]).center.latitude, closeTo(33.5, 1e-9));
+  });
+
+  testWidgets('번호를 눌러 고르면 그 코스 길이 크게 보이게 확대, 검색이면 찾은 코스 길에 맞춤', (tester) async {
+    final courses = [for (var i = 1; i <= 5; i++) course(id: i, lat: 33.30 + i * 0.03, lng: 126.30 + i * 0.05)];
+    Widget map({CourseSummary? picked, bool fitToRoutes = false, int fit = 0}) => MaterialApp(
+      home: Center(
+        child: SizedBox(
+          width: 360,
+          height: 300,
+          child: CourseMap(
+            courses: courses,
+            center: (lat: 33.4996, lng: 126.5312, label: '제주시청'),
+            picked: picked,
+            fitVersion: fit,
+            fitToRoutes: fitToRoutes,
+            onTap: (_) {},
+          ),
+        ),
+      ),
+    );
+    double zoom() => tester.widget<FlutterMap>(find.byType(FlutterMap)).mapController!.camera.zoom;
+    LatLng mid() => tester.widget<FlutterMap>(find.byType(FlutterMap)).mapController!.camera.center;
+
+    await tester.pumpWidget(map());
+    await tester.pump();
+    await tester.pump();
+    final listZoom = zoom();
+    expect(listZoom, lessThanOrEqualTo(13));
+
+    await tester.pumpWidget(map(picked: courses[2]));
+    await tester.pump();
+    await tester.pump();
+    expect(zoom(), greaterThan(listZoom + 1)); // 고른 코스 길(약 1km)에 맞춰 크게
+    expect(zoom(), lessThanOrEqualTo(routeMaxZoom));
+    expect(mid().latitude, closeTo(courses[2].startLat + 0.005, 0.003)); // 그 코스 길 가운데
+
+    // 검색: 기준 위치(제주시청)는 빼고 찾은 코스 하나의 길에 맞춤
+    await tester.pumpWidget(map(fitToRoutes: true, fit: 1));
+    await tester.pump();
+    await tester.pump();
+    expect(zoom(), lessThan(listZoom + 3)); // 다섯 코스가 다 들어오게
+    expect(mid().longitude, closeTo(126.455, 0.02)); // 코스들 가운데 (제주시청 126.53 쪽으로 끌리지 않음)
   });
 }

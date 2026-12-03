@@ -142,10 +142,10 @@ class CoursesController extends ChangeNotifier with SafeNotifier {
     notifyListeners();
   }
 
-  /// "원래 목록으로"
+  /// "원래 목록으로" — 고른 코스에 맞춰 확대했던 지도를 다시 목록 전체에 맞춤
   Future<void> unpick() {
     picked = null;
-    return reload();
+    return reload(refitMap: true);
   }
 
   Future<void> reload({bool refitMap = false}) async {
