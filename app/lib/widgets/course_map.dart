@@ -6,6 +6,7 @@ import 'package:latlong2/latlong.dart' hide Path; // 그리기용 Path(dart:ui)�
 import 'package:url_launcher/url_launcher.dart';
 
 import '../format.dart';
+import '../locate.dart';
 import '../models/course.dart';
 import '../theme.dart';
 
@@ -273,6 +274,7 @@ class CourseMap extends StatefulWidget {
     this.fitToRoutes = false,
     this.ranIds = const [],
     required this.onTap,
+    this.onLocate,
   });
 
   final List<CourseSummary> courses;
@@ -288,6 +290,10 @@ class CourseMap extends StatefulWidget {
   /// 완주한 코스 번호들: 지도 번호 위에 노란 왕관
   final List<int> ranIds;
   final void Function(CourseSummary course) onTap;
+
+  /// 지도 오른쪽 위 "내 위치" 버튼을 누르면 부름. 찾은 위치를 돌려주면 지도가 그곳으로 부드럽게 옮겨 갑니다(못 찾으면 null).
+  /// 없으면 버튼을 그리지 않습니다.
+  final Future<Position?> Function()? onLocate;
 
   @override
   State<CourseMap> createState() => _CourseMapState();
@@ -341,6 +347,18 @@ class _CourseMapState extends State<CourseMap> with SingleTickerProviderStateMix
     final center = widget.center;
     final points = [LatLng(center.lat, center.lng), for (final c in courses) LatLng(c.startLat, c.startLng)];
     return CameraFit.bounds(bounds: LatLngBounds.fromPoints(points), padding: const EdgeInsets.all(28), maxZoom: 13);
+  }
+
+  /// 내 위치 버튼: 찾으면 그 둘레(약 1km 안팎, 확대 14)가 보이게 부드럽게 옮김
+  bool _locating = false; // 버튼을 눌러 찾는 중이면 도는 표시
+
+  Future<void> _locate() async {
+    setState(() => _locating = true);
+    final p = await widget.onLocate?.call();
+    if (!mounted) return;
+    setState(() => _locating = false);
+    if (p == null) return;
+    _animateTo(CameraFit.coordinates(coordinates: [LatLng(p.lat, p.lng)], maxZoom: 14, minZoom: 14));
   }
 
   CameraFit _routeFit(List<CourseSummary> cs) =>
@@ -416,6 +434,34 @@ class _CourseMapState extends State<CourseMap> with SingleTickerProviderStateMix
           ],
         ),
         osmAttribution,
+        if (widget.onLocate != null)
+          Align(
+            alignment: Alignment.topRight,
+            child: Padding(
+              padding: const EdgeInsets.all(10),
+              child: Tooltip(
+                message: '내 위치로',
+                child: Material(
+                  color: AppColors.surface,
+                  shape: const CircleBorder(),
+                  elevation: 2,
+                  child: InkWell(
+                    customBorder: const CircleBorder(),
+                    onTap: _locating ? null : _locate,
+                    child: SizedBox(
+                      width: 40,
+                      height: 40,
+                      child: Center(
+                        child: _locating
+                            ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                            : Icon(Icons.my_location, size: 22, color: AppColors.primary, semanticLabel: '내 위치로'),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
       ],
     );
   }

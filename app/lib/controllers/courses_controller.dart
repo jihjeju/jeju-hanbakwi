@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 
 import '../api/api_client.dart';
 import '../format.dart';
+import '../locate.dart';
 import '../models/course.dart';
 import '../search_history.dart';
 import 'safe_notifier.dart';
@@ -9,11 +10,14 @@ import 'safe_notifier.dart';
 /// 코스 찾기 화면의 상태: 거리 칩 · 난이도 · 정렬 · 검색어 · 개수("더 보기") · 지도에서 고른 코스 · 목록.
 /// 웹의 첫 화면(app/page.tsx + useCourseFilters)과 같은 규칙입니다. 위젯을 쓰지 않아 화면 없이 테스트합니다.
 class CoursesController extends ChangeNotifier with SafeNotifier {
-  CoursesController({required this.api, SearchHistoryStore? history, List<int> fav = const []})
+  CoursesController({required this.api, SearchHistoryStore? history, List<int> fav = const [], this.locate})
     : history = history ?? MemorySearchHistoryStore(),
       fav = List.unmodifiable(fav);
 
   final ApiClient api;
+
+  /// 휴대폰 위치 읽기 (없으면 늘 제주시청 기준 — 테스트·위치 없는 기기)
+  final LocateFn? locate;
 
   /// 최근 검색어를 저장하는 곳 (앱은 휴대폰에, 테스트는 메모리에)
   final SearchHistoryStore history;
@@ -31,9 +35,26 @@ class CoursesController extends ChangeNotifier with SafeNotifier {
   /// 지도에서 고른 코스. 있으면 목록 = 고른 코스 + 전체 코스 중 그 출발점에서 가까운 10개(조건과 상관없이)
   CourseSummary? picked;
 
-  /// 거리를 잴 기준 위치 (앱은 아직 내 위치를 쓰지 않아 제주시청)
-  final double lat = defaultPosition.lat;
-  final double lng = defaultPosition.lng;
+  /// 거리를 잴 기준 위치 — "가까운 순"은 내 위치 기준. 위치를 못 찾았거나 제주도 밖이면 제주시청.
+  ({double lat, double lng, String label}) base = defaultPosition;
+  double get lat => base.lat;
+  double get lng => base.lng;
+
+  /// 지금 기준이 내 위치인지
+  bool get usingMyPosition => !identical(base, defaultPosition);
+
+  /// 찾고 있는 중이면 그 일 (앱을 열 때 찾는 중에 위치 버튼을 누르면 새로 찾지 않고 같은 답을 기다림)
+  Future<Position?>? _locating;
+
+  /// 내 위치를 못 쓴 까닭 (지도 위치 버튼을 눌렀을 때 알림으로 보여 줌). 내 위치를 쓰면 null
+  String? locateNote;
+
+  /// 목록 위 "거리는 … 기준" 한 줄
+  String get baseText => usingMyPosition
+      ? '거리는 내 위치 기준이에요.'
+      : locateNote == null
+      ? '거리는 ${defaultPosition.label} 기준이에요.'
+      : '내 위치를 쓸 수 없어 거리는 ${defaultPosition.label} 기준이에요.';
 
   // ---- 결과 ----
   List<CourseSummary> items = [];
@@ -59,8 +80,42 @@ class CoursesController extends ChangeNotifier with SafeNotifier {
   bool get canMore => picked == null && total > items.length && size < listMax;
 
   /// 화면이 처음 열릴 때 한 번
+  /// 목록은 제주시청 기준으로 먼저 보여 주고(위치 찾기는 길게 15초 걸림), 내 위치를 찾으면 그 기준으로 다시 받습니다.
   Future<void> start() async {
-    await Future.wait([_loadNames(), _loadSearches(), reload()]);
+    await Future.wait([_loadNames(), _loadSearches(), reload(), locateMe(refitMap: true)]);
+  }
+
+  /// 내 위치를 찾아 기준으로 삼고 목록을 다시 받음. 찾은 위치(약 10m 단위)를 돌려주고, 못 찾으면 null.
+  /// [refitMap] 이면 지도를 새 목록에 맞춤(앱을 열 때). 지도 위치 버튼은 지도가 직접 내 위치로 옮기므로 false.
+  Future<Position?> locateMe({bool refitMap = false}) {
+    if (locate == null) return Future.value(null);
+    return _locating ??= _locate(locate!, refitMap).whenComplete(() => _locating = null);
+  }
+
+  Future<Position?> _locate(LocateFn find, bool refitMap) async {
+    Position? found;
+    try {
+      final p = await find();
+      if (isDisposed) return null;
+      if (inJeju(p.lat, p.lng)) {
+        found = roundPosition(p.lat, p.lng); // 서버에 보내는 위치는 약 10m 단위로만
+        base = (lat: found.lat, lng: found.lng, label: '내 위치');
+        locateNote = null;
+      } else {
+        base = defaultPosition;
+        locateNote = '내 위치가 제주도 밖이라 ${defaultPosition.label} 기준으로 보여 드려요.';
+      }
+    } on LocateException catch (e) {
+      if (isDisposed) return null;
+      locateNote = e.message;
+    } catch (_) {
+      if (isDisposed) return null;
+      locateNote = '내 위치를 찾지 못했어요.';
+    }
+    notifyListeners();
+    // 지도에서 코스를 고른 동안은 "가까운 10개" 목록이라 그대로 두고, "원래 목록으로" 때 새 기준으로 받음
+    if (found != null && picked == null) await reload(refitMap: refitMap);
+    return found;
   }
 
   Future<void> _loadSearches() async {

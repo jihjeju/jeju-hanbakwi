@@ -58,17 +58,18 @@ class AccessBadge extends StatelessWidget {
 
 /// 코스 카드 한 장: 번호 · 종류 · 난이도 · 이름 · 거리/시간/오르막 · 안내 줄 · 오른쪽 코스 모양 그림(사진은 쓰지 않음)
 class CourseCard extends StatelessWidget {
-  const CourseCard({super.key, required this.course, this.index, this.note, this.highlight = false, required this.onTap});
+  const CourseCard({super.key, required this.course, this.index, this.note, this.highlight = false, this.awayFrom = '제주시청', required this.onTap});
 
   final CourseSummary course;
   final int? index; // 코스 고유 번호(no) — 지도 번호와 같음
   final String? note; // 출발점 거리 대신 보여 줄 글(예: "고른 코스 출발점에서 1.2km")
   final bool highlight; // 지도에서 고른 코스(초록 테두리)
+  final String awayFrom; // 출발점 거리를 잰 곳 ("내 위치" · "제주시청")
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final away = note ?? (course.awayM == null ? '' : '출발점까지 ${formatAway(course.awayM)}');
+    final away = note ?? (course.awayM == null ? '' : '출발점까지 ${formatAway(course.awayM, from: awayFrom)}');
     return Card(
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppRadius.card),

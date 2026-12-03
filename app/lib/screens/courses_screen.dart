@@ -8,6 +8,7 @@ import '../brand.dart';
 import '../controllers/course_marks_controller.dart';
 import '../controllers/courses_controller.dart';
 import '../format.dart';
+import '../locate.dart';
 import '../models/course.dart';
 import '../theme.dart';
 import '../widgets/course_card.dart';
@@ -41,7 +42,7 @@ class _CoursesScreenState extends State<CoursesScreen> {
     if (_c == null) {
       final scope = AppScope.of(context);
       _marks = scope.marks..addListener(_onMarks);
-      _c = CoursesController(api: scope.api, history: scope.history, fav: scope.marks.fav);
+      _c = CoursesController(api: scope.api, history: scope.history, fav: scope.marks.fav, locate: scope.locate);
       if (widget.recommend) {
         final rec = recommendedFilters(scope.profile.profile);
         _c!
@@ -66,6 +67,15 @@ class _CoursesScreenState extends State<CoursesScreen> {
 
   void _open(CourseSummary course) {
     Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => CourseDetailScreen(courseId: course.id)));
+  }
+
+  /// 지도 "내 위치" 버튼: 못 찾으면 까닭을 알림으로
+  Future<Position?> _locate() async {
+    final p = await _c!.locateMe();
+    if (p == null && mounted && _c!.locateNote != null) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(_c!.locateNote!)));
+    }
+    return p;
   }
 
   void _tapPin(CourseSummary course) {
@@ -125,12 +135,13 @@ class _CoursesScreenState extends State<CoursesScreen> {
                               listenable: AppScope.of(context).marks,
                               builder: (context, _) => CourseMap(
                                 courses: c.items,
-                                center: defaultPosition,
+                                center: c.base, // 내 위치(못 찾으면 제주시청) — 감귤 점
                                 picked: c.picked,
                                 fitVersion: c.mapFitVersion,
                                 fitToRoutes: c.q.isNotEmpty, // 검색하면 찾은 코스 길이 크게 보이게
                                 ranIds: AppScope.of(context).marks.ran, // 완주한 코스는 번호 위에 노란 왕관
                                 onTap: _tapPin,
+                                onLocate: _locate,
                               ),
                             ),
                     ),
@@ -148,6 +159,7 @@ class _CoursesScreenState extends State<CoursesScreen> {
                         course: c.items[i],
                         index: courseNumber(c.items[i].no, i),
                         highlight: c.picked != null && i == 0,
+                        awayFrom: c.base.label,
                         note: c.picked != null && i > 0 && c.items[i].awayM != null
                             ? '고른 코스 출발점에서 ${formatDistance(c.items[i].awayM!)}'
                             : null,
@@ -318,20 +330,10 @@ class _Filters extends StatelessWidget {
               ),
               const SizedBox(width: 6),
             ],
-            const Spacer(),
-            DropdownButton<String>(
-              value: c.sort,
-              underline: const SizedBox.shrink(),
-              borderRadius: BorderRadius.circular(AppRadius.card),
-              items: [for (final s in sorts) DropdownMenuItem(value: s.value, child: Text(s.label, style: const TextStyle(fontSize: 13)))],
-              onChanged: (v) => v == null ? null : c.setSort(v),
-            ),
           ],
         ),
-        Text(
-          '거리는 ${defaultPosition.label} 기준이에요.',
-          style: TextStyle(fontSize: 12, color: AppColors.muted),
-        ),
+        const SizedBox(height: 4),
+        Text(c.baseText, style: TextStyle(fontSize: 12, color: AppColors.muted)),
       ],
     );
   }
@@ -360,7 +362,17 @@ class _ListHeader extends StatelessWidget {
               ),
             ),
             if (picked != null)
-              TextButton.icon(onPressed: c.unpick, icon: const Icon(Icons.refresh, size: 16), label: const Text('원래 목록으로')),
+              TextButton.icon(onPressed: c.unpick, icon: const Icon(Icons.refresh, size: 16), label: const Text('원래 목록으로'))
+            else
+              // 정렬은 이 목록의 순서라 목록 제목 줄 오른쪽 끝에 둠 (가까운 순 = 내 위치 기준)
+              DropdownButton<String>(
+                value: c.sort,
+                isDense: true,
+                underline: const SizedBox.shrink(),
+                borderRadius: BorderRadius.circular(AppRadius.card),
+                items: [for (final s in sorts) DropdownMenuItem(value: s.value, child: Text(s.label, style: const TextStyle(fontSize: 13)))],
+                onChanged: (v) => v == null ? null : c.setSort(v),
+              ),
           ],
         ),
         if (picked != null)

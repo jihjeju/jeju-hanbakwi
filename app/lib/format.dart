@@ -31,6 +31,9 @@ const difficulties = ['쉬움', '보통', '어려움'];
 /// 위치를 모를 때 기준점: 제주시청 (웹과 같음)
 const defaultPosition = (lat: 33.4996, lng: 126.5312, label: '제주시청');
 
+/// 제주도 안인지 (서버 artrun_live.JEJU_BOX 와 같은 범위). 밖이면 "가까운 순"을 제주시청 기준으로 둡니다.
+bool inJeju(double lat, double lng) => lat >= 33.1 && lat <= 33.6 && lng >= 126.1 && lng <= 127.0;
+
 /// 카드·지도에 쓸 번호: 코스 고유 번호(no). 예전 서버 응답처럼 번호가 없으면(0) 목록 순서(index+1)로 대신함 (웹 courseNo 와 같음)
 int courseNumber(int no, int index) => no > 0 ? no : index + 1;
 
