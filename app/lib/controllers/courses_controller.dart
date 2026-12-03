@@ -35,7 +35,7 @@ class CoursesController extends ChangeNotifier with SafeNotifier {
   /// 지도에서 고른 코스. 있으면 목록 = 고른 코스 + 전체 코스 중 그 출발점에서 가까운 10개(조건과 상관없이)
   CourseSummary? picked;
 
-  /// 거리를 잴 기준 위치 — "가까운 순"은 내 위치 기준. 위치를 못 찾았거나 제주도 밖이면 제주시청.
+  /// 거리를 잴 기준 위치 — 처음엔 제주시청, 지도 ◎ 로 내 위치를 켜면 내 위치(못 찾았거나 제주도 밖이면 그대로 제주시청).
   ({double lat, double lng, String label}) base = defaultPosition;
   double get lat => base.lat;
   double get lng => base.lng;
@@ -53,7 +53,7 @@ class CoursesController extends ChangeNotifier with SafeNotifier {
   String get baseText => usingMyPosition
       ? '거리는 내 위치 기준이에요.'
       : locateNote == null
-      ? '거리는 ${defaultPosition.label} 기준이에요.'
+      ? '거리는 ${defaultPosition.label} 기준이에요. 지도의 ◎ 를 누르면 내 위치 기준으로 바뀌어요.'
       : '내 위치를 쓸 수 없어 거리는 ${defaultPosition.label} 기준이에요.';
 
   // ---- 결과 ----
@@ -80,13 +80,13 @@ class CoursesController extends ChangeNotifier with SafeNotifier {
   bool get canMore => picked == null && total > items.length && size < listMax;
 
   /// 화면이 처음 열릴 때 한 번
-  /// 목록은 제주시청 기준으로 먼저 보여 주고(위치 찾기는 길게 15초 걸림), 내 위치를 찾으면 그 기준으로 다시 받습니다.
+  /// 처음에는 제주시청 기준. 내 위치는 사용자가 지도의 ◎ 버튼으로 켤 때만 씁니다(웹의 "내 위치" 버튼과 같음).
   Future<void> start() async {
-    await Future.wait([_loadNames(), _loadSearches(), reload(), locateMe(refitMap: true)]);
+    await Future.wait([_loadNames(), _loadSearches(), reload()]);
   }
 
   /// 내 위치를 찾아 기준으로 삼고 목록을 다시 받음. 찾은 위치(약 10m 단위)를 돌려주고, 못 찾으면 null.
-  /// [refitMap] 이면 지도를 새 목록에 맞춤(앱을 열 때). 지도 위치 버튼은 지도가 직접 내 위치로 옮기므로 false.
+  /// 지도 ◎ 버튼이 부름 — 지도는 버튼이 직접 내 위치로 옮기므로 기본은 지도를 다시 맞추지 않음([refitMap]).
   Future<Position?> locateMe({bool refitMap = false}) {
     if (locate == null) return Future.value(null);
     return _locating ??= _locate(locate!, refitMap).whenComplete(() => _locating = null);
