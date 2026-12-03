@@ -66,3 +66,15 @@ export type ArtCandidate = {
 };
 export type ArtRun = { shape: ArtShape; zone: ArtZone; candidates: ArtCandidate[]; source: string };
 export type ArtShapes = { shapes: ArtShape[]; zones: ArtZone[] };
+
+// 러닝 코스 코치 챗봇 — docs/api.md "POST /chat"
+export type ChatTurn = { role: "user" | "bot"; text: string };
+export type ChatConditions = {
+  band: string; // "" · 0-3 · 3-5 · 5-10 · 10-
+  difficulty: string;
+  area: string; // "" · 제주시 · 서귀포시 · 동부 · 서부
+  max_minutes: number | null;
+  keyword: string; // 오름 이름 일부
+};
+export type ChatCourse = CourseSummary & { reason: string };
+export type ChatReply = { mode: "ai" | "rule"; answer: string; conditions: ChatConditions; courses: ChatCourse[] };

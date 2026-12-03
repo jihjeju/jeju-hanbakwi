@@ -5,7 +5,7 @@
 
 import { LIST_ACCESS, LIST_SIZE, type CourseFilters } from "./course";
 import { buildQuery } from "./format";
-import type { ArtRun, Course, CourseList, CourseSummary } from "./types";
+import type { ArtRun, ChatReply, ChatTurn, Course, CourseList, CourseSummary } from "./types";
 
 // .env.local 에서 바꿉니다. 비어 있으면 내 컴퓨터의 서버를 부릅니다.
 const API_URL = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000").replace(/\/+$/, "");
@@ -100,4 +100,26 @@ export async function getArtrunNear(lat: number, lng: number, exclude = ""): Pro
     if (e instanceof ApiError && e.status === 503) throw new ApiError(503, "길찾기 서버가 응답하지 않아요. 잠시 후 다시 눌러 주세요.");
     throw e;
   }
+}
+
+/**
+ * 러닝 코스 코치 챗봇: 질문과 최근 대화를 보내면 DB 코스 중에서 고른 추천 답을 받습니다.
+ * 서버가 AI 에게 두 번 물어(한 번에 20초까지) 길게는 40초 넘게 걸릴 수 있어 50초까지 기다립니다.
+ */
+export async function postChat(body: { message: string; history: ChatTurn[]; lat?: number; lng?: number }): Promise<ChatReply> {
+  let res: Response;
+  try {
+    res = await fetch(`${API_URL}/chat`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+      cache: "no-store", // 질문마다 답이 달라서 기억해 두지 않음
+      signal: AbortSignal.timeout(50_000),
+    });
+  } catch {
+    throw new ApiError(0, "서버에 연결하지 못했어요. 잠시 후 다시 보내 주세요.");
+  }
+  if (res.status === 422) throw new ApiError(422, "질문은 1~300자로 보내 주세요.");
+  if (!res.ok) throw new ApiError(res.status, `서버가 요청을 처리하지 못했어요. (${res.status})`);
+  return (await res.json()) as ChatReply;
 }

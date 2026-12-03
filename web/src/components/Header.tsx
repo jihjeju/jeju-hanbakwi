@@ -4,7 +4,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Suspense } from "react";
-import { Heart, Info, Mountain, Spline } from "lucide-react";
+import { Heart, Info, MessageCircle, Mountain, Spline } from "lucide-react";
 import { useCourseMarks } from "@/hooks/useCourseMarks";
 import { myCoursesHref } from "@/lib/courseMarks";
 import { BRAND, NAV_ITEMS } from "@/lib/brand";
@@ -12,7 +12,7 @@ import { ProfileButton } from "./ProfileDialogs";
 import { SearchBox } from "./SearchBox";
 
 // 좁은 화면(휴대폰)에서는 메뉴가 한 줄에 들어가게 그림만 보여 주는 메뉴 (글자는 화면 읽기 프로그램용으로 남김)
-const MOBILE_ICON: Record<string, typeof Info> = { "/artrun": Spline, "/about": Info };
+const MOBILE_ICON: Record<string, typeof Info> = { "/artrun": Spline, "/chat": MessageCircle, "/about": Info };
 
 // 지금 주소가 메뉴의 href 에 해당하는지("/" 는 코스 상세(/courses/..)도 포함)
 function isActive(pathname: string, href: string) {
@@ -35,10 +35,10 @@ export function Header({ oreumNames = [] }: { oreumNames?: string[] }) {
         </Link>
         <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
           {/* 검색 칸은 주소의 검색어를 읽어서 Suspense 로 감쌉니다(정적 화면도 미리 만들 수 있게) */}
-          <Suspense fallback={<div className="h-9 w-[6.5rem] sm:w-44" />}>
+          <Suspense fallback={<div className="h-9 w-24 sm:w-44" />}>
             <SearchBox oreumNames={oreumNames} />
           </Suspense>
-          <nav aria-label="주요 메뉴" className="flex shrink-0 items-center gap-1">
+          <nav aria-label="주요 메뉴" className="flex shrink-0 items-center gap-0.5 sm:gap-1">
             {/* 내 코스(즐겨찾기·완주한 코스): 좁은 화면에서도 들어가게 ♥ 그림만 */}
             <Link
               href={myCoursesHref(marks)}
@@ -59,7 +59,7 @@ export function Header({ oreumNames = [] }: { oreumNames?: string[] }) {
                   key={item.href}
                   href={item.href}
                   aria-current={active ? "page" : undefined}
-                  className={`rounded-pill px-2.5 py-1.5 text-sm font-semibold transition-colors sm:px-3 md:px-4 md:py-2 ${
+                  className={`rounded-pill px-1.5 py-1.5 text-sm font-semibold transition-colors sm:px-3 md:px-4 md:py-2 ${
                     active ? "bg-primary text-white" : "text-ink hover:bg-sand"
                   }`}
                 >

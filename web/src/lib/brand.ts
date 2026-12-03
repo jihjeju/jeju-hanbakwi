@@ -10,5 +10,20 @@ export const BRAND = {
 export const NAV_ITEMS = [
   { href: "/", label: "코스 찾기" },
   { href: "/artrun", label: "아트런" },
+  { href: "/chat", label: "코치" },
   { href: "/about", label: "기준 안내" },
 ] as const;
+
+// 러닝 코스 코치 챗봇 문구
+export const COACH = {
+  title: "러닝 코스 코치",
+  intro: "달리고 싶은 조건을 말로 알려 주세요. 제주오름의 코스 중에서 골라 이유·예상 시간·출입 주의·팁과 함께 추천해요.",
+  placeholder: "예) 초보인데 1시간 안쪽, 제주시 근처",
+  examples: [
+    "초보인데 1시간 안쪽, 제주시 근처, 오르막 적은 코스",
+    "오늘 비 오는데 짧게 뛸 곳",
+    "서귀포에서 10km 넘게 힘들게 뛰고 싶어",
+  ],
+  ruleBadge: "간단 추천",
+  ruleHelp: "AI 를 쓸 수 없어 조건으로만 고른 답이에요.",
+};
