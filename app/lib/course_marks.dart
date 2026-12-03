@@ -14,6 +14,9 @@ const Marks emptyMarks = (fav: <int>[], ran: <int>[]);
 /// 목록에 있으면 빼고, 없으면 맨 앞에 넣기
 List<int> toggleId(List<int> list, int id) => list.contains(id) ? list.where((x) => x != id).toList() : [id, ...list];
 
+/// 이 코스를 완주했나 — 상세의 ✓ 버튼과 첫 화면 지도의 왕관이 같은 답을 쓰도록 한 곳에 (웹 hasRun 과 같음)
+bool hasRun(Marks m, int id) => m.ran.contains(id);
+
 /// 저장해 둔 글(JSON)을 표시로 — 깨졌거나 이상한 값이면 빈 표시
 Marks parseMarks(String? raw) {
   if (raw == null || raw.isEmpty) return emptyMarks;

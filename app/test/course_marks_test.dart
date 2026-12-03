@@ -36,6 +36,14 @@ void main() {
     expect(s.text, endsWith('https://x.app/courses/7'));
   });
 
+  test('완주했나: 완주 목록에 있는 코스만 (즐겨찾기만 한 코스는 아님)', () {
+    const marks = (fav: [1, 2], ran: [2, 9]);
+    expect(hasRun(marks, 9), isTrue);
+    expect(hasRun(marks, 2), isTrue);
+    expect(hasRun(marks, 1), isFalse);
+    expect(hasRun(emptyMarks, 9), isFalse);
+  });
+
   test('표시 컨트롤러: 불러오기 · 누르기 · 저장', () async {
     final store = MemoryCourseMarksStore((fav: [2], ran: <int>[]));
     final m = CourseMarksController(store: store);
@@ -83,15 +91,18 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
 
-    // ♥ · ✓ 는 그림만 (글자 없음) — 이름은 툴팁으로
+    // ♥ 는 그림만 (글자 없음) — 이름은 툴팁으로. ✓ 는 글자로 완주했는지 보여 줌
     expect(find.text('즐겨찾기'), findsNothing);
     await tester.tap(find.byTooltip('즐겨찾기'));
     await tester.pump();
     expect(marks.isFav(1), isTrue);
     expect(find.byIcon(Icons.favorite), findsOneWidget);
-    await tester.tap(find.byTooltip('완주했어요'));
+    expect(find.text('완주했어요'), findsNothing);
+    await tester.tap(find.text('완주 표시'));
     await tester.pump();
     expect(marks.isRan(1), isTrue);
+    expect(find.text('완주했어요'), findsOneWidget);
+    expect(find.text('완주 표시'), findsNothing);
     await tester.tap(find.text('공유하기'));
     await tester.pump();
     expect(shared.single, contains('/courses/1'));

@@ -11,6 +11,7 @@ class AppColors {
   static const primarySoft = Color(0xFFE6F4EC); // 옅은 초록 바탕(번호 동그라미, 지나는 오름 칩)
   static const accent = Color(0xFFF2994A); // 감귤: 기준 위치, 출발점 고리, 검색에서 맞은 글자
   static const oreum = Color(0xFF8A5A3B); // 화산송이 갈색: 오름 ▲
+  static const crown = Color(0xFFFFC83D); // 왕관 노랑: 지도에서 완주한 코스 번호 위 왕관 (normal 보다 밝아 노란 번호 위에서도 보임)
   static const ink = Color(0xFF1E2A22); // 본문 글자
   static const muted = Color(0xFF66736B); // 보조 글자
   static const line = Color(0xFFE3E8E4); // 테두리

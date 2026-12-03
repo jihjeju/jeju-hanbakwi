@@ -65,12 +65,14 @@ LatLngBounds routeBounds(List<CourseSummary> courses) => LatLngBounds.fromPoints
 ]);
 
 /// 출발점 번호: 난이도 색 오름(언덕) 모양 + 가운데 번호. 웹 mapStyle.ts 의 SVG 와 같은 모양(40×34 기준).
+/// [crowned] 면 완주한 코스: 오름 꼭대기에 노란 왕관을 씌웁니다.
 class HillPin extends StatelessWidget {
-  const HillPin({super.key, required this.number, required this.color, this.scale = 1});
+  const HillPin({super.key, required this.number, required this.color, this.scale = 1, this.crowned = false});
 
   final int number;
   final Color color;
   final double scale;
+  final bool crowned;
 
   @override
   Widget build(BuildContext context) {
@@ -78,8 +80,16 @@ class HillPin extends StatelessWidget {
       width: 40 * scale,
       height: 34 * scale,
       child: Stack(
+        clipBehavior: Clip.none, // 왕관은 번호 칸 위로 삐져나옴(누르는 자리는 그대로)
         children: [
           Positioned.fill(child: CustomPaint(painter: _HillPainter(color))),
+          // 왕관 아래(y=12)가 꼭대기(y≈7)에 걸쳐야 씌운 것처럼 보임. 웹(-7)보다 2 내림 — 에뮬레이터에서 -7 은 떠 보였음
+          if (crowned)
+            Positioned(
+              left: 11 * scale,
+              top: -5 * scale,
+              child: CustomPaint(key: const ValueKey('crown'), size: Size(18 * scale, 14 * scale), painter: const _CrownPainter()),
+            ),
           Positioned(
             top: 12 * scale,
             left: 0,
@@ -137,6 +147,37 @@ class _HillPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _HillPainter oldDelegate) => oldDelegate.color != color;
+}
+
+/// 왕관: 뾰족한 끝 3개 (웹 mapStyle.ts 의 왕관 SVG 와 같은 모양, 18×14 기준). 밝은 노랑이라 옅은 검은 테두리
+class _CrownPainter extends CustomPainter {
+  const _CrownPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.scale(size.width / 18, size.height / 14);
+    final crown = Path()
+      ..moveTo(2, 12)
+      ..lineTo(1, 3)
+      ..lineTo(5.5, 7)
+      ..lineTo(9, 1.5)
+      ..lineTo(12.5, 7)
+      ..lineTo(17, 3)
+      ..lineTo(16, 12)
+      ..close();
+    canvas.drawPath(crown, Paint()..color = AppColors.crown);
+    canvas.drawPath(
+      crown,
+      Paint()
+        ..color = const Color(0x73000000)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.3
+        ..strokeJoin = StrokeJoin.round,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _CrownPainter oldDelegate) => false;
 }
 
 /// 지도 출처: 오른쪽 아래 작은 ⓘ 버튼, 누르면 "OpenStreetMap 기여자"(누르면 저작권 페이지)가 펼쳐짐.
@@ -214,6 +255,7 @@ class CourseMap extends StatefulWidget {
     this.picked,
     this.fitVersion = 0,
     this.fitToRoutes = false,
+    this.ranIds = const [],
     required this.onTap,
   });
 
@@ -226,6 +268,9 @@ class CourseMap extends StatefulWidget {
 
   /// 검색 중이면 true: 기준 위치(제주시청)는 빼고 찾은 코스들의 길에 맞춰 크게 보여 줌
   final bool fitToRoutes;
+
+  /// 완주한 코스 번호들: 지도 번호 위에 노란 왕관
+  final List<int> ranIds;
   final void Function(CourseSummary course) onTap;
 
   @override
@@ -368,10 +413,15 @@ class _CourseMapState extends State<CourseMap> with SingleTickerProviderStateMix
       alignment: Alignment.topCenter, // 언덕 바닥이 출발점에 앉도록
       child: Semantics(
         button: true,
-        label: '$number번 ${c.name}',
+        label: widget.ranIds.contains(c.id) ? '$number번 ${c.name}, 완주' : '$number번 ${c.name}',
         child: GestureDetector(
           onTap: () => widget.onTap(c),
-          child: HillPin(number: number, color: toneColor(difficultyTone(c.difficulty)), scale: scale),
+          child: HillPin(
+            number: number,
+            color: toneColor(difficultyTone(c.difficulty)),
+            scale: scale,
+            crowned: widget.ranIds.contains(c.id),
+          ),
         ),
       ),
     );

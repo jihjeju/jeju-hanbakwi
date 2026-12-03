@@ -14,7 +14,7 @@ class CourseMarksController extends ChangeNotifier with SafeNotifier {
   List<int> get fav => _marks.fav;
   List<int> get ran => _marks.ran;
   bool isFav(int id) => _marks.fav.contains(id);
-  bool isRan(int id) => _marks.ran.contains(id);
+  bool isRan(int id) => hasRun(_marks, id);
 
   /// 앱을 켤 때 저장해 둔 표시를 불러옴
   Future<void> load() async {

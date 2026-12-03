@@ -5,6 +5,8 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:jeju_hanbakwi/app.dart';
+import 'package:jeju_hanbakwi/app_scope.dart';
+import 'package:jeju_hanbakwi/course_marks.dart';
 import 'package:jeju_hanbakwi/search_history.dart';
 import 'package:jeju_hanbakwi/models/course.dart';
 import 'package:jeju_hanbakwi/widgets/course_map.dart';
@@ -31,6 +33,30 @@ void main() {
     final options = tester.widget<FlutterMap>(find.byType(FlutterMap)).options;
     expect(options.minZoom, jejuMinZoom);
     expect(jejuMinZoom, greaterThanOrEqualTo(9));
+  });
+
+  testWidgets('완주한 코스는 지도 번호 위에 노란 왕관, 상세에서 완주를 빼면 왕관도 사라짐', (tester) async {
+    tester.view.physicalSize = const Size(1800, 6500);
+    tester.view.devicePixelRatio = 2.6;
+    addTearDown(tester.view.reset);
+    final store = MemoryCourseMarksStore((fav: <int>[], ran: [3]));
+    await tester.pumpWidget(JejuApp(
+      api: FakeApi(courses: [for (var i = 1; i <= 5; i++) course(id: i, name: '코스 $i', away: 1000 + i)]),
+      history: MemorySearchHistoryStore(),
+      marksStore: store,
+    ));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    final crowned = tester.widgetList<HillPin>(find.byType(HillPin)).where((p) => p.crowned).toList();
+    expect(crowned, hasLength(1));
+    expect(find.byKey(const ValueKey('crown')), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('코스 3, 완주')), findsOneWidget);
+
+    // 표시를 빼면(상세의 ✓ 를 다시 누른 것과 같음) 지도가 따라 바뀜
+    AppScope.of(tester.element(find.byType(CourseMap))).marks.toggleRan(3);
+    await tester.pump();
+    expect(find.byKey(const ValueKey('crown')), findsNothing);
   });
 
   testWidgets('번호는 목록 순서가 아니라 코스 고유 번호(no) — 지도 번호와 카드 번호가 같음', (tester) async {

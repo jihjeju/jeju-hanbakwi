@@ -110,13 +110,18 @@ class _CoursesScreenState extends State<CoursesScreen> {
                       // 목록이 처음 올 때 한 번 만들고, 그 뒤로는 번호만 바뀝니다. 조건을 바꾸면 새 번호에 맞춰 다시 잡음.
                       child: c.items.isEmpty && c.loading
                           ? const ColoredBox(color: AppColors.primarySoft, child: LoadingView())
-                          : CourseMap(
-                              courses: c.items,
-                              center: defaultPosition,
-                              picked: c.picked,
-                              fitVersion: c.mapFitVersion,
-                              fitToRoutes: c.q.isNotEmpty, // 검색하면 찾은 코스 길이 크게 보이게
-                              onTap: _tapPin,
+                          // 완주 표시가 바뀌면(상세에서 ✓) 번호 위 왕관도 따라 바뀌게 표시를 듣고 다시 그림
+                          : ListenableBuilder(
+                              listenable: AppScope.of(context).marks,
+                              builder: (context, _) => CourseMap(
+                                courses: c.items,
+                                center: defaultPosition,
+                                picked: c.picked,
+                                fitVersion: c.mapFitVersion,
+                                fitToRoutes: c.q.isNotEmpty, // 검색하면 찾은 코스 길이 크게 보이게
+                                ranIds: AppScope.of(context).marks.ran, // 완주한 코스는 번호 위에 노란 왕관
+                                onTap: _tapPin,
+                              ),
                             ),
                     ),
                   ),

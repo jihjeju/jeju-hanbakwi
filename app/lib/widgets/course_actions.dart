@@ -3,12 +3,13 @@
 import 'package:flutter/material.dart';
 
 import '../app_scope.dart';
+import '../brand.dart';
 import '../config.dart';
 import '../course_marks.dart';
 import '../models/course.dart';
 import '../theme.dart';
 
-/// 코스 상세의 버튼 3개 (웹 CourseActions 와 같음): ♥(즐겨찾기) · ✓(완주) — 그림만 — · 공유하기.
+/// 코스 상세의 버튼 3개 (웹 CourseActions 와 같음): ♥(즐겨찾기, 그림만) · ✓ 완주(글자로 완주했는지 보여 줌) · 공유하기.
 /// 즐겨찾기·완주한 코스는 이 휴대폰에만 저장, 공유는 휴대폰 공유창(카카오톡 등)을 엽니다.
 class CourseActions extends StatelessWidget {
   const CourseActions({super.key, required this.course});
@@ -28,7 +29,7 @@ class CourseActions extends StatelessWidget {
           runSpacing: 8,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            // ♥ · ✓ 는 그림만 (글자 없이). 길게 누르거나 화면 읽기 프로그램은 이름으로 알려 줌
+            // ♥ 는 그림만. 길게 누르거나 화면 읽기 프로그램은 이름으로 알려 줌
             _MarkButton(
               icon: fav ? Icons.favorite : Icons.favorite_border,
               tooltip: '즐겨찾기',
@@ -37,9 +38,10 @@ class CourseActions extends StatelessWidget {
               filled: false,
               onTap: () => marks.toggleFav(course.id),
             ),
-            _MarkButton(
+            // ✓ 만으로는 무슨 뜻인지 몰라서 글자를 붙임: 누르기 전 "완주 표시", 누른 뒤 "완주했어요"
+            _ActionButton(
               icon: Icons.check,
-              tooltip: '완주했어요',
+              label: ran ? CourseMarksText.ranOn : CourseMarksText.ranOff,
               on: ran,
               onColor: AppColors.primary,
               filled: true,
@@ -63,7 +65,7 @@ class CourseActions extends StatelessWidget {
   }
 }
 
-/// 동그란 그림 버튼(♥ · ✓). 켜지면 색이 들어감
+/// 동그란 그림 버튼(♥). 켜지면 색이 들어감
 class _MarkButton extends StatelessWidget {
   const _MarkButton({required this.icon, required this.tooltip, required this.on, required this.onColor, required this.filled, required this.onTap});
   final IconData icon;
