@@ -24,7 +24,8 @@ BIG_ROADS_FILE = Path(__file__).parent.parent / "data" / "artrun_big_roads.json"
 
 JEJU_BOX = (33.1, 33.6, 126.1, 127.0)  # 위도 남·북, 경도 서·동 — 제주도 밖은 받지 않음
 SIZES_M = [1500, 2000, 2600]
-TRIES = 4  # 길찾기를 부르는 횟수 (한 번 누르는 데 몇 초)
+TRIES = 4  # 한 도형마다 놓아 보는 횟수 (한 번에 길찾기 한 번 — 몇 초)
+SHAPE_TRIES = 2  # 첫 도형으로 못 만들면 다른 도형으로 한 번 더
 KEEP = 3
 MAX_BIG_ROAD_PCT = 40
 MAX_POINTS = 200
@@ -94,11 +95,8 @@ def _thin(path: list[list[float]], limit: int) -> list[list[float]]:
     return [path[round(i * k)] for i in range(limit)]
 
 
-def near_artrun(lat: float, lng: float, exclude: str = "", rng: random.Random | None = None, route=None) -> dict:
-    """내 위치(lat, lng)에서 출발하는 아무 도형 아트런. route 는 테스트에서 가짜 길찾기를 넣으려고 받음."""
-    rng = rng or random.Random()
-    route = route or osrm_route
-    shape = rng.choice([s for s in SHAPES if s["key"] != exclude] or SHAPES)
+def _try_shape(shape: dict, lat: float, lng: float, rng: random.Random, route) -> tuple[list[dict], int]:
+    """한 도형을 TRIES 번 놓아 보고 이어 봄 → (후보들, 길찾기 서버 실패 수)"""
     roads, areas = big_roads()
     found, failures = [], 0
     for _ in range(TRIES):
@@ -126,6 +124,21 @@ def near_artrun(lat: float, lng: float, exclude: str = "", rng: random.Random | 
             "path": [[round(x, 5), round(y, 5)] for x, y in _thin(path, MAX_POINTS)],
             "target": [[round(x, 5), round(y, 5)] for x, y in target],
         })
+    return found, failures
+
+
+def near_artrun(lat: float, lng: float, exclude: str = "", rng: random.Random | None = None, route=None) -> dict:
+    """내 위치(lat, lng)에서 출발하는 아무 도형 아트런. route 는 테스트에서 가짜 길찾기를 넣으려고 받음.
+    한 도형으로 후보를 하나도 못 만들면(차도가 많거나 길이 안 이어짐) 다른 도형으로 한 번 더 해 봄."""
+    rng = rng or random.Random()
+    route = route or osrm_route
+    pool = [s for s in SHAPES if s["key"] != exclude] or list(SHAPES)
+    rng.shuffle(pool)
+    shape, found, failures = pool[0], [], 0
+    for shape in pool[:SHAPE_TRIES]:
+        found, failures = _try_shape(shape, lat, lng, rng, route)
+        if found or failures == TRIES:
+            break
     if failures == TRIES:
         raise RouteError
     found.sort(key=lambda c: -c["score"])

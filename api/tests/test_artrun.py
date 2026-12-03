@@ -144,7 +144,9 @@ def test_near_artrun_starts_at_my_position_and_excludes():
 def test_near_artrun_unknown_big_road_outside_data_and_errors():
     r = artrun_live.near_artrun(33.45, 126.30, rng=random.Random(1), route=lambda p: p)  # 애월 쪽: 차도 자료 밖
     assert r["candidates"][0]["big_road_pct"] is None
-    assert artrun_live.near_artrun(33.45, 126.30, route=lambda p: None)["candidates"] == []
+    calls = []
+    assert artrun_live.near_artrun(33.45, 126.30, route=lambda p: calls.append(p))["candidates"] == []
+    assert len(calls) == artrun_live.TRIES * artrun_live.SHAPE_TRIES  # 첫 도형이 안 되면 다른 도형으로 한 번 더
 
     def down(points):
         raise artrun_live.RouteError
