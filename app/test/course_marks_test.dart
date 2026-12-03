@@ -97,12 +97,14 @@ void main() {
     await tester.pump();
     expect(marks.isFav(1), isTrue);
     expect(find.byIcon(Icons.favorite), findsOneWidget);
-    expect(find.text('완주했어요'), findsNothing);
+    // ✓ 완주: 눌러도 글자는 "완주" 그대로, 바탕만 흰색 → 초록
+    Color? ranBg() => tester.widget<Material>(find.ancestor(of: find.text('완주'), matching: find.byType(Material)).first).color;
+    expect(ranBg(), AppColors.surface);
     await tester.tap(find.text('완주'));
     await tester.pump();
     expect(marks.isRan(1), isTrue);
-    expect(find.text('완주했어요'), findsOneWidget);
-    expect(find.text('완주'), findsNothing);
+    expect(find.text('완주'), findsOneWidget);
+    expect(ranBg(), AppColors.primary);
     await tester.tap(find.text('공유하기'));
     await tester.pump();
     expect(shared.single, contains('/courses/1'));

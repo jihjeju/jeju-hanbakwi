@@ -7,10 +7,9 @@ class Brand {
   static const String searchHint = '검색하기';
 }
 
-/// 코스 상세의 ✓(완주) 버튼 글자 (웹 brand.ts 의 COURSE_MARKS 와 같음)
+/// 코스 상세의 ✓(완주) 버튼 글자 (웹 brand.ts 의 COURSE_MARKS 와 같음). 눌러도 글자는 그대로, 겉(초록 바탕)만 바뀜
 class CourseMarksText {
-  static const String ranOff = '완주';
-  static const String ranOn = '완주했어요';
+  static const String ran = '완주';
 }
 
 /// 러닝 코스 코치 챗봇 문구 (웹 brand.ts 의 COACH 와 같음)

@@ -63,9 +63,9 @@ export function CourseActions({ course }: { course: Course }) {
           title={ran ? "완주 빼기" : undefined}
           className={`${base} ${ran ? "border-primary bg-primary text-white" : off}`}
         >
-          {/* ✓ 만으로는 무슨 뜻인지 몰라서 글자를 붙임: 누르기 전 "완주", 누른 뒤 "완주했어요" */}
+          {/* ✓ 만으로는 무슨 뜻인지 몰라서 "완주" 글자를 붙임. 눌렀는지는 글자가 아니라 초록 바탕으로 보여 줌 */}
           <Check size={16} aria-hidden="true" strokeWidth={2.6} />
-          {ran ? COURSE_MARKS.ranOn : COURSE_MARKS.ranOff}
+          {COURSE_MARKS.ran}
         </button>
         <button type="button" onClick={share} className={`${base} ${off}`}>
           <Share2 size={16} aria-hidden="true" /> 공유하기

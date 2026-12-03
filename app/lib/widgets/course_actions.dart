@@ -38,10 +38,10 @@ class CourseActions extends StatelessWidget {
               filled: false,
               onTap: () => marks.toggleFav(course.id),
             ),
-            // ✓ 만으로는 무슨 뜻인지 몰라서 글자를 붙임: 누르기 전 "완주", 누른 뒤 "완주했어요"
+            // ✓ 만으로는 무슨 뜻인지 몰라서 "완주" 글자를 붙임. 눌렀는지는 글자가 아니라 초록 바탕으로 보여 줌
             _ActionButton(
               icon: Icons.check,
-              label: ran ? CourseMarksText.ranOn : CourseMarksText.ranOff,
+              label: CourseMarksText.ran,
               on: ran,
               onColor: AppColors.primary,
               filled: true,

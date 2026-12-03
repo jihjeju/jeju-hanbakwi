@@ -6,10 +6,9 @@ export const BRAND = {
   greeting: "오늘은 어느 오름을 달려 볼까요?",
 };
 
-// 코스 상세의 ✓(완주) 버튼 글자
+// 코스 상세의 ✓(완주) 버튼 글자. 눌러도 글자는 그대로, 겉(초록 바탕)만 바뀜
 export const COURSE_MARKS = {
-  ranOff: "완주",
-  ranOn: "완주했어요",
+  ran: "완주",
 };
 
 // 상단 메뉴
