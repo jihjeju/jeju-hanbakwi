@@ -1,12 +1,14 @@
 // 내 정보(개인 맞춤): 몸무게·평소 페이스로 예상 시간과 칼로리를 다시 계산하고, 러닝 수준·선호 거리로 코스를 추천합니다.
 // 로그인 없이 이 브라우저에만 저장합니다(hooks/useProfile.ts). 순수 함수만 둡니다(profile.test.ts).
+import { buildQuery } from "./format";
+
 // 기본값은 서버 계산과 같음(api/services/course_math.py: 1km 6분 30초 + 오르막 20m 마다 1분, 65kg × km × 1.036).
 
 export type Gender = "none" | "female" | "male";
 export type Level = "beginner" | "intermediate" | "advanced";
 export type Band = "" | "0-3" | "3-5" | "5-10" | "10-";
 
-/** 프로필 그림: 직접 그린 제주 일러스트 10개 중 하나 (그림은 components/JejuAvatar.tsx, 앱 profile.dart 와 같은 이름) */
+/** 프로필 그림: 직접 그린 제주 일러스트 11개 중 하나 (고르기 칸은 여기에 "기본" 사람 모양을 더해 12칸 = 6개씩 2줄) (그림은 components/JejuAvatar.tsx, 앱 profile.dart 와 같은 이름) */
 export const AVATARS = [
   { id: "dolharubang", label: "돌하르방" },
   { id: "hallabong", label: "한라봉" },
@@ -18,6 +20,7 @@ export const AVATARS = [
   { id: "seongsan", label: "성산일출봉" },
   { id: "canola", label: "유채꽃" },
   { id: "dolphin", label: "남방큰돌고래" },
+  { id: "blackpig", label: "흑돼지" },
 ] as const;
 export type AvatarId = (typeof AVATARS)[number]["id"];
 
@@ -95,6 +98,17 @@ export function parsePace(text: string): number | null {
   if (!m) return null;
   const sec = Number(m[1]) * 60 + Number(m[2] ?? 0);
   return Number(m[2] ?? 0) < 60 && sec >= 180 && sec <= 720 ? sec : null;
+}
+
+/** 메뉴 머리의 한 줄 요약: "65kg · 6'30\"/km · 중급" */
+export function profileSummary(p: Profile): string {
+  return `${p.weightKg}kg · ${formatPace(p.paceSec)}/km · ${LEVELS.find((l) => l.value === p.level)?.label ?? ""}`;
+}
+
+/** 내 맞춤 추천 코스 주소: 첫 화면에 선호 거리 + 수준에 맞는 난이도를 건 주소 */
+export function recommendedHref(p: Profile): string {
+  const { band, difficulty } = recommendedFilters(p);
+  return `/${buildQuery({ band, difficulty })}`;
 }
 
 /** 내 맞춤 추천 조건: 선호 거리 + 러닝 수준에 맞는 난이도 */

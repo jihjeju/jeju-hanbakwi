@@ -1,0 +1,107 @@
+"use client";
+
+// 프로필 단추를 누르면 뜨는 말풍선 메뉴의 내용.
+// 새 기능을 만들지 않고 이미 있는 것만 모아 둡니다: 프로필 수정 · 다크 모드 · 내 코스 · 내 맞춤 추천 · 기준 안내 · 친구에게 알리기.
+// 열고 닫기(바깥 누르기 · Esc · 말풍선 위치)는 ProfileDialogs 의 ProfileButton 이 맡습니다.
+import { ChevronRight, Heart, Info, Moon, Pencil, Share2, Sparkles } from "lucide-react";
+import Link from "next/link";
+import { useState } from "react";
+import { useCourseMarks } from "@/hooks/useCourseMarks";
+import { useProfile } from "@/hooks/useProfile";
+import { PROFILE_MENU as T } from "@/lib/brand";
+import { copyText } from "@/lib/clipboard";
+import { myCoursesHref, siteShareData } from "@/lib/courseMarks";
+import { AVATARS, BANDS, profileSummary, recommendedFilters, recommendedHref } from "@/lib/profile";
+import { JejuAvatar } from "./JejuAvatar";
+import { ThemeToggle } from "./ThemeToggle";
+
+const row = "flex w-full items-center gap-3 rounded-lg px-2.5 py-2 text-left text-sm transition-colors hover:bg-sand focus-visible:bg-sand";
+const icon = "grid size-8 shrink-0 place-items-center rounded-full bg-primary-soft text-primary";
+
+/** 아이콘 + 이름(+ 작은 설명) + 오른쪽 내용 한 줄 */
+function Line({ Icon, label, hint, right }: { Icon: typeof Heart; label: string; hint?: string; right?: React.ReactNode }) {
+  return (
+    <>
+      <span className={icon}>
+        <Icon size={16} aria-hidden="true" />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block font-semibold">{label}</span>
+        {hint && <span className="block truncate text-xs text-muted">{hint}</span>}
+      </span>
+      {right ?? <ChevronRight size={16} aria-hidden="true" className="shrink-0 text-muted" />}
+    </>
+  );
+}
+
+export function ProfileMenu({ onEdit, onClose }: { onEdit: () => void; onClose: () => void }) {
+  const { profile, saved } = useProfile();
+  const { marks } = useCourseMarks();
+  const [note, setNote] = useState("");
+  const avatarLabel = AVATARS.find((a) => a.id === profile.avatar)?.label;
+  const rec = recommendedFilters(profile);
+  const recHint = [rec.band && BANDS.find((b) => b.value === rec.band)?.label, rec.difficulty].filter(Boolean).join(" · ");
+
+  async function share() {
+    const data = siteShareData(window.location.origin);
+    try {
+      if (navigator.share) {
+        await navigator.share(data);
+        return;
+      }
+    } catch (e) {
+      // 공유창을 닫은 것(AbortError)은 문제가 아님
+      if (e instanceof DOMException && e.name === "AbortError") return;
+    }
+    setNote((await copyText(`${data.text}\n${data.url}`)) ? T.copied : `${T.copyFailed}: ${data.url}`);
+  }
+
+  return (
+    <div className="space-y-1">
+      {/* 머리: 그림 · 이름 · 내 정보 요약 */}
+      <div className="flex items-center gap-3 px-2.5 pb-2 pt-1">
+        <JejuAvatar avatar={profile.avatar} className="size-12" />
+        <div className="min-w-0">
+          <p className="font-bold">
+            {T.guest}
+            {avatarLabel && <span className="ml-1.5 text-xs font-semibold text-primary">{avatarLabel}</span>}
+          </p>
+          <p className="truncate text-xs text-muted">{saved ? profileSummary(profile) : "기본값(65kg · 6'30\")으로 계산 중"}</p>
+          <p className="text-[11px] text-muted">로그인(구글)은 준비 중이에요</p>
+        </div>
+      </div>
+      <button type="button" onClick={onEdit} className={row}>
+        <Line Icon={Pencil} label={T.edit} hint={T.editHint} />
+      </button>
+      {/* 다크 모드: 줄 전체가 아니라 스위치만 누름 (스위치가 이름 "다크 모드"를 가짐) */}
+      <div className={`${row} hover:bg-transparent`}>
+        <Line Icon={Moon} label={T.dark} right={<ThemeToggle />} />
+      </div>
+      <hr className="mx-2.5 border-line" />
+      <Link href={myCoursesHref(marks)} onClick={onClose} className={row}>
+        <Line Icon={Heart} label={T.mine} hint={`♥ 즐겨찾기 ${marks.fav.length} · ✓ 완주 ${marks.ran.length}`} />
+      </Link>
+      {saved ? (
+        <Link href={recommendedHref(profile)} onClick={onClose} className={row}>
+          <Line Icon={Sparkles} label={T.recommend} hint={recHint} />
+        </Link>
+      ) : (
+        // 아직 내 정보가 없으면 추천할 근거가 없어서 프로필 수정으로 보냄
+        <button type="button" onClick={onEdit} className={row}>
+          <Line Icon={Sparkles} label={T.recommend} hint={T.recommendHint} />
+        </button>
+      )}
+      <Link href="/about" onClick={onClose} className={row}>
+        <Line Icon={Info} label={T.about} hint={T.aboutHint} />
+      </Link>
+      <button type="button" onClick={share} className={row}>
+        <Line Icon={Share2} label={T.share} />
+      </button>
+      {note && (
+        <p role="status" className="break-all px-2.5 text-xs text-muted">
+          {note}
+        </p>
+      )}
+    </div>
+  );
+}

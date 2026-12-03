@@ -11,6 +11,23 @@ export const COURSE_MARKS = {
   ran: "완주",
 };
 
+// 오른쪽 위 프로필 단추를 누르면 뜨는 말풍선 메뉴 (웹 ProfileDialogs · 앱 profile_widgets 같은 문구)
+export const PROFILE_MENU = {
+  title: "내 프로필 메뉴",
+  guest: "비회원",
+  edit: "프로필 수정",
+  editHint: "그림 · 몸무게 · 페이스",
+  dark: "다크 모드",
+  mine: "내 코스",
+  recommend: "내 맞춤 추천 코스",
+  recommendHint: "먼저 프로필을 저장해 주세요",
+  about: "기준 안내",
+  aboutHint: "시간 · 칼로리 계산 기준",
+  share: "친구에게 알려 주기",
+  copied: "링크를 복사했어요",
+  copyFailed: "복사하지 못했어요",
+};
+
 // 상단 메뉴
 export const NAV_ITEMS = [
   { href: "/", label: "코스 찾기" },

@@ -64,23 +64,24 @@ export function ProfileForm({
         if (ok) onSave(draft);
       }}
     >
-      {/* 프로필 그림: 직접 그린 제주 그림 10개 중 하나 (다시 누르면 고르기 전으로) */}
+      {/* 프로필 그림 12칸(6개씩 2줄): 맨 앞 "기본" 사람 모양 + 직접 그린 제주 그림 11개 */}
       <fieldset className="space-y-1.5">
         <legend className="text-sm font-semibold">
-          프로필 그림 <span className="font-normal text-muted">{avatar ? `· ${AVATARS.find((a) => a.id === avatar)?.label}` : "(선택)"}</span>
+          프로필 그림 <span className="font-normal text-muted">{`· ${AVATARS.find((a) => a.id === avatar)?.label ?? "기본"}`}</span>
         </legend>
-        <div className="grid grid-cols-5 gap-2">
-          {AVATARS.map((a) => (
+        <div className="grid grid-cols-6 gap-1.5">
+          {[{ id: null, label: "기본" }, ...AVATARS].map((a) => (
             <button
-              key={a.id}
+              key={a.id ?? "default"}
               type="button"
               aria-pressed={avatar === a.id}
               aria-label={a.label}
               title={a.label}
-              onClick={() => setAvatar(avatar === a.id ? null : a.id)}
+              onClick={() => setAvatar(a.id)}
               className={`mx-auto rounded-full p-0.5 transition-shadow ${avatar === a.id ? "ring-3 ring-primary" : "ring-1 ring-line hover:ring-primary"}`}
             >
-              <JejuAvatar avatar={a.id} className="size-12" />
+              {/* 휴대폰 폭(375)에서도 한 줄에 6개 들어가게 작게 */}
+              <JejuAvatar avatar={a.id} className="size-10 sm:size-12" />
             </button>
           ))}
         </div>

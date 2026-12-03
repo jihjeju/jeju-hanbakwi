@@ -1,16 +1,16 @@
 "use client";
 
-// 오른쪽 위 동그란 프로필 버튼(누르면 내 정보 보기·고치기 창)과, 처음 들어왔을 때 한 번 뜨는 인사 창.
+// 오른쪽 위 동그란 프로필 버튼(누르면 말풍선 메뉴 → 프로필 수정 창)과, 처음 들어왔을 때 한 번 뜨는 인사 창.
 // 인사 창: ① 로그인(구글 — 아직 준비 중) 또는 비회원으로 시작 ② 내 정보 입력(건너뛸 수 있음).
 // 내 정보는 이 브라우저에만 저장(hooks/useProfile).
 import { X } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useProfile } from "@/hooks/useProfile";
-import { AVATARS, BANDS, LEVELS, formatPace } from "@/lib/profile";
+import { PROFILE_MENU } from "@/lib/brand";
 import { JejuAvatar } from "./JejuAvatar";
-import { ThemeToggle } from "./ThemeToggle";
 import { ProfileForm } from "./ProfileForm";
+import { ProfileMenu } from "./ProfileMenu";
 import { btnOutline, btnPrimary } from "./ui";
 
 /** 화면 가운데 창 (바깥을 누르거나 Esc 로 닫힘).
@@ -46,79 +46,85 @@ function Dialog({ title, onClose, children }: { title: string; onClose?: () => v
   );
 }
 
-/** 오른쪽 위 동그란 프로필 버튼 → 내 정보 보기·고치기 */
+/** 오른쪽 위 동그란 프로필 버튼 → 말풍선 메뉴(ProfileMenu) → "프로필 수정"을 고르면 가운데 창에서 고치기.
+ *  메뉴는 바깥을 누르거나 Esc, 또는 Tab 으로 메뉴 밖으로 나가면 닫히고, Esc 로 닫으면 단추로 초점을 돌려줌. */
 export function ProfileButton() {
   const { profile, saved, save } = useProfile();
-  const [open, setOpen] = useState(false);
+  const [menu, setMenu] = useState(false);
   const [editing, setEditing] = useState(false);
-  const close = () => {
-    setOpen(false);
-    setEditing(false);
-  };
+  const wrap = useRef<HTMLDivElement>(null);
+  const button = useRef<HTMLButtonElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!menu) return;
+    // 열리면 첫 줄로 초점 (키보드로 바로 고를 수 있게)
+    panel.current?.querySelector<HTMLElement>("a, button")?.focus();
+    const onDown = (e: PointerEvent) => !wrap.current?.contains(e.target as Node) && setMenu(false);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      setMenu(false);
+      button.current?.focus();
+    };
+    document.addEventListener("pointerdown", onDown);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", onDown);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [menu]);
+
   return (
-    <>
+    <div
+      ref={wrap}
+      className="relative shrink-0"
+      onBlur={(e) => menu && !wrap.current?.contains(e.relatedTarget as Node | null) && e.relatedTarget && setMenu(false)}
+    >
       <button
+        ref={button}
         type="button"
-        onClick={() => setOpen(true)}
+        onClick={() => setMenu((m) => !m)}
         aria-label="내 프로필"
         title="내 프로필"
-        className={`grid size-8 shrink-0 place-items-center rounded-full border-2 md:size-9 ${saved ? "border-primary" : "border-line hover:border-primary"}`}
+        aria-haspopup="dialog"
+        aria-expanded={menu}
+        aria-controls="profile-menu"
+        className={`grid size-8 shrink-0 place-items-center rounded-full border-2 md:size-9 ${saved || menu ? "border-primary" : "border-line hover:border-primary"}`}
       >
         {/* 고른 제주 그림(없으면 사람 모양) */}
         <JejuAvatar avatar={profile.avatar} className="size-full" />
       </button>
-      {open && (
-        <Dialog title="내 프로필" onClose={close}>
-          {editing ? (
-            <ProfileForm
-              initial={profile}
-              onSave={(p) => {
-                save(p);
-                setEditing(false);
-              }}
-            />
-          ) : (
-            <div className="space-y-4">
-              <div className="flex items-center gap-3">
-                {/* 프로필 그림: "프로필 고치기"에서 제주 그림 10개 중 고름 */}
-                <JejuAvatar avatar={profile.avatar} className="size-16" />
-                <div>
-                  <p className="font-bold">
-                    비회원
-                    {profile.avatar && <span className="ml-1.5 text-xs font-semibold text-primary">{AVATARS.find((a) => a.id === profile.avatar)?.label}</span>}
-                  </p>
-                  <p className="text-xs text-muted">로그인(구글)은 준비 중이에요. 내 정보는 이 브라우저에만 저장돼요.</p>
-                </div>
-              </div>
-              <dl className="grid grid-cols-2 gap-2 text-sm">
-                {[
-                  ["몸무게", `${profile.weightKg}kg`],
-                  ["평소 페이스", `${formatPace(profile.paceSec)} /km`],
-                  ["러닝 수준", LEVELS.find((l) => l.value === profile.level)?.label ?? ""],
-                  ["좋아하는 거리", BANDS.find((b) => b.value === profile.band)?.label ?? ""],
-                  ["성별", { none: "선택 안 함", female: "여성", male: "남성" }[profile.gender]],
-                  ["나이", profile.age === null ? "선택 안 함" : `${profile.age}세`],
-                ].map(([k, v]) => (
-                  <div key={k} className="rounded-card border border-line px-3 py-2">
-                    <dt className="text-xs text-muted">{k}</dt>
-                    <dd className="font-semibold">{v}</dd>
-                  </div>
-                ))}
-              </dl>
-              {/* 다크 모드 (휴대폰 폭에서는 위쪽 줄에 자리가 없어 여기서 바꿈) */}
-              <div className="flex items-center justify-between rounded-card border border-line px-3 py-2 text-sm">
-                <span className="font-semibold">다크 모드</span>
-                <ThemeToggle />
-              </div>
-              {!saved && <p className="text-xs text-muted">아직 기본값(65kg · 6&apos;30&quot;)으로 계산하고 있어요.</p>}
-              <button type="button" onClick={() => setEditing(true)} className={btnPrimary}>
-                프로필 고치기
-              </button>
-            </div>
-          )}
+      {menu && (
+        <div
+          ref={panel}
+          id="profile-menu"
+          role="dialog"
+          aria-label={PROFILE_MENU.title}
+          className="absolute right-0 top-full z-[1500] mt-2.5 w-72 max-w-[calc(100vw-2rem)] rounded-card border border-line bg-surface p-2 shadow-xl"
+        >
+          {/* 말풍선 꼬리: 프로필 단추 가운데를 가리킴 */}
+          <span aria-hidden="true" className="absolute -top-1.5 right-2.5 size-3 rotate-45 border-l border-t border-line bg-surface md:right-3" />
+          <ProfileMenu
+            onClose={() => setMenu(false)}
+            onEdit={() => {
+              setMenu(false);
+              setEditing(true);
+            }}
+          />
+        </div>
+      )}
+      {editing && (
+        <Dialog title={PROFILE_MENU.edit} onClose={() => setEditing(false)}>
+          <ProfileForm
+            initial={profile}
+            onSave={(p) => {
+              save(p);
+              setEditing(false);
+            }}
+          />
         </Dialog>
       )}
-    </>
+    </div>
   );
 }
 

@@ -1,4 +1,4 @@
-// 프로필 그림: 직접 그린 단순한 제주 일러스트 10개 (남의 그림을 쓰지 않음). 색은 globals.css 토큰만 씁니다.
+// 프로필 그림: 직접 그린 단순한 제주 일러스트 11개 (남의 그림을 쓰지 않음). 색은 globals.css 토큰만 씁니다.
 // 이름 목록은 lib/profile.ts 의 AVATARS. 고르기 전(null)이면 사람 모양.
 import { UserRound } from "lucide-react";
 import type { AvatarId } from "@/lib/profile";
@@ -110,6 +110,18 @@ const DRAWINGS: Record<AvatarId, React.ReactNode> = {
           <circle cx={x} cy={y} r="1.8" fill={C.orange} />
         </g>
       ))}
+    </>
+  ),
+  blackpig: (
+    <>
+      <path d="M12 16 L10 6 L20 12 Z" fill={C.stoneDark} />
+      <path d="M36 16 L38 6 L28 12 Z" fill={C.stoneDark} />
+      <circle cx="24" cy="27" r="15" fill={C.stoneDark} />
+      <circle cx="18" cy="23" r="1.8" fill={C.white} />
+      <circle cx="30" cy="23" r="1.8" fill={C.white} />
+      <ellipse cx="24" cy="32" rx="7" ry="5" fill={C.stone} />
+      <ellipse cx="21.5" cy="32" rx="1.4" ry="2" fill={C.stoneDark} />
+      <ellipse cx="26.5" cy="32" rx="1.4" ry="2" fill={C.stoneDark} />
     </>
   ),
   dolphin: (

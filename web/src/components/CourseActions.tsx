@@ -7,6 +7,7 @@ import { Check, Heart, Share2 } from "lucide-react";
 import { useState } from "react";
 import { useCourseMarks } from "@/hooks/useCourseMarks";
 import { COURSE_MARKS } from "@/lib/brand";
+import { copyText } from "@/lib/clipboard";
 import { shareData } from "@/lib/courseMarks";
 import type { CourseSummary } from "@/lib/types";
 
@@ -87,23 +88,4 @@ export function CourseActions({ course }: { course: Course }) {
       )}
     </div>
   );
-}
-
-/** 글 복사: 새 방식(clipboard) → 안 되면 예전 방식(숨긴 칸 + copy 명령). 둘 다 안 되면 false */
-async function copyText(text: string): Promise<boolean> {
-  try {
-    await navigator.clipboard.writeText(text);
-    return true;
-  } catch {
-    const box = document.createElement("textarea");
-    box.value = text;
-    box.style.position = "fixed";
-    box.style.opacity = "0";
-    document.body.appendChild(box);
-    box.select();
-    // execCommand 는 오래된 방식이지만 clipboard 권한이 없을 때의 대안으로 씀
-    const ok = document.execCommand("copy");
-    box.remove();
-    return ok;
-  }
 }

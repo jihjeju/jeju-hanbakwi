@@ -8,6 +8,7 @@ import {
   parseIds,
   parseMarks,
   shareData,
+  siteShareData,
   toggleId,
 } from "./courseMarks";
 
@@ -58,5 +59,14 @@ describe("즐겨찾기 쿠키", () => {
   it("이상한 값은 버림", () => {
     expect(parseFavCookie(undefined)).toEqual([]);
     expect(parseFavCookie("3.x.-1.7")).toEqual([3, 7]);
+  });
+});
+
+describe("서비스 알리기 글", () => {
+  it("첫 화면 주소와 서비스 소개 (끝의 / 는 하나만)", () => {
+    const d = siteShareData("https://example.com/");
+    expect(d.url).toBe("https://example.com/");
+    expect(d.title).toBe("제주오름");
+    expect(d.text).toContain("러닝 코스");
   });
 });

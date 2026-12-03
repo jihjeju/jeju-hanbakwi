@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { AVATARS, DEFAULT_PROFILE, formatPace, parsePace, parseProfile, personalKcal, personalMinutes, recommendedFilters } from "./profile";
+import { AVATARS, DEFAULT_PROFILE, profileSummary, recommendedHref, formatPace, parsePace, parseProfile, personalKcal, personalMinutes, recommendedFilters } from "./profile";
 
 describe("내 정보 (개인 맞춤)", () => {
   it("기본값은 서버 계산과 같음 (4.8km·오르막 96m → 36분, 325kcal)", () => {
@@ -23,12 +23,19 @@ describe("내 정보 (개인 맞춤)", () => {
     expect(bad).toEqual(DEFAULT_PROFILE);
   });
 
-  it("프로필 그림: 제주 그림 10개 중 하나만, 모르는 이름은 고르기 전(null)", () => {
-    expect(AVATARS).toHaveLength(10);
-    expect(new Set(AVATARS.map((a) => a.id)).size).toBe(10);
+  it("프로필 그림: 제주 그림 11개 중 하나만, 모르는 이름은 고르기 전(null)", () => {
+    expect(AVATARS).toHaveLength(11); // + "기본" 사람 모양 칸 = 12칸(6개씩 2줄)
+    expect(new Set(AVATARS.map((a) => a.id)).size).toBe(11);
+    expect(parseProfile('{"avatar":"blackpig"}').avatar).toBe("blackpig");
     expect(parseProfile('{"avatar":"dolharubang"}').avatar).toBe("dolharubang");
     expect(parseProfile('{"avatar":"pikachu"}').avatar).toBeNull();
     expect(parseProfile('{"weightKg":70}').avatar).toBeNull(); // 그림이 생기기 전에 저장한 정보도 그대로 읽힘
+  });
+
+  it("메뉴 요약 한 줄 · 내 맞춤 추천 주소", () => {
+    expect(profileSummary(DEFAULT_PROFILE)).toBe(`65kg · 6'30"/km · 중급`);
+    expect(recommendedHref({ ...DEFAULT_PROFILE, level: "beginner", band: "3-5" })).toBe(`/?band=3-5&difficulty=${encodeURIComponent("쉬움")}`);
+    expect(recommendedHref(DEFAULT_PROFILE)).toBe(`/?difficulty=${encodeURIComponent("보통")}`);
   });
 
   it("페이스 글: 6:30·6분 30초·6 → 초, 이상한 값은 null", () => {

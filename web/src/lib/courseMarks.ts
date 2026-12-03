@@ -1,5 +1,6 @@
 // 내 코스 표시: 즐겨찾기(♥)와 완주한 코스(✓). 이 브라우저에만 저장합니다(로그인 없음).
 // 순수 함수만 둡니다(courseMarks.test.ts). 저장은 hooks/useCourseMarks.ts, 공유 글은 아래 shareData.
+import { BRAND } from "./brand";
 import { formatDistance, formatMinutes } from "./course";
 
 export type CourseMarks = { fav: number[]; ran: number[] };
@@ -67,5 +68,14 @@ export function shareData(
     title: `${c.name} | 제주오름`,
     text: `${c.name} · ${formatDistance(c.distance_m)} · ${formatMinutes(c.minutes)} · ${c.difficulty}`,
     url: `${origin.replace(/\/+$/, "")}/courses/${c.id}`,
+  };
+}
+
+/** 서비스 자체를 알릴 글 (프로필 메뉴의 "친구에게 알려 주기") */
+export function siteShareData(origin: string): { title: string; text: string; url: string } {
+  return {
+    title: BRAND.name,
+    text: `${BRAND.name} · ${BRAND.tagline}`,
+    url: `${origin.replace(/\/+$/, "")}/`,
   };
 }
