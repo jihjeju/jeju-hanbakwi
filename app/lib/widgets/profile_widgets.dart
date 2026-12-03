@@ -7,8 +7,9 @@ import '../format.dart';
 import '../profile.dart';
 import '../screens/profile_screen.dart';
 import '../theme.dart';
+import 'jeju_avatar.dart';
 
-/// 화면 오른쪽 위 동그란 프로필 버튼 → 내 프로필(보기·고치기). 내 정보를 저장했으면 초록으로 채움.
+/// 화면 오른쪽 위 동그란 프로필 버튼 → 내 프로필(보기·고치기). 고른 제주 그림(없으면 사람 모양), 내 정보를 저장했으면 초록 테두리.
 class ProfileButton extends StatelessWidget {
   const ProfileButton({super.key});
 
@@ -28,10 +29,10 @@ class ProfileButton extends StatelessWidget {
             child: InkWell(
               customBorder: const CircleBorder(),
               onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const ProfileScreen())),
-              child: CircleAvatar(
-                radius: 17,
-                backgroundColor: c.saved ? AppColors.primary : AppColors.primarySoft,
-                child: Icon(Icons.person, size: 20, color: c.saved ? Colors.white : AppColors.primary),
+              child: Container(
+                padding: const EdgeInsets.all(1.5),
+                decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: c.saved ? AppColors.primary : AppColors.line, width: 2)),
+                child: JejuAvatar(avatar: c.profile.avatar, size: 30),
               ),
             ),
           ),

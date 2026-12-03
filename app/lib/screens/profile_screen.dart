@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../app_scope.dart';
 import '../profile.dart';
 import '../theme.dart';
+import '../widgets/jeju_avatar.dart';
 import '../widgets/profile_form.dart';
 
 /// 내 프로필 (오른쪽 위 동그란 버튼 → 이 화면): 내 정보 보기 + "프로필 고치기". 웹의 프로필 창과 같은 내용.
@@ -32,14 +33,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
             children: [
               Row(
                 children: [
-                  const CircleAvatar(radius: 28, backgroundColor: AppColors.primarySoft, child: Icon(Icons.person, size: 30, color: AppColors.primary)),
+                  // 프로필 그림: "프로필 고치기"에서 제주 그림 10개 중 고름
+                  JejuAvatar(avatar: p.avatar, size: 60),
                   const SizedBox(width: 12),
-                  const Expanded(
+                  Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('비회원', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
-                        Text('로그인(구글)은 준비 중이에요. 내 정보는 이 휴대폰에만 저장돼요.', style: TextStyle(fontSize: 12, color: AppColors.muted)),
+                        Text.rich(TextSpan(text: '비회원', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700), children: [
+                          if (p.avatar != null) TextSpan(text: '  ${avatarLabel(p.avatar)}', style: const TextStyle(fontSize: 12, color: AppColors.primary)),
+                        ])),
+                        const Text('로그인(구글)은 준비 중이에요. 내 정보는 이 휴대폰에만 저장돼요.', style: TextStyle(fontSize: 12, color: AppColors.muted)),
                       ],
                     ),
                   ),

@@ -7,6 +7,7 @@ import 'package:jeju_hanbakwi/course_marks.dart';
 import 'package:jeju_hanbakwi/gpx.dart';
 import 'package:jeju_hanbakwi/profile.dart';
 import 'package:jeju_hanbakwi/search_history.dart';
+import 'package:jeju_hanbakwi/widgets/jeju_avatar.dart';
 import 'package:jeju_hanbakwi/widgets/profile_widgets.dart';
 
 import 'support.dart';
@@ -37,6 +38,16 @@ void main() {
     expect(formatPace(390), "6'30\"");
     expect(recommendedFilters(const Profile(level: Level.beginner, band: '0-3')), (band: '0-3', difficulty: '쉬움'));
     expect(recommendedFilters(const Profile(level: Level.advanced)), (band: '', difficulty: '어려움'));
+  });
+
+  test('프로필 그림: 제주 그림 10개 중 하나만, 모르는 이름은 고르기 전(null)', () {
+    expect(avatarChoices.length, 10);
+    expect(avatarChoices.map((a) => a.$1).toSet().length, 10);
+    expect(parseProfile('{"avatar":"dolharubang"}').avatar, 'dolharubang');
+    expect(parseProfile('{"avatar":"pikachu"}').avatar, isNull);
+    expect(parseProfile('{"avatar":3}').avatar, isNull);
+    expect(parseProfile('{"weightKg":70}').avatar, isNull); // 그림이 생기기 전에 저장한 정보도 그대로 읽힘
+    expect(avatarLabel('haenyeo'), '해녀');
   });
 
   test('GPX: 점마다 위도·경도·높이, 이름은 XML 글로, 파일 이름', () {
@@ -111,9 +122,18 @@ void main() {
     await tester.pumpAndSettle();
     await tester.enterText(find.widgetWithText(TextField, '몸무게'), '80');
     await tester.pump();
+    // 프로필 그림 고르기: 제주 그림 10개 중 돌하르방
+    expect(find.byType(JejuAvatar), findsNWidgets(10 + 1)); // 고르는 그림 10개 + 화면 왼쪽 큰 그림 (프로필 버튼은 뒤 화면에 가려짐)
+    await tester.tap(find.bySemanticsLabel('돌하르방'));
+    await tester.pump();
+    expect(find.textContaining('· 돌하르방'), findsOneWidget);
     await tester.tap(find.text('저장'));
     await tester.pumpAndSettle();
     expect(find.text('80kg'), findsOneWidget);
+    expect(find.textContaining('돌하르방'), findsOneWidget); // 비회원 옆 그림 이름
+    final avatars = tester.widgetList<JejuAvatar>(find.byType(JejuAvatar, skipOffstage: false)).map((a) => a.avatar);
+    expect(avatars.length, greaterThanOrEqualTo(2));
+    expect(avatars, everyElement('dolharubang')); // 뒤 화면의 프로필 버튼과 화면 왼쪽 그림 모두
   });
 
   testWidgets('코스 상세: GPX 내보내기는 .gpx 파일을 공유창으로 넘김, 시간·칼로리는 내 정보로', (tester) async {

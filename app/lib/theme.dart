@@ -23,6 +23,13 @@ class AppColors {
   static const normal = Color(0xFFE0A100);
   static const normalInk = Color(0xFF8A6300); // 노란 배지 위 글자
   static const hard = Color(0xFFD9480F);
+
+  // 프로필 그림(제주 일러스트, widgets/jeju_avatar.dart)에서만 쓰는 색
+  static const stone = Color(0xFF7B8580); // 현무암 회색: 돌하르방
+  static const stoneDark = Color(0xFF4A524E); // 짙은 현무암: 돌하르방 눈·모자, 해녀 물옷, 조랑말 갈기
+  static const sea = Color(0xFF3A8FC7); // 제주 바다: 해녀·성산일출봉·돌고래
+  static const camellia = Color(0xFFD63B4A); // 동백 빨강
+  static const skin = Color(0xFFF2C6A0); // 해녀 얼굴
 }
 
 /// 그림 지도의 바탕(타일) 색 바꾸기: 채도를 반으로 줄이고 조금 밝고 따뜻하게 (웹 globals.css 의 .map-illust 와 비슷한 느낌)

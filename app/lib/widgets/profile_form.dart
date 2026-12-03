@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../format.dart';
 import '../profile.dart';
 import '../theme.dart';
+import 'jeju_avatar.dart';
 
 /// 내 정보 입력 (웹 ProfileForm 과 같음): 몸무게·평소 페이스(예상 시간·칼로리 계산), 러닝 수준·좋아하는 거리(맞춤 추천),
 /// 성별·나이(선택). 처음 인사 화면과 프로필 화면에서 같이 씁니다. 계산은 profile.dart.
@@ -27,6 +28,7 @@ class _ProfileFormState extends State<ProfileForm> {
   late Gender _gender = widget.initial.gender;
   late Level _level = widget.initial.level;
   late String _band = widget.initial.band;
+  late String? _avatar = widget.initial.avatar;
 
   static String _num(double v) => v == v.roundToDouble() ? v.round().toString() : v.toString();
 
@@ -54,6 +56,7 @@ class _ProfileFormState extends State<ProfileForm> {
       paceSec: pace ?? widget.initial.paceSec,
       level: _level,
       band: _band,
+      avatar: _avatar,
     );
 
     Widget chips<T>(List<(T, String)> items, T selected, ValueChanged<T> onPick) => Wrap(
@@ -74,6 +77,40 @@ class _ProfileFormState extends State<ProfileForm> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        // 프로필 그림: 직접 그린 제주 그림 10개 중 하나 (다시 누르면 고르기 전으로)
+        Text.rich(TextSpan(text: '프로필 그림 ', style: label, children: [
+          TextSpan(text: _avatar == null ? '(선택)' : '· ${avatarLabel(_avatar)}', style: TextStyle(fontWeight: FontWeight.w400, color: AppColors.muted)),
+        ])),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 10,
+          runSpacing: 10,
+          children: [
+            for (final (id, name) in avatarChoices)
+              Semantics(
+                button: true,
+                selected: _avatar == id,
+                label: name,
+                excludeSemantics: true,
+                child: Tooltip(
+                  message: name,
+                  child: InkWell(
+                    customBorder: const CircleBorder(),
+                    onTap: () => setState(() => _avatar = _avatar == id ? null : id),
+                    child: Container(
+                      padding: const EdgeInsets.all(2),
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        border: Border.all(color: _avatar == id ? AppColors.primary : AppColors.line, width: _avatar == id ? 3 : 1),
+                      ),
+                      child: JejuAvatar(avatar: id, size: 46),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+        const SizedBox(height: 18),
         Row(
           children: [
             Expanded(

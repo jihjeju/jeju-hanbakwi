@@ -10,7 +10,7 @@ enum Gender { none, female, male }
 enum Level { beginner, intermediate, advanced }
 
 class Profile {
-  const Profile({this.gender = Gender.none, this.age, this.weightKg = 65, this.paceSec = 390, this.level = Level.intermediate, this.band = ''});
+  const Profile({this.gender = Gender.none, this.age, this.weightKg = 65, this.paceSec = 390, this.level = Level.intermediate, this.band = '', this.avatar});
 
   final Gender gender; // 선택 (계산에는 쓰지 않음)
   final int? age; // 선택 (계산에는 쓰지 않음)
@@ -18,15 +18,33 @@ class Profile {
   final int paceSec; // 평소 1km 에 걸리는 초 — 예상 시간 계산
   final Level level; // 러닝 수준 — 추천 난이도
   final String band; // 선호 거리 칩('' = 상관없음)
+  final String? avatar; // 프로필 그림 이름(avatarChoices) — 고르기 전에는 null(사람 모양)
 
   Map<String, Object?> toJson() =>
-      {'gender': gender.name, 'age': age, 'weightKg': weightKg, 'paceSec': paceSec, 'level': level.name, 'band': band};
+      {'gender': gender.name, 'age': age, 'weightKg': weightKg, 'paceSec': paceSec, 'level': level.name, 'band': band, 'avatar': avatar};
 }
 
 const defaultProfile = Profile();
 
 const levelLabels = {Level.beginner: ('입문', '쉬움 코스 추천'), Level.intermediate: ('중급', '보통 코스 추천'), Level.advanced: ('상급', '어려움 코스 추천')};
 const bandChoices = [('', '상관없음'), ('0-3', '~3km'), ('3-5', '3~5km'), ('5-10', '5~10km'), ('10-', '10km~')];
+/// 프로필 그림: 직접 그린 제주 일러스트 10개 (그림은 widgets/jeju_avatar.dart, 웹 lib/profile.ts AVATARS 와 같은 이름)
+const avatarChoices = [
+  ('dolharubang', '돌하르방'),
+  ('hallabong', '한라봉'),
+  ('tangerine', '감귤'),
+  ('haenyeo', '해녀'),
+  ('pony', '조랑말'),
+  ('camellia', '동백꽃'),
+  ('hallasan', '한라산'),
+  ('seongsan', '성산일출봉'),
+  ('canola', '유채꽃'),
+  ('dolphin', '남방큰돌고래'),
+];
+
+/// 그림 이름 → 보이는 이름 (모르면 null)
+String? avatarLabel(String? id) => avatarChoices.where((a) => a.$1 == id).firstOrNull?.$2;
+
 const genderLabels = {Gender.none: '선택 안 함', Gender.female: '여성', Gender.male: '남성'};
 
 const _basePaceSec = 390;
@@ -46,6 +64,7 @@ Profile parseProfile(String? raw) {
       paceSec: (inRange(v['paceSec'], 180, 720) ?? defaultProfile.paceSec).round(),
       level: Level.values.firstWhere((l) => l.name == v['level'], orElse: () => Level.intermediate),
       band: bandChoices.any((b) => b.$1 == v['band']) ? v['band'] as String : '',
+      avatar: v['avatar'] is String && avatarLabel(v['avatar'] as String) != null ? v['avatar'] as String : null,
     );
   } on FormatException {
     return defaultProfile;
