@@ -1,4 +1,5 @@
 import 'package:jeju_hanbakwi/api/api_client.dart';
+import 'package:jeju_hanbakwi/models/artrun.dart';
 import 'package:jeju_hanbakwi/models/course.dart';
 
 /// 테스트에서 쓰는 코스 JSON (docs/api.md 의 Course 모양). withPath 면 상세(길·높이 포함).
@@ -110,4 +111,44 @@ class FakeApi extends ApiClient {
 
   @override
   Future<List<String>> getOreumNames() async => names;
+
+  // ---- 아트런: 도형 2개(귤 · 하트), 구역 2개. 하트는 나 구역에 후보가 없음 ----
+  final List<Map<String, String>> artCalls = [];
+
+  @override
+  Future<ArtShapes> getArtShapes() async {
+    if (fail) throw const ApiException('서버에 연결할 수 없어요. 잠시 후 다시 시도해 주세요.');
+    return ArtShapes.fromJson({'shapes': artShapesJson, 'zones': artZonesJson});
+  }
+
+  @override
+  Future<ArtRun> getArtrun({String shape = '', String word = '', String zone = '', String exclude = ''}) async {
+    artCalls.add({'shape': shape, 'word': word, 'zone': zone, 'exclude': exclude});
+    if (fail) throw const ApiException('서버에 연결할 수 없어요. 잠시 후 다시 시도해 주세요.');
+    var key = shape;
+    if (word.isNotEmpty) {
+      key = word.contains('귤') ? 'gyul' : (word.contains('사랑') ? 'heart' : '');
+      if (key.isEmpty) throw const ApiException('맞는 도형이 없어요.', statusCode: 404);
+    }
+    if (key.isEmpty) key = exclude == 'gyul' ? 'heart' : 'gyul'; // 아무 도형(빼라는 것 말고)
+    final z = artZonesJson.firstWhere((x) => x['key'] == (zone.isEmpty ? 'a' : zone));
+    final cands = key == 'heart' && z['key'] == 'b' ? <Map<String, Object>>[] : [for (var r = 1; r <= 3; r++) artCandJson(r)];
+    return ArtRun.fromJson({'shape': artShapesJson.firstWhere((x) => x['key'] == key), 'zone': z, 'candidates': cands, 'source': '길 © OpenStreetMap'});
+  }
 }
+
+const artShapesJson = [
+  {'key': 'gyul', 'name': '귤', 'words': ['귤', '감귤'], 'outline': [[0.5, 0.0], [1.0, 0.5], [0.5, 1.0], [0.0, 0.5], [0.5, 0.0]]},
+  {'key': 'heart', 'name': '하트', 'words': ['하트', '사랑'], 'outline': [[0.5, 0.0], [1.0, 0.7], [0.5, 0.8], [0.0, 0.7], [0.5, 0.0]]},
+];
+const artZonesJson = [
+  {'key': 'a', 'name': '가 구역', 'lat': 33.5, 'lng': 126.5},
+  {'key': 'b', 'name': '나 구역', 'lat': 33.25, 'lng': 126.56},
+];
+
+Map<String, Object> artCandJson(int rank) => {
+  'rank': rank, 'score': 90 - rank * 5, 'distance_m': 6000 + rank * 500, 'big_road_pct': rank == 3 ? 35 : 10,
+  'minutes': 39, 'kcal': 400, 'start_lat': 33.5, 'start_lng': 126.5,
+  'path': [[126.5, 33.5], [126.51, 33.5], [126.51, 33.51], [126.5, 33.5]],
+  'target': [[126.5, 33.5], [126.51, 33.5], [126.51, 33.51], [126.5, 33.5]],
+};

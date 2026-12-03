@@ -96,3 +96,15 @@ String directionsUrl(String name, double lat, double lng) =>
 
 /// OpenStreetMap 에서 출발점 보기
 String osmUrl(double lat, double lng) => 'https://www.openstreetmap.org/?mlat=$lat&mlon=$lng#map=16/$lat/$lng';
+
+// ---- 아트런 (웹 lib/artrun.ts 와 같음) ----
+
+/// 완성도 말: 도형이 얼마나 알아보기 쉬운지
+String artScoreLabel(int score) => score >= 80 ? '또렷해요' : (score >= 65 ? '알아볼 만해요' : '조금 뭉개져요');
+
+/// 차도 비율 말: 30% 넘으면 조심
+({String text, bool caution}) artRoadLabel(int pct) =>
+    pct >= 30 ? (text: '차도 $pct% · 인도로 달리세요', caution: true) : (text: '차도 $pct%', caution: false);
+
+/// GPX 파일·화면에 쓰는 코스 이름
+String artrunName(String shapeName, String zoneName, int rank) => '아트런 $shapeName · $zoneName $rank안';

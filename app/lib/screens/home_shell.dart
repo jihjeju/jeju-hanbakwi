@@ -4,11 +4,12 @@ import 'package:flutter/material.dart';
 
 import '../app_scope.dart';
 import 'about_screen.dart';
+import 'artrun_screen.dart';
 import 'courses_screen.dart';
 import 'my_courses_screen.dart';
 import 'welcome_screen.dart';
 
-/// 탭 3개(웹의 위쪽 메뉴와 같음): 코스 찾기 · 내 코스(즐겨찾기·완주한 코스) · 기준 안내. 아래쪽 탭.
+/// 탭 4개(웹의 위쪽 메뉴와 같음): 코스 찾기 · 아트런 · 내 코스(즐겨찾기·완주한 코스) · 기준 안내. 아래쪽 탭.
 class HomeShell extends StatefulWidget {
   const HomeShell({super.key, this.askWelcome = false});
 
@@ -38,12 +39,13 @@ class _HomeShellState extends State<HomeShell> {
   Widget _tabs() {
     return Scaffold(
       // IndexedStack: 탭을 바꿔도 코스 찾기의 조건·목록·지도 위치를 그대로 둡니다.
-      body: IndexedStack(index: _tab, children: const [CoursesScreen(), MyCoursesScreen(), AboutScreen()]),
+      body: IndexedStack(index: _tab, children: const [CoursesScreen(), ArtrunScreen(), MyCoursesScreen(), AboutScreen()]),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _tab,
         onDestinationSelected: (i) => setState(() => _tab = i),
         destinations: const [
           NavigationDestination(icon: Icon(Icons.terrain_outlined), selectedIcon: Icon(Icons.terrain), label: '코스 찾기'),
+          NavigationDestination(icon: Icon(Icons.gesture_outlined), selectedIcon: Icon(Icons.gesture), label: '아트런'),
           NavigationDestination(icon: Icon(Icons.favorite_border), selectedIcon: Icon(Icons.favorite), label: '내 코스'),
           NavigationDestination(icon: Icon(Icons.info_outline), selectedIcon: Icon(Icons.info), label: '기준 안내'),
         ],

@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 
 import '../config.dart';
 import '../format.dart';
+import '../models/artrun.dart';
 import '../models/course.dart';
 
 /// 서버가 돌려준 오류(또는 서버에 닿지 못한 상황)를 한국어 메시지로 담습니다.
@@ -68,6 +69,21 @@ class ApiClient {
   Future<List<String>> getOreumNames() async {
     final json = await _get('/oreums', query: {'has_course': 'true'}) as Map<String, dynamic>;
     return [for (final o in (json['items'] as List)) (o as Map<String, dynamic>)['name'] as String];
+  }
+
+  /// 아트런 도형·구역 목록 `GET /artrun/shapes`
+  Future<ArtShapes> getArtShapes() async => ArtShapes.fromJson(await _get('/artrun/shapes') as Map<String, dynamic>);
+
+  /// 아트런 후보 3개. 도형(shape)이나 단어(word)가 있으면 `GET /artrun`, 없으면 아무 도형 `GET /artrun/random` ("코스 생성하기")
+  Future<ArtRun> getArtrun({String shape = '', String word = '', String zone = '', String exclude = ''}) async {
+    final random = shape.isEmpty && word.trim().isEmpty;
+    final query = <String, String>{
+      if (shape.isNotEmpty) 'shape': shape,
+      if (!random && shape.isEmpty) 'word': word.trim(),
+      if (zone.isNotEmpty) 'zone': zone,
+      if (random && exclude.isNotEmpty) 'exclude': exclude,
+    };
+    return ArtRun.fromJson(await _get(random ? '/artrun/random' : '/artrun', query: query) as Map<String, dynamic>);
   }
 
   // ---- 공통 처리 ----
