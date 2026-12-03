@@ -97,15 +97,38 @@ class ApiClient {
 
   /// 러닝 코스 코치 챗봇 `POST /chat`: 질문과 최근 대화를 보내면 DB 코스 중에서 고른 추천 답.
   /// 서버가 AI 에게 두 번 물어 길게는 40초 넘게 걸릴 수 있어 50초까지 기다립니다.
-  Future<ChatReply> postChat({required String message, List<ChatTurn> history = const [], double? lat, double? lng}) async {
+  /// 기기 번호(무료 3번을 셈)는 꼭, 본인 키는 있을 때만 헤더에 실어 보냅니다. 402·429 는 서버 글을 그대로 보여 줍니다.
+  Future<ChatReply> postChat({
+    required String message,
+    required String deviceId,
+    String ownKey = '',
+    List<ChatTurn> history = const [],
+    double? lat,
+    double? lng,
+  }) async {
     final body = {
       'message': message,
       'history': [for (final t in history) t.toJson()],
       if (lat != null && lng != null) ...{'lat': lat, 'lng': lng},
     };
-    final json = await _send('POST', '/chat', body: body, timeout: const Duration(seconds: 50));
+    final json = await _send('POST', '/chat',
+        body: body, headers: _chatHeaders(deviceId, ownKey), timeout: const Duration(seconds: 50));
     return ChatReply.fromJson(json as Map<String, dynamic>);
   }
+
+  /// 이 기기의 남은 무료 횟수 `GET /chat/usage`. 실패하면 null (화면은 횟수 줄만 숨김)
+  Future<ChatUsage?> getChatUsage(String deviceId) async {
+    try {
+      final json = await _send('GET', '/chat/usage', headers: _chatHeaders(deviceId, ''), timeout: const Duration(seconds: 10));
+      return ChatUsage.fromJson(json as Map<String, dynamic>);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// 키는 이 요청에만 실어 보내고 어디에도 남기지 않습니다.
+  Map<String, String> _chatHeaders(String deviceId, String ownKey) =>
+      {'X-Device-Id': deviceId, if (ownKey.isNotEmpty) 'X-Gemini-Key': ownKey};
 
   // ---- 공통 처리 ----
 
@@ -116,11 +139,13 @@ class ApiClient {
     String path, {
     Map<String, String>? query,
     Object? body,
+    Map<String, String>? headers,
     Duration timeout = const Duration(seconds: 30),
   }) async {
     final uri = Uri.parse('$baseUrl$path').replace(queryParameters: (query == null || query.isEmpty) ? null : query);
     final request = http.Request(method, uri);
     request.headers['Accept'] = 'application/json';
+    if (headers != null) request.headers.addAll(headers);
     if (body != null) {
       request.headers['Content-Type'] = 'application/json';
       request.body = jsonEncode(body);

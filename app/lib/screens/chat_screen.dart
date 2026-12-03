@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../app_scope.dart';
 import '../brand.dart';
+import '../chat_access.dart';
 import '../controllers/chat_controller.dart';
 import '../theme.dart';
 import '../widgets/course_card.dart';
@@ -12,8 +13,12 @@ import 'course_detail_screen.dart';
 
 /// 코치 탭 (웹 /chat 과 같은 내용): 예시 질문(빈 상태) · 대화 · 고르는 중 · 오류(다시 보내기) · 질문 칸.
 /// 코치 답 아래에는 추천 코스 카드(누르면 코스 상세)와 고른 이유를 붙입니다.
+/// 질문 칸 위에 남은 무료 횟수, 대화 아래에 본인 Gemini 키 칸(무료를 다 쓰면 열림)이 있습니다.
 class ChatScreen extends StatefulWidget {
-  const ChatScreen({super.key});
+  const ChatScreen({super.key, this.access});
+
+  /// 기기 번호·본인 키 저장소 (없으면 휴대폰에 저장). 테스트에서는 메모리
+  final ChatAccessStore? access;
 
   @override
   State<ChatScreen> createState() => _ChatScreenState();
@@ -22,18 +27,22 @@ class ChatScreen extends StatefulWidget {
 class _ChatScreenState extends State<ChatScreen> {
   ChatController? _c;
   final _input = TextEditingController();
+  final _keyInput = TextEditingController();
   final _scroll = ScrollController();
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _c ??= ChatController(api: AppScope.of(context).api)..addListener(_toBottom);
+    _c ??= ChatController(api: AppScope.of(context).api, access: widget.access ?? PrefsChatAccessStore())
+      ..addListener(_toBottom)
+      ..load();
   }
 
   @override
   void dispose() {
     _c?.dispose();
     _input.dispose();
+    _keyInput.dispose();
     _scroll.dispose();
     super.dispose();
   }
@@ -81,6 +90,8 @@ class _ChatScreenState extends State<ChatScreen> {
                           Text('코치가 코스를 고르는 중이에요...', style: TextStyle(color: AppColors.muted)),
                         ],
                       ),
+                    const SizedBox(height: 12),
+                    _keyPanel(c),
                   ],
                 ),
               ),
@@ -156,7 +167,10 @@ class _ChatScreenState extends State<ChatScreen> {
   Widget _tag(String text, Color bg, Color fg) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
     decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(AppRadius.pill)),
-    child: Text(text, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: fg)),
+    child: Text(
+      text,
+      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: fg),
+    ),
   );
 
   Widget _answer(ChatLine line) {
@@ -176,12 +190,22 @@ class _ChatScreenState extends State<ChatScreen> {
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     const Icon(Icons.smart_toy_outlined, size: 18, color: AppColors.primary),
-                    const Text('코치', style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.primary)),
+                    const Text(
+                      '코치',
+                      style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.primary),
+                    ),
                     if (reply.isRule)
                       Tooltip(message: Coach.ruleHelp, child: _tag(Coach.ruleBadge, AppColors.sand, AppColors.muted)),
                     for (final l in reply.conditions.labels) _tag(l, AppColors.primarySoft, AppColors.primary),
                   ],
                 ),
+                if (reply.notice.isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    reply.notice,
+                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.hard),
+                  ),
+                ],
                 const SizedBox(height: 8),
                 Text(line.text, style: const TextStyle(height: 1.5)),
               ],
@@ -201,25 +225,102 @@ class _ChatScreenState extends State<ChatScreen> {
     );
   }
 
+  /// 본인 Gemini 키 칸: 키는 이 휴대폰에만 저장, 화면에는 앞·뒤 4자만.
+  /// 무료를 다 쓰면 열린 채로 다시 그리도록 needKey 를 key 로 줍니다.
+  Widget _keyPanel(ChatController c) => Card(
+    child: ExpansionTile(
+      key: ValueKey('key-panel-${c.needKey}'),
+      initiallyExpanded: c.needKey,
+      shape: const Border(),
+      leading: const Icon(Icons.key, size: 20, color: AppColors.primary),
+      title: Text(
+        c.ownKey.isNotEmpty ? '내 Gemini 키 쓰는 중 (${maskKey(c.ownKey)})' : '내 Gemini 키 넣기',
+        style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+      ),
+      childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+      expandedCrossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(Coach.keyHelp, style: TextStyle(fontSize: 13, color: AppColors.muted)),
+        const SizedBox(height: 8),
+        if (c.ownKey.isNotEmpty)
+          OutlinedButton(onPressed: () => c.saveKey(''), child: const Text('키 지우기'))
+        else
+          ValueListenableBuilder<TextEditingValue>(
+            valueListenable: _keyInput,
+            builder: (context, v, _) {
+              final bad = v.text.trim().isNotEmpty && !isGeminiKey(v.text);
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          controller: _keyInput,
+                          obscureText: true,
+                          autocorrect: false,
+                          enableSuggestions: false,
+                          decoration: const InputDecoration(hintText: 'AIza…', labelText: 'Gemini 키', isDense: true),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      FilledButton(
+                        onPressed: v.text.trim().isEmpty || bad
+                            ? null
+                            : () {
+                                c.saveKey(_keyInput.text);
+                                _keyInput.clear();
+                              },
+                        child: const Text('저장'),
+                      ),
+                    ],
+                  ),
+                  if (bad)
+                    const Padding(
+                      padding: EdgeInsets.only(top: 4),
+                      child: Text('키 모양이 아니에요. 다시 확인해 주세요.', style: TextStyle(fontSize: 13, color: AppColors.hard)),
+                    ),
+                ],
+              );
+            },
+          ),
+      ],
+    ),
+  );
+
   Widget _inputBar(ChatController c) => Container(
     padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
-    decoration: const BoxDecoration(color: AppColors.surface, border: Border(top: BorderSide(color: AppColors.line))),
-    child: Row(
+    decoration: const BoxDecoration(
+      color: AppColors.surface,
+      border: Border(top: BorderSide(color: AppColors.line)),
+    ),
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Expanded(
-          child: TextField(
-            controller: _input,
-            maxLength: ChatController.maxLength,
-            textInputAction: TextInputAction.send,
-            onSubmitted: _submit,
-            decoration: const InputDecoration(hintText: Coach.placeholder, counterText: '', isDense: true),
+        if (c.statusText.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 6, left: 4),
+            child: Text(c.statusText, style: const TextStyle(fontSize: 12, color: AppColors.muted)),
           ),
-        ),
-        const SizedBox(width: 8),
-        IconButton.filled(
-          tooltip: '보내기',
-          onPressed: c.loading ? null : () => _submit(_input.text),
-          icon: const Icon(Icons.send),
+        Row(
+          children: [
+            Expanded(
+              child: TextField(
+                controller: _input,
+                maxLength: ChatController.maxLength,
+                textInputAction: TextInputAction.send,
+                onSubmitted: _submit,
+                decoration: const InputDecoration(hintText: Coach.placeholder, counterText: '', isDense: true),
+              ),
+            ),
+            const SizedBox(width: 8),
+            IconButton.filled(
+              tooltip: '보내기',
+              onPressed: c.loading ? null : () => _submit(_input.text),
+              icon: const Icon(Icons.send),
+            ),
+          ],
         ),
       ],
     ),

@@ -47,13 +47,29 @@ class ChatCourse {
   const ChatCourse(this.course, this.reason);
 }
 
+/// 이 기기의 남은 무료 횟수 (`GET /chat/usage`, `POST /chat` 의 usage). ai: 서버에 AI 키가 있으면 ai, 없으면 rule
+class ChatUsage {
+  final int freeTotal;
+  final int freeLeft;
+  final String ai;
+  const ChatUsage({this.freeTotal = 3, this.freeLeft = 0, this.ai = 'ai'});
+
+  factory ChatUsage.fromJson(Map<String, dynamic> j, {String ai = 'ai'}) => ChatUsage(
+    freeTotal: (j['free_total'] as num?)?.toInt() ?? 3,
+    freeLeft: (j['free_left'] as num?)?.toInt() ?? 0,
+    ai: j['ai'] as String? ?? ai,
+  );
+}
+
 class ChatReply {
   final String mode; // ai · rule(AI 를 못 써서 규칙으로 고른 대체 답)
   final String answer;
   final ChatConditions conditions;
   final List<ChatCourse> courses;
+  final ChatUsage? usage; // 옛 서버는 없음
+  final String notice; // 본인 키로 AI 를 못 불렀을 때 등 따로 알릴 글
 
-  const ChatReply({required this.mode, required this.answer, required this.conditions, required this.courses});
+  const ChatReply({required this.mode, required this.answer, required this.conditions, required this.courses, this.usage, this.notice = ''});
 
   bool get isRule => mode == 'rule';
 
@@ -65,5 +81,7 @@ class ChatReply {
       for (final c in (j['courses'] as List? ?? const []))
         ChatCourse(CourseSummary.fromJson(c as Map<String, dynamic>), (c['reason'] as String?) ?? ''),
     ],
+    usage: j['usage'] is Map<String, dynamic> ? ChatUsage.fromJson(j['usage'] as Map<String, dynamic>) : null,
+    notice: j['notice'] as String? ?? '',
   );
 }

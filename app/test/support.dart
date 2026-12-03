@@ -114,13 +114,29 @@ class FakeApi extends ApiClient {
   Future<List<String>> getOreumNames() async => names;
 
   // ---- 코치 챗봇: 질문을 기록하고, 코스 2개를 추천하는 규칙 답 ----
-  final List<({String message, List<ChatTurn> history})> chatCalls = [];
+  // chatUsage: GET /chat/usage 답(null 이면 서버에 못 닿음). chatStatus: 402 등 서버가 거절할 때
+  final List<({String message, List<ChatTurn> history, String deviceId, String ownKey})> chatCalls = [];
+  ChatUsage? chatUsage;
+  int? chatStatus;
+  Map<String, dynamic>? chatUsageInReply;
 
   @override
-  Future<ChatReply> postChat({required String message, List<ChatTurn> history = const [], double? lat, double? lng}) async {
-    chatCalls.add((message: message, history: history));
+  Future<ChatUsage?> getChatUsage(String deviceId) async => fail ? null : chatUsage;
+
+  @override
+  Future<ChatReply> postChat({
+    required String message,
+    required String deviceId,
+    String ownKey = '',
+    List<ChatTurn> history = const [],
+    double? lat,
+    double? lng,
+  }) async {
+    chatCalls.add((message: message, history: history, deviceId: deviceId, ownKey: ownKey));
     if (fail) throw const ApiException('서버에 연결할 수 없어요. 잠시 후 다시 시도해 주세요.');
+    if (chatStatus == 402) throw const ApiException('무료 3번을 다 썼어요. 본인 Gemini 키를 넣으면 계속 쓸 수 있어요.', statusCode: 402);
     return ChatReply.fromJson({
+      if (chatUsageInReply != null) 'usage': chatUsageInReply,
       'mode': 'rule',
       'answer': '제주시 · 쉬움 조건으로 코스 2개를 골랐어요.',
       'conditions': {'band': '', 'difficulty': '쉬움', 'area': '제주시', 'max_minutes': 60, 'keyword': ''},
