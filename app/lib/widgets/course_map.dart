@@ -232,13 +232,43 @@ class CourseMap extends StatefulWidget {
   State<CourseMap> createState() => _CourseMapState();
 }
 
-class _CourseMapState extends State<CourseMap> {
+class _CourseMapState extends State<CourseMap> with SingleTickerProviderStateMixin {
   final MapController _map = MapController();
+
+  /// 번호를 눌렀을 때 확대를 부드럽게 보여 주는 움직임 (0.7초). flutter_map 에는 움직이며 옮기는 기능이 없어 직접 만듭니다.
+  late final AnimationController _move = AnimationController(vsync: this, duration: const Duration(milliseconds: 700));
+  late final Animation<double> _moveCurve = CurvedAnimation(parent: _move, curve: Curves.easeInOutCubic);
+  VoidCallback? _moveStep;
 
   @override
   void dispose() {
+    _move.dispose();
     _map.dispose();
     super.dispose();
+  }
+
+  /// 지금 화면에서 [fit] 의 화면까지 가운데·확대 정도를 조금씩 바꿔 가며 옮깁니다.
+  /// 휴대폰 설정에서 "애니메이션 줄이기"를 켰으면 움직이지 않고 바로 맞춥니다.
+  void _animateTo(CameraFit fit) {
+    if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) return fitWhenSized(_map, fit, () => mounted);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final from = _map.camera;
+      if (from.nonRotatedSize.width <= 0) return fitWhenSized(_map, fit, () => mounted); // 크기가 아직 없으면 그냥 맞춤
+      final to = fit.fit(from);
+      final lat = Tween(begin: from.center.latitude, end: to.center.latitude);
+      final lng = Tween(begin: from.center.longitude, end: to.center.longitude);
+      final zoom = Tween(begin: from.zoom, end: to.zoom);
+      if (_moveStep != null) _move.removeListener(_moveStep!); // 움직이는 중에 다른 번호를 누르면 거기서부터 새로
+      _moveStep = () {
+        final t = _moveCurve.value;
+        _map.move(LatLng(lat.transform(t), lng.transform(t)), zoom.transform(t));
+      };
+      _move
+        ..addListener(_moveStep!)
+        ..forward(from: 0);
+    });
+    WidgetsBinding.instance.scheduleFrame();
   }
 
   List<CourseSummary> get courses => widget.courses;
@@ -260,8 +290,8 @@ class _CourseMapState extends State<CourseMap> {
     super.didUpdateWidget(old);
     final p = picked;
     if (p != null && p.id != old.picked?.id) {
-      // 번호를 눌러 고른 코스: 그 코스 길이 화면에 꽉 차게 확대
-      fitWhenSized(_map, _routeFit([p]), () => mounted);
+      // 번호를 눌러 고른 코스: 그 코스 길이 화면에 꽉 차게 — 한 번에 뛰지 않고 부드럽게 확대
+      _animateTo(_routeFit([p]));
     } else if (widget.fitVersion != old.fitVersion && courses.isNotEmpty) {
       // 조건을 바꿔 새 목록이 오면 그 번호들이 다 보이게 다시 잡음 (예: 10km~ 코스는 멀리 있어서 안 보였음)
       fitWhenSized(_map, _fit, () => mounted);

@@ -101,7 +101,11 @@ void main() {
 
     await tester.pumpWidget(map(picked: courses[2]));
     await tester.pump();
-    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    final halfway = zoom();
+    expect(halfway, greaterThan(listZoom)); // 한 번에 뛰지 않고 가는 중(0.7초 움직임)
+    await tester.pumpAndSettle();
+    expect(zoom(), greaterThan(halfway));
     expect(zoom(), greaterThan(listZoom + 1)); // 고른 코스 길(약 1km)에 맞춰 크게
     expect(zoom(), lessThanOrEqualTo(routeMaxZoom));
     expect(mid().latitude, closeTo(courses[2].startLat + 0.005, 0.003)); // 그 코스 길 가운데
