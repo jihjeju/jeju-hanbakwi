@@ -2,6 +2,7 @@ import 'package:jeju_hanbakwi/api/api_client.dart';
 import 'package:jeju_hanbakwi/models/artrun.dart';
 import 'package:jeju_hanbakwi/models/chat.dart';
 import 'package:jeju_hanbakwi/models/course.dart';
+import 'package:jeju_hanbakwi/models/weather.dart';
 import 'package:jeju_hanbakwi/models/review.dart';
 
 /// 테스트에서 쓰는 코스 JSON (docs/api.md 의 Course 모양). withPath 면 상세(길·높이 포함).
@@ -116,6 +117,17 @@ class FakeApi extends ApiClient {
 
   @override
   Future<List<String>> getOreumNames() async => names;
+
+  // ---- 오늘 달리기 날씨: weatherFail 이면 서버 오류, 아니면 weatherJson 모양 ----
+  bool weatherFail = false;
+  final List<(double, double)> weatherCalls = [];
+
+  @override
+  Future<Weather> getWeather(double lat, double lng) async {
+    weatherCalls.add((lat, lng));
+    if (fail || weatherFail) throw const ApiException('날씨 정보를 잠시 가져올 수 없어요.', statusCode: 503);
+    return Weather.fromJson(weatherJson());
+  }
 
   // ---- 코치 챗봇: 질문을 기록하고, 코스 2개를 추천하는 규칙 답 ----
   // chatUsage: GET /chat/usage 답(null 이면 서버에 못 닿음). chatStatus: 402 등 서버가 거절할 때
@@ -243,4 +255,15 @@ Map<String, Object?> artCandJson(int rank) => {
   'minutes': 39, 'kcal': 400, 'start_lat': 33.5, 'start_lng': 126.5,
   'path': [[126.5, 33.5], [126.51, 33.5], [126.51, 33.51], [126.5, 33.5]],
   'target': [[126.5, 33.5], [126.51, 33.5], [126.51, 33.51], [126.5, 33.5]],
+};
+
+/// 테스트용 날씨 (docs/api.md 의 GET /weather 모양)
+Map<String, dynamic> weatherJson({String level = 'caution'}) => {
+  'now': {'time': '2026-12-03T15:20', 'label': '구름 조금', 'icon': 'cloud', 'temp': 12.6, 'feels': 9.8, 'wind_ms': 6.2, 'gust_ms': 11.0, 'rain_prob': null},
+  'hours': [
+    for (var h = 16; h < 22; h++) {'time': '2026-12-03T$h:00', 'label': '흐림', 'icon': h < 18 ? 'cloud' : 'rain', 'temp': 11.0, 'wind_ms': 5.0, 'rain_prob': h * 2},
+  ],
+  'level': level,
+  'advice': '바람이 조금 강해요(초속 6m, 돌풍 11m). 오름 꼭대기는 더 세니 바람막이를 챙기세요.',
+  'source': '날씨 © Open-Meteo (CC BY 4.0)',
 };

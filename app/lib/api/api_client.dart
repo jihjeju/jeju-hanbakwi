@@ -10,6 +10,7 @@ import '../format.dart';
 import '../models/artrun.dart';
 import '../models/chat.dart';
 import '../models/course.dart';
+import '../models/weather.dart';
 import '../models/review.dart';
 
 /// 서버가 돌려준 오류(또는 서버에 닿지 못한 상황)를 한국어 메시지로 담습니다.
@@ -97,6 +98,10 @@ class ApiClient {
     final json = await _get('/oreums', query: {'has_course': 'true'}) as Map<String, dynamic>;
     return [for (final o in (json['items'] as List)) (o as Map<String, dynamic>)['name'] as String];
   }
+
+  /// 오늘 달리기 날씨(코스 출발점) `GET /weather` — 지금 · 앞으로 6시간 · 달리기 판단
+  Future<Weather> getWeather(double lat, double lng) async =>
+      Weather.fromJson(await _get('/weather', query: {'lat': '$lat', 'lng': '$lng'}) as Map<String, dynamic>);
 
   /// 아트런 도형·구역 목록 `GET /artrun/shapes`
   Future<ArtShapes> getArtShapes() async => ArtShapes.fromJson(await _get('/artrun/shapes') as Map<String, dynamic>);

@@ -7,6 +7,7 @@ import '../controllers/my_courses_controller.dart';
 import '../format.dart';
 import '../models/course.dart';
 import '../theme.dart';
+import '../widgets/challenges.dart';
 import '../widgets/course_card.dart';
 import '../widgets/home_button.dart';
 import '../widgets/profile_widgets.dart';
@@ -58,6 +59,11 @@ class _MyCoursesScreenState extends State<MyCoursesScreen> {
               children: [
                 Text('즐겨찾기와 완주한 코스는 이 휴대폰에만 저장돼요.', style: TextStyle(fontSize: 13, color: AppColors.muted)),
                 const SizedBox(height: 16),
+                // 완주한 코스를 아직 받아 오는 중이면 "0개 받음"으로 잘못 보이지 않게 숨김
+                if (!c.loading || c.ranItems.length == c.marks.ran.length) ...[
+                  Challenges(ran: c.ranItems),
+                  const SizedBox(height: 24),
+                ],
                 _Group(
                   icon: Icon(Icons.favorite, color: AppColors.hard, size: 20),
                   title: '즐겨찾기',

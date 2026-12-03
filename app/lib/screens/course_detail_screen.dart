@@ -13,6 +13,7 @@ import '../models/course.dart';
 import '../route.dart';
 import '../theme.dart';
 import '../widgets/access_info.dart';
+import '../widgets/weather_card.dart';
 import '../widgets/course_card.dart';
 import '../widgets/elevation_chart.dart';
 import '../widgets/course_actions.dart';
@@ -125,6 +126,9 @@ class _Body extends StatelessWidget {
         const SizedBox(height: 12),
         // 달려도 되는지: 자연휴식년제·사유지 등 근거와 출처 (근거가 없으면 "확인 안 됨")
         AccessInfo(access: course.access, notes: course.accessNotes, onOpen: _launch),
+        const SizedBox(height: 12),
+        // 오늘 달리기 날씨(출발점): 따로 불러와 늦어도 코스 정보는 먼저 보임
+        WeatherCard(lat: course.startLat, lng: course.startLng),
         const SizedBox(height: 12),
         GridView.count(
           crossAxisCount: 3,
