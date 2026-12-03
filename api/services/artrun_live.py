@@ -2,7 +2,9 @@
 
 미리 만든 후보(artrun.py)와 달리 길찾기(OSRM)를 그때 부릅니다. 길 자료(Overpass)는 느리고 자주 멈춰서 부르지 않고,
 - 길에 맞추기는 OSRM 이 경유지를 가까운 길에 붙여 주는 것에 맡기고(여러 번 놓아 보고 완성도 높은 것을 고름)
-- 차도 비율은 미리 받아 둔 시내 큰 차도 자료(data/artrun_big_roads.json) 범위 안에서만 잽니다(밖이면 None = 확인 안 됨).
+- 시내(미리 받아 둔 길 자료 data/artrun_roads.json 범위)에서는 길찾기 전에 도형 자리를 수백 개 놓아 보고
+  길에 가장 잘 붙는 것만 길찾기로 이음 → 완성도가 크게 오름. 차도 비율도 이 자료로 잼.
+- 그 밖(애월 등)에서는 자리를 아무렇게나 몇 번 놓아 보고, 차도 비율은 None(확인 안 됨).
 """
 
 import json
@@ -13,18 +15,23 @@ from pathlib import Path
 
 import httpx
 
-from services.artrun_math import RoadIndex, anchored, fit_score, near_share, waypoints
+from services.artrun_math import RoadIndex, anchored, big_road_pct, drop_spurs, fit_score, road_fit, waypoints
 from services.artrun_shapes import SHAPES
 from services.course_math import distance_m, estimate_kcal, estimate_minutes, path_length
 
 ROUTE_URL = "https://routing.openstreetmap.de/routed-foot/route/v1/foot/"
 HEADERS = {"User-Agent": "jeju-oreum-course-builder/0.1 (learning project)"}
 SOURCE = "길 © OpenStreetMap 기여자 (ODbL) · 길찾기 OSRM"
-BIG_ROADS_FILE = Path(__file__).parent.parent / "data" / "artrun_big_roads.json"
+ROADS_FILE = Path(__file__).parent.parent / "data" / "artrun_roads.json"
 
 JEJU_BOX = (33.1, 33.6, 126.1, 127.0)  # 위도 남·북, 경도 서·동 — 제주도 밖은 받지 않음
-SIZES_M = [1500, 2000, 2600]
-TRIES = 4  # 한 도형마다 놓아 보는 횟수 (한 번에 길찾기 한 번 — 몇 초)
+# 시내는 크게 그릴수록 골목 하나하나의 어긋남이 그림 전체에서 작아져 완성도가 오름 (코스는 길어짐 — 사용자가 길어도 된다고 함)
+# 길이 듬성듬성한 곳(애월 등)은 크게 그리면 밭·빈터를 지나 오히려 떨어져서 작게 (실측: 큰 쪽이 평균 15점 낮음)
+SIZES_M = [2600, 3400, 4200]
+SIZES_FAR_M = [1500, 2000, 2600]
+ROTATIONS = [-30, -15, 0, 15, 30]
+PRESCORE = 160  # 시내에서 길찾기 전에 길 자료로 견줘 보는 자리 수 — 120m 간격으로 대충(1~2초), 위 16개만 40m 간격으로 다시
+TRIES = 4  # 한 도형마다 놓아 보는 횟수 (한 번에 길찾기 한 번 — 몇 초). 함께 부르면 길찾기 서버가 막아서 하나씩
 SHAPE_TRIES = 2  # 첫 도형으로 못 만들면 다른 도형으로 한 번 더
 KEEP = 3
 MAX_BIG_ROAD_PCT = 40
@@ -41,22 +48,23 @@ def in_jeju(lat: float, lng: float) -> bool:
 
 
 @lru_cache
-def big_roads() -> tuple[RoadIndex, list[dict]]:
-    """큰 차도 색인과 그 자료가 덮는 범위(원 여러 개)"""
-    if not BIG_ROADS_FILE.exists():
+def city_roads() -> tuple[RoadIndex, list[dict]]:
+    """시내 걷는 길 색인과 그 자료가 덮는 범위(원 여러 개)"""
+    if not ROADS_FILE.exists():
         return RoadIndex([]), []
-    data = json.loads(BIG_ROADS_FILE.read_text("utf-8"))
-    ways = [{"tags": {"highway": "big"}, "geometry": [{"lon": x, "lat": y} for x, y in w]} for w in data["ways"]]
+    data = json.loads(ROADS_FILE.read_text("utf-8"))
+    ways = [{"tags": {"highway": kind}, "geometry": [{"lon": x, "lat": y} for x, y in pts]} for kind, pts in data["ways"]]
     return RoadIndex(ways), data["areas"]
+
+
+def _inside(lng: float, lat: float, areas: list[dict]) -> bool:
+    return any(distance_m(lat, lng, a["lat"], a["lng"]) <= a["radius_m"] for a in areas)
 
 
 def big_road_pct_known(path: list[list[float]], roads: RoadIndex, areas: list[dict]) -> int | None:
     """차도 비율 — 길 전체가 자료 범위 안일 때만, 아니면 None"""
-    inside = all(
-        any(distance_m(lat, lng, a["lat"], a["lng"]) <= a["radius_m"] for a in areas)
-        for lng, lat in path[:: max(1, len(path) // 30)]
-    )
-    return near_share(path, roads) if inside and areas else None
+    inside = areas and all(_inside(lng, lat, areas) for lng, lat in path[:: max(1, len(path) // 30)])
+    return big_road_pct(path, roads) if inside else None
 
 
 def _osrm_once(points: list[list[float]]) -> dict:
@@ -95,13 +103,24 @@ def _thin(path: list[list[float]], limit: int) -> list[list[float]]:
     return [path[round(i * k)] for i in range(limit)]
 
 
-def _try_shape(shape: dict, lat: float, lng: float, rng: random.Random, route) -> tuple[list[dict], int]:
-    """한 도형을 TRIES 번 놓아 보고 이어 봄 → (후보들, 길찾기 서버 실패 수)"""
-    roads, areas = big_roads()
-    found, failures = [], 0
-    for _ in range(TRIES):
+def _targets(shape: dict, lat: float, lng: float, rng: random.Random, roads: RoadIndex, city: bool) -> list[list[list[float]]]:
+    """길찾기로 이어 볼 도형 자리 TRIES 개.
+    시내(city)면 PRESCORE 개를 놓아 보고 길에 가장 가깝게 붙는 것부터, 아니면 아무렇게나."""
+    def one():
         k = rng.randrange(len(shape["outline"]) - 1)  # 내 위치가 될 도형 위의 점
-        target = anchored(shape["outline"], lat, lng, rng.choice(SIZES_M), rng.uniform(-30, 30), k)
+        return anchored(shape["outline"], lat, lng, rng.choice(SIZES_M if city else SIZES_FAR_M), rng.choice(ROTATIONS) + rng.uniform(-5, 5), k)
+
+    if not city:
+        return [one() for _ in range(TRIES)]
+    rough = sorted((one() for _ in range(PRESCORE)), key=lambda t: road_fit(t, roads, step_m=120))[:16]
+    return sorted(rough, key=lambda t: road_fit(t, roads, step_m=40))[:TRIES]
+
+
+def _try_shape(shape: dict, lat: float, lng: float, rng: random.Random, route) -> tuple[list[dict], int]:
+    """한 도형을 TRIES 자리에 놓고 길찾기로 이어 봄 → (후보들, 길찾기 서버 실패 수)"""
+    roads, areas = city_roads()
+    found, failures = [], 0
+    for target in _targets(shape, lat, lng, rng, roads, bool(areas) and _inside(lng, lat, areas)):
         try:
             path = route(waypoints(target))
         except RouteError:
@@ -109,6 +128,7 @@ def _try_shape(shape: dict, lat: float, lng: float, rng: random.Random, route) -
             continue
         if not path or len(path) < 2:
             continue
+        path = drop_spurs(path)
         big = big_road_pct_known(path, roads, areas)
         if big is not None and big > MAX_BIG_ROAD_PCT:
             continue

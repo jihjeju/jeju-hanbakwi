@@ -10,6 +10,7 @@
 """
 
 import json
+import sys
 import time
 from pathlib import Path
 
@@ -48,7 +49,7 @@ MAX_POINTS = 200                      # 화면에 보낼 길 점 수 (파일 크
 ROOT = Path(__file__).parent
 CACHE = ROOT / ".artrun_cache.json"
 OUT = ROOT / "data" / "artrun.json"
-BIG_OUT = ROOT / "data" / "artrun_big_roads.json"  # 내 위치 아트런(/artrun/near)의 차도 비율용
+ROADS_OUT = ROOT / "data" / "artrun_roads.json"  # 내 위치 아트런(/artrun/near)이 쓰는 시내 걷는 길
 
 
 def load_cache() -> dict:
@@ -161,20 +162,19 @@ def make_candidates(http, shape, zone, roads: RoadIndex, cache) -> list[dict]:
     return [{"rank": i + 1} | c for i, c in enumerate(found[:KEEP])]
 
 
-def save_big_roads(cache: dict) -> None:
-    """받은 길 중 큰 차도만 뽑아 저장 (내 위치 아트런은 길 자료를 새로 받지 않고 이것으로 차도 비율을 잼)"""
+def save_roads(cache: dict) -> None:
+    """받은 시내 걷는 길을 종류와 함께 저장.
+    내 위치 아트런은 Overpass 를 부르지 않고 이것으로 (1) 길찾기 전에 도형 자리를 많이 골라 보고 (2) 차도 비율을 잼."""
     seen, ways = set(), []
     for zone in ZONES:
         for w in cache[f"roads:{zone['key']}"]:
-            if w["tags"]["highway"] not in BIG_ROADS:
-                continue
             pts = tuple((round(g["lon"], 5), round(g["lat"], 5)) for g in w["geometry"])
-            if pts not in seen:
+            if len(pts) >= 2 and pts not in seen:
                 seen.add(pts)
-                ways.append([list(p) for p in pts])
+                ways.append([w["tags"]["highway"], [list(p) for p in pts]])
     areas = [{"lat": z["lat"], "lng": z["lng"], "radius_m": ROAD_RADIUS_M - 300} for z in ZONES]
-    note = "큰 차도(trunk·primary·secondary·tertiary)만. make_artrun.py 가 받은 시내 3구역 길에서 뽑음 — areas 밖은 모름"
-    BIG_OUT.write_text(json.dumps({"note": note, "areas": areas, "ways": ways}, ensure_ascii=False, separators=(",", ":")), "utf-8")
+    note = "[길 종류, [[경도, 위도], ...]]. make_artrun.py 가 받은 시내 3구역 길 — areas 밖은 모름"
+    ROADS_OUT.write_text(json.dumps({"note": note, "areas": areas, "ways": ways}, ensure_ascii=False, separators=(",", ":")), "utf-8")
 
 
 def main() -> None:
@@ -190,9 +190,12 @@ def main() -> None:
     OUT.parent.mkdir(exist_ok=True)
     data = {"made": time.strftime("%Y-%m-%d"), "source": SOURCE, "zones": ZONES, "runs": runs}
     OUT.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")), "utf-8")
-    save_big_roads(cache)
+    save_roads(cache)
     print("저장:", OUT, sum(len(v) for v in runs.values()), "개 후보")
 
 
 if __name__ == "__main__":
-    main()
+    if sys.argv[1:] == ["roads"]:  # 길 자료만 다시 저장 (인터넷 없이 캐시에서)
+        save_roads(load_cache())
+    else:
+        main()

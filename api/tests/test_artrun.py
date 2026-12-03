@@ -113,7 +113,7 @@ def test_routes(client, monkeypatch):
 
 # ---- 내 위치 아트런 (가짜 길찾기로) ----
 from services import artrun_live  # noqa: E402
-from services.artrun_math import anchored  # noqa: E402
+from services.artrun_math import anchored, drop_spurs  # noqa: E402
 
 
 def test_anchored_starts_and_ends_at_my_position():
@@ -122,6 +122,27 @@ def test_anchored_starts_and_ends_at_my_position():
     assert pts[0] == pts[-1]
     assert distance_m(pts[0][1], pts[0][0], 33.5, 126.53) < 2  # 7번째 점이 내 위치로
     assert len(pts) == len(outline)
+
+
+def test_drop_spurs_cuts_out_and_back_but_keeps_loops():
+    d = 0.001  # 약 90~110m
+    # 동쪽으로 가다가 북쪽 골목에 300m 들어갔다 같은 길로 나와 다시 동쪽으로
+    spur = [[0, 0], [d, 0], [d, d], [d, 2 * d], [d, 3 * d], [d, 2 * d], [d, d], [d, 0], [2 * d, 0]]
+    assert drop_spurs(spur) == [[0, 0], [d, 0], [2 * d, 0]]
+    # 한 바퀴 도는 작은 고리(400m 남짓)는 곁가지가 아니라 그대로 둠
+    loop = [[0, 0], [d, 0], [d, d], [0, d], [0, 0]]
+    assert drop_spurs(loop) == loop
+
+
+def test_near_targets_in_city_sit_closer_to_roads():
+    roads, areas = artrun_live.city_roads()
+    assert areas, "data/artrun_roads.json 이 있어야 함"
+    shape = SHAPES[0]
+    picked = artrun_live._targets(shape, 33.4849, 126.4802, random.Random(0), roads, city=True)
+    rand = artrun_live._targets(shape, 33.4849, 126.4802, random.Random(0), roads, city=False)
+    assert len(picked) == len(rand) == artrun_live.TRIES
+    avg = lambda ts: sum(road_fit(t, roads) for t in ts) / len(ts)  # noqa: E731
+    assert avg(picked) < avg(rand)  # 길찾기 전에 길에 더 잘 붙는 자리를 고름
 
 
 def test_near_artrun_starts_at_my_position_and_excludes():

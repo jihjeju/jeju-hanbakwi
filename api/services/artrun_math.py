@@ -106,6 +106,29 @@ def anchored(outline: list[list[float]], lat: float, lng: float, size_m: float, 
     return ring[k:] + ring[:k] + [ring[k]]
 
 
+def drop_spurs(path: list[list[float]], max_m: float = 800, back_m: float = 6) -> list[list[float]]:
+    """갔다가 같은 길로 되돌아오는 곁가지를 잘라 냄.
+    길찾기가 경유지를 옆 골목에 붙이면 그 골목까지 들어갔다 나오는 길이 생겨 그림이 지저분해지고 완성도가 떨어짐.
+    곁가지 = 출발점으로 돌아오는데(back_m 안) 간 길이가 가장 멀리 간 거리의 2.3배 이하 (작은 고리는 이보다 훨씬 긺)."""
+    xy = [to_xy(*p) for p in path]
+    out, i = [], 0
+    while i < len(path):
+        out.append(path[i])
+        best, acc, far = None, 0.0, 0.0
+        for j in range(i + 1, len(path)):
+            acc += math.dist(xy[j - 1], xy[j])
+            if acc > max_m:
+                break
+            d = math.dist(xy[i], xy[j])
+            far = max(far, d)
+            if d <= back_m and acc >= 30 and acc <= 2.3 * far:
+                best = j
+        i = best + 1 if best else i + 1
+    if out[-1] != path[-1]:
+        out.append(path[-1])  # 끝점(내 위치로 돌아옴)은 남김
+    return out
+
+
 def near_share(path: list[list[float]], roads: "RoadIndex", near_m: float = 15, step_m: float = 25) -> int:
     """길 중 roads(예: 큰 차도만 넣은 색인)에서 near_m 안을 지나는 비율(%)"""
     pts = samples(path, step_m)
