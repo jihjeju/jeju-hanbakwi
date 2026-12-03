@@ -1,5 +1,9 @@
 // 내 위치 찾기 (아트런 "내 위치" 칸). 화면·컨트롤러는 이 모양만 알고, 휴대폰 위치를 읽는 일은 deviceLocate 하나에 둡니다.
 // 테스트에서는 AppScope 에 가짜 locateFn 을 넣습니다.
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:geolocator/geolocator.dart' as geo;
 
 typedef Position = ({double lat, double lng});
 typedef LocateFn = Future<Position> Function();
@@ -17,5 +21,29 @@ class LocateException implements Exception {
 Position roundPosition(double lat, double lng) =>
     (lat: (lat * 1e4).roundToDouble() / 1e4, lng: (lng * 1e4).roundToDouble() / 1e4);
 
-/// 휴대폰 위치 읽기 — 위치 패키지(geolocator)를 넣기 전이라 아직 안내만 합니다.
-Future<Position> deviceLocate() async => throw const LocateException('이 앱 버전에서는 아직 내 위치를 읽을 수 없어요.');
+/// 휴대폰 위치 읽기: 위치 켜짐 확인 → 권한 묻기 → 한 번 읽기. 못 읽으면 이유를 담은 LocateException.
+Future<Position> deviceLocate() async {
+  if (!await geo.Geolocator.isLocationServiceEnabled()) {
+    throw const LocateException('휴대폰 위치가 꺼져 있어요. 설정에서 위치를 켠 뒤 다시 눌러 주세요.');
+  }
+  var permission = await geo.Geolocator.checkPermission();
+  if (permission == geo.LocationPermission.denied) permission = await geo.Geolocator.requestPermission();
+  if (permission == geo.LocationPermission.denied) {
+    throw const LocateException('위치 권한을 허용해야 내 위치에서 출발하는 코스를 만들 수 있어요.');
+  }
+  if (permission == geo.LocationPermission.deniedForever) {
+    throw const LocateException('위치 권한이 꺼져 있어요. 휴대폰 설정 > 앱 > 제주오름 > 권한에서 위치를 허용해 주세요.');
+  }
+  try {
+    // 안드로이드는 휴대폰 기본 위치(GPS)로 읽음 — 구글 위치 서비스를 거치면 "위치 정확도" 동의 창이 따로 뜸
+    final settings = defaultTargetPlatform == TargetPlatform.android
+        ? geo.AndroidSettings(accuracy: geo.LocationAccuracy.high, timeLimit: const Duration(seconds: 15), forceLocationManager: true)
+        : const geo.LocationSettings(accuracy: geo.LocationAccuracy.high, timeLimit: Duration(seconds: 15));
+    final p = await geo.Geolocator.getCurrentPosition(locationSettings: settings);
+    return (lat: p.latitude, lng: p.longitude);
+  } on TimeoutException {
+    throw const LocateException('위치를 찾는 데 너무 오래 걸렸어요. 잠시 뒤 다시 눌러 주세요.');
+  } catch (_) {
+    throw const LocateException('이 휴대폰에서 위치를 찾지 못했어요.');
+  }
+}
