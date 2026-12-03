@@ -5,7 +5,7 @@
 
 import { LIST_ACCESS, LIST_SIZE, type CourseFilters } from "./course";
 import { buildQuery } from "./format";
-import type { Course, CourseList, CourseSummary } from "./types";
+import type { ArtRun, ArtShapes, Course, CourseList, CourseSummary } from "./types";
 
 // .env.local 에서 바꿉니다. 비어 있으면 내 컴퓨터의 서버를 부릅니다.
 const API_URL = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000").replace(/\/+$/, "");
@@ -80,5 +80,28 @@ export async function getOreumNames(): Promise<string[]> {
     return body.items.map((o) => o.name);
   } catch {
     return [];
+  }
+}
+
+/** 아트런 도형·구역 목록 */
+export function getArtShapes(): Promise<ArtShapes> {
+  return getJson<ArtShapes>("/artrun/shapes", 3600);
+}
+
+/**
+ * 아트런 후보 3개. 도형(shape)이나 단어(word)가 있으면 그것, 없으면 아무 도형("코스 생성하기" — exclude 는 빼고).
+ * 맞는 도형이 없는 단어는 서버가 404 와 안내 글을 돌려주므로 그 글을 그대로 ApiError 로 넘깁니다.
+ */
+export async function getArtrun(p: { shape?: string; word?: string; zone?: string; exclude?: string }): Promise<ArtRun> {
+  const random = !p.shape && !p.word;
+  const query = buildQuery(random ? { zone: p.zone, exclude: p.exclude } : { shape: p.shape, word: p.word, zone: p.zone });
+  try {
+    // 아무 도형 고르기는 부를 때마다 달라야 하니 기억해 두지 않음(0)
+    return await getJson<ArtRun>(`${random ? "/artrun/random" : "/artrun"}${query}`, random ? 0 : 3600);
+  } catch (e) {
+    if (e instanceof ApiError && e.status === 404) {
+      throw new ApiError(404, random ? "만들 수 있는 아트런 코스가 없어요." : `'${p.word ?? p.shape}' 에 맞는 도형이 없어요.`);
+    }
+    throw e;
   }
 }

@@ -4,12 +4,15 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Suspense } from "react";
-import { Heart, Mountain } from "lucide-react";
+import { Heart, Info, Mountain, Spline } from "lucide-react";
 import { useCourseMarks } from "@/hooks/useCourseMarks";
 import { myCoursesHref } from "@/lib/courseMarks";
 import { BRAND, NAV_ITEMS } from "@/lib/brand";
 import { ProfileButton } from "./ProfileDialogs";
 import { SearchBox } from "./SearchBox";
+
+// 좁은 화면(휴대폰)에서는 메뉴가 한 줄에 들어가게 그림만 보여 주는 메뉴 (글자는 화면 읽기 프로그램용으로 남김)
+const MOBILE_ICON: Record<string, typeof Info> = { "/artrun": Spline, "/about": Info };
 
 // 지금 주소가 메뉴의 href 에 해당하는지("/" 는 코스 상세(/courses/..)도 포함)
 function isActive(pathname: string, href: string) {
@@ -50,6 +53,7 @@ export function Header({ oreumNames = [] }: { oreumNames?: string[] }) {
             </Link>
             {NAV_ITEMS.map((item) => {
               const active = isActive(pathname, item.href);
+              const Icon = MOBILE_ICON[item.href];
               return (
                 <Link
                   key={item.href}
@@ -59,7 +63,14 @@ export function Header({ oreumNames = [] }: { oreumNames?: string[] }) {
                     active ? "bg-primary text-white" : "text-ink hover:bg-sand"
                   }`}
                 >
-                  {item.label}
+                  {Icon ? (
+                    <>
+                      <Icon size={18} aria-hidden="true" className="sm:hidden" />
+                      <span className="sr-only sm:not-sr-only">{item.label}</span>
+                    </>
+                  ) : (
+                    item.label
+                  )}
                 </Link>
               );
             })}

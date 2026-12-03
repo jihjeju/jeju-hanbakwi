@@ -48,3 +48,21 @@ export type CourseList = {
   total: number;
   source: string; // 출처 표시 글 (화면에 꼭 보여 줌)
 };
+
+// 아트런 (제주 도형 GPS 아트 코스) — docs/api.md "아트런"
+export type ArtShape = { key: string; name: string; words: string[]; outline: [number, number][] }; // outline: 0~1, y 는 위쪽이 큼
+export type ArtZone = { key: string; name: string; lat: number; lng: number };
+export type ArtCandidate = {
+  rank: number;
+  score: number; // 완성도 %
+  distance_m: number;
+  big_road_pct: number; // 큰 차도 위를 달리는 비율 %
+  minutes: number;
+  kcal: number;
+  start_lat: number;
+  start_lng: number;
+  path: [number, number][]; // 실제 달릴 길 [경도, 위도]
+  target: [number, number][]; // 원래 도형을 그 자리에 놓은 선
+};
+export type ArtRun = { shape: ArtShape; zone: ArtZone; candidates: ArtCandidate[]; source: string };
+export type ArtShapes = { shapes: ArtShape[]; zones: ArtZone[] };

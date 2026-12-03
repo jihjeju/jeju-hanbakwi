@@ -6,9 +6,10 @@ import { courseGpx, gpxFileName } from "@/lib/gpx";
 import type { Course } from "@/lib/types";
 import { btnOutline } from "./ui";
 
-export function GpxButton({ course }: { course: Pick<Course, "id" | "name" | "path" | "profile"> }) {
+// pagePath: GPX 안에 넣는 이 코스 화면 주소 (아트런처럼 코스 번호가 없는 화면은 직접 넘김)
+export function GpxButton({ course, pagePath }: { course: Pick<Course, "id" | "name" | "path" | "profile">; pagePath?: string }) {
   function download() {
-    const gpx = courseGpx(course, `${window.location.origin}/courses/${course.id}`);
+    const gpx = courseGpx(course, `${window.location.origin}${pagePath ?? `/courses/${course.id}`}`);
     const url = URL.createObjectURL(new Blob([gpx], { type: "application/gpx+xml" }));
     const a = document.createElement("a");
     a.href = url;

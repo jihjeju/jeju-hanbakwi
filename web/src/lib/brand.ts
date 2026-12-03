@@ -9,5 +9,6 @@ export const BRAND = {
 // 상단 메뉴
 export const NAV_ITEMS = [
   { href: "/", label: "코스 찾기" },
+  { href: "/artrun", label: "아트런" },
   { href: "/about", label: "기준 안내" },
 ] as const;
