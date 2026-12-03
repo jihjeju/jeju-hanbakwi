@@ -13,6 +13,7 @@ import type {
   Course,
   CourseList,
   CourseSummary,
+  OreumPoint,
   Review,
   ReviewInput,
   ReviewList,
@@ -106,6 +107,15 @@ export async function getOreumNames(): Promise<string[]> {
   } catch {
     return [];
   }
+}
+
+/**
+ * 오름 도장 지도의 점들(러닝 코스가 실제로 지나는 오름만, 이름순). 자주 바뀌지 않아 1시간 기억합니다.
+ * 실패하면 오류를 던집니다 — 내 코스 화면은 도장 지도 칸에만 오류 안내를 보여 줍니다.
+ */
+export async function getOreumPoints(): Promise<OreumPoint[]> {
+  const body = await getJson<{ items: OreumPoint[] }>("/oreums/points", 3600);
+  return body.items;
 }
 
 /** 아트런: 미리 만든 시내 코스 중 아무 도형 ("아트런 만들기" — exclude 는 빼고). 부를 때마다 달라서 기억해 두지 않음(0) */

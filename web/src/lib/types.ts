@@ -11,6 +11,9 @@ export type AccessNote = { text: string; source: string; checked: string }; // s
 /** 코스가 지나는 오름 하나 (코스 모양 그림에 ▲ 로 표시) */
 export type ViaOreum = { name: string; lat: number; lng: number };
 
+/** 오름 도장 지도의 점 하나 — 러닝 코스가 지나는 오름 (GET /oreums/points) */
+export type OreumPoint = { id: number; name: string; lat: number; lng: number };
+
 /** 러닝 코스 (목록용 — 길·높이 자료 없음) */
 export type CourseSummary = {
   id: number;

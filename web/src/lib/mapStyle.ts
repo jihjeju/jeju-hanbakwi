@@ -39,3 +39,26 @@ export function coursePinHtml(
     anchor: [20, 30],
   };
 }
+
+/** 제주도 섬이 꼭 맞게 들어오는 범위 — 오름 도장 지도를 처음 열 때 (남서 [위도, 경도], 북동 [위도, 경도]) */
+export const JEJU_ISLAND: [[number, number], [number, number]] = [
+  [33.19, 126.15],
+  [33.57, 126.98],
+];
+
+/** 오름 도장(HTML): 인주 빨강 동그라미 + 안쪽 점선 테 + 흰 오름 모양 — 도장을 꾹 찍은 느낌.
+ *  picked(고른 도장)면 크게. color 는 globals.css 의 camellia 토큰 값을 읽어 넘깁니다. */
+export function stampPinHtml(color: string, picked = false): { html: string; size: [number, number]; anchor: [number, number] } {
+  const s = picked ? 36 : 26;
+  return {
+    html:
+      `<span class="oreum-stamp${picked ? " oreum-stamp--picked" : ""}">` +
+      `<svg viewBox="0 0 28 28" width="${s}" height="${s}" aria-hidden="true">` +
+      `<circle cx="14" cy="14" r="12" fill="${color}" stroke="#fff" stroke-width="2.2"/>` +
+      `<circle cx="14" cy="14" r="8.6" fill="none" stroke="#fff" stroke-width="1" stroke-dasharray="2 1.6" opacity=".75"/>` +
+      `<path d="M8.2 17.6 Q11 11 14 10.2 Q17 11 19.8 17.6 Z" fill="#fff"/>` +
+      `</svg></span>`,
+    size: [s, s],
+    anchor: [s / 2, s / 2],
+  };
+}
