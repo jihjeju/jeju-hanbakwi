@@ -157,7 +157,7 @@
 | GET | `/artrun/near` | - | 아트런: 내 위치를 출발점으로 아무 도형이나 바로 그린 코스 후보 (최대 3개) |
 | POST | `/chat` | - | 러닝 코스 코치 챗봇: 말로 조건을 주면 DB 코스 중 2~3개 추천 (기기 번호 필요, 무료 3번 뒤엔 본인 키) |
 | GET | `/chat/usage` | - | 코치 챗봇: 이 기기의 남은 무료 횟수 |
-| GET | `/weather` | - | 제주시·서귀포시 오늘부터 4일 날씨 |
+| GET | `/weather` | - | 코스 출발점의 지금 날씨와 앞으로 6시간 · 달리기 좋은지 한 줄 안내 |
 | POST | `/agent/plan` | - | AI 일정 짜기 |
 | GET | `/me` | 필요 | 로그인한 사용자 |
 | GET | `/me/favorites` | 필요 | 찜한 관광지 목록 |
@@ -430,24 +430,30 @@
 
 ### GET /weather
 
+코스 출발점(또는 아무 곳)의 지금 날씨와 앞으로 6시간. 날씨는 [Open-Meteo](https://open-meteo.com)(무료, 키 없음)에서 서버가 받아 옵니다.
+화면은 이 주소만 부릅니다(Open-Meteo 를 직접 부르지 않음). 가까운 곳(약 5km 안)은 10분 동안 같은 답을 돌려줍니다.
+
+| 쿼리 | 설명 |
+|---|---|
+| `lat`, `lng` | 위치 (필수). 제주도 밖이면 `422` |
+
 ```json
 {
-  "rainy_today": true,
-  "message": "오늘 제주는 비 소식이 있어요. 실내 코스를 추천해요.",
-  "areas": [
-    {
-      "area": "제주시",
-      "days": [
-        { "date": "2026-12-01", "label": "비", "icon": "rain", "temp_min": 8.1, "temp_max": 12.4, "rain_prob": 80 }
-      ]
-    },
-    { "area": "서귀포시", "days": [ ... ] }
-  ]
+  "now": { "time": "2026-12-03T15:00", "label": "구름 조금", "icon": "cloud", "temp": 12.3, "feels": 9.8, "wind_ms": 6.2, "gust_ms": 11.0, "rain_prob": 10 },
+  "hours": [
+    { "time": "2026-12-03T16:00", "label": "흐림", "icon": "cloud", "temp": 11.9, "wind_ms": 6.8, "rain_prob": 20 }
+  ],
+  "level": "caution",
+  "advice": "바람이 조금 강해요(초속 6m, 돌풍 11m). 오름 꼭대기는 더 세니 바람막이를 챙기세요.",
+  "source": "날씨 © Open-Meteo (CC BY 4.0)"
 }
 ```
 
-- `icon`: `sun` · `cloud` · `rain` · `snow` · `fog`
-- `days` 는 오늘부터 4일. 날씨 서비스가 응답하지 않으면 `503`.
+- `icon`: `sun` · `cloud` · `rain` · `snow` · `fog` · `storm`
+- `feels`: 체감 온도(°C). `wind_ms`·`gust_ms`: 바람·돌풍(m/s). `rain_prob`: 그 시각 강수 확률(%), 모르면 `null`
+- `hours`: 지금 다음 시각부터 6개(1시간 간격)
+- `level`: 달리기 — `good`(좋음) · `caution`(조심) · `bad`(오늘은 쉬기 권함). `advice` 는 그 까닭 한 줄
+- 날씨 서비스가 응답하지 않으면 `503`
 
 ### POST /agent/plan
 

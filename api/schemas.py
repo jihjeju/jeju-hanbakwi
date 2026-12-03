@@ -244,3 +244,35 @@ class Status(BaseModel):
     database: Literal["ok", "error"]
     courses: int | None
     ai: Literal["ai", "rule"]
+
+
+# ---- 오늘 달리기 날씨 (GET /weather) ----
+WeatherIcon = Literal["sun", "cloud", "rain", "snow", "fog", "storm"]
+
+
+class WeatherNow(BaseModel):
+    time: str                    # 2026-12-03T15:00 (제주 시각)
+    label: str                   # 구름 조금
+    icon: WeatherIcon
+    temp: float | None           # °C
+    feels: float | None          # 체감 °C
+    wind_ms: float | None        # 바람 m/s
+    gust_ms: float | None        # 돌풍 m/s
+    rain_prob: int | None        # 강수 확률 %
+
+
+class WeatherHour(BaseModel):
+    time: str
+    label: str
+    icon: WeatherIcon
+    temp: float | None
+    wind_ms: float | None
+    rain_prob: int | None
+
+
+class Weather(BaseModel):
+    now: WeatherNow
+    hours: list[WeatherHour]     # 앞으로 6시간
+    level: Literal["good", "caution", "bad"]  # 달리기 좋음 · 조심 · 오늘은 쉬기 권함
+    advice: str                  # 그 까닭 한 줄
+    source: str                  # 출처 (꼭 보여 줌)
