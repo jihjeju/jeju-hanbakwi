@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { artrunHref, artrunName, outlinePathD, parseArtrunParams, pickCandidate, roadLabel, scoreLabel } from "./artrun";
+import { artrunName, outlinePathD, pickCandidate, roadLabel, roundPosition, scoreLabel } from "./artrun";
 import type { ArtCandidate, ArtRun } from "./types";
 
 const cand = (rank: number): ArtCandidate => ({
@@ -13,16 +13,9 @@ const run: ArtRun = {
   source: "",
 };
 
-describe("아트런 주소", () => {
-  it("쿼리를 읽고 이상한 값은 버림", () => {
-    expect(parseArtrunParams({ shape: "gyul", zone: "yeondong", c: "2" })).toEqual({ shape: "gyul", word: "", zone: "yeondong", exclude: "", c: 2 });
-    expect(parseArtrunParams({ shape: "<x>", c: "9", word: " 감귤 " })).toEqual({ shape: "", word: "감귤", zone: "", exclude: "", c: 1 });
-    expect(parseArtrunParams({ shape: ["heart", "gyul"] }).shape).toBe("heart");
-  });
-  it("주소 만들기: 기본값(1안)은 뺌", () => {
-    expect(artrunHref({ shape: "gyul", zone: "yeondong", c: 1 })).toBe("/artrun?shape=gyul&zone=yeondong");
-    expect(artrunHref({ shape: "gyul", c: 3 })).toBe("/artrun?shape=gyul&c=3");
-    expect(artrunHref({})).toBe("/artrun");
+describe("내 위치", () => {
+  it("소수 넷째 자리(약 10m)까지만 보냄", () => {
+    expect(roundPosition(33.499612345, 126.531249)).toEqual({ lat: 33.4996, lng: 126.5312 });
   });
 });
 
@@ -38,6 +31,7 @@ describe("아트런 후보", () => {
     expect(scoreLabel(40)).toBe("조금 뭉개져요");
     expect(roadLabel(12)).toEqual({ text: "차도 12%", caution: false });
     expect(roadLabel(35).caution).toBe(true);
+    expect(roadLabel(null)).toEqual({ text: "차도 비율 확인 안 됨", caution: false });
   });
   it("이름", () => {
     expect(artrunName(run, cand(2))).toBe("아트런 귤 · 제주시 연동·노형 2안");

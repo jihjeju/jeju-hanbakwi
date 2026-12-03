@@ -56,7 +56,7 @@ export type ArtCandidate = {
   rank: number;
   score: number; // 완성도 %
   distance_m: number;
-  big_road_pct: number; // 큰 차도 위를 달리는 비율 %
+  big_road_pct: number | null; // 큰 차도 위를 달리는 비율 % (내 위치 아트런에서 자료 범위 밖이면 null)
   minutes: number;
   kcal: number;
   start_lat: number;

@@ -5,7 +5,7 @@
 
 import { LIST_ACCESS, LIST_SIZE, type CourseFilters } from "./course";
 import { buildQuery } from "./format";
-import type { ArtRun, ArtShapes, Course, CourseList, CourseSummary } from "./types";
+import type { ArtRun, Course, CourseList, CourseSummary } from "./types";
 
 // .env.local 에서 바꿉니다. 비어 있으면 내 컴퓨터의 서버를 부릅니다.
 const API_URL = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000").replace(/\/+$/, "");
@@ -19,14 +19,14 @@ export class ApiError extends Error {
   }
 }
 
-async function getJson<T>(path: string, revalidateSeconds: number): Promise<T> {
+async function getJson<T>(path: string, revalidateSeconds: number, timeoutMs = 10_000): Promise<T> {
   let res: Response;
   try {
     res = await fetch(`${API_URL}${path}`, {
       // 코스 자료는 자주 바뀌지 않아 잠시 기억해 둡니다.
       next: { revalidate: revalidateSeconds },
       // 서버가 응답하지 않을 때 화면이 끝없이 기다리지 않게 합니다.
-      signal: AbortSignal.timeout(10_000),
+      signal: AbortSignal.timeout(timeoutMs),
     });
   } catch {
     throw new ApiError(0, "서버에 연결하지 못했어요. api 서버가 켜져 있는지 확인해 주세요.");
@@ -83,25 +83,21 @@ export async function getOreumNames(): Promise<string[]> {
   }
 }
 
-/** 아트런 도형·구역 목록 */
-export function getArtShapes(): Promise<ArtShapes> {
-  return getJson<ArtShapes>("/artrun/shapes", 3600);
+/** 아트런: 미리 만든 시내 코스 중 아무 도형 ("아트런 만들기" — exclude 는 빼고). 부를 때마다 달라서 기억해 두지 않음(0) */
+export function getArtrunRandom(exclude = ""): Promise<ArtRun> {
+  return getJson<ArtRun>(`/artrun/random${buildQuery({ exclude })}`, 0);
 }
 
 /**
- * 아트런 후보 3개. 도형(shape)이나 단어(word)가 있으면 그것, 없으면 아무 도형("코스 생성하기" — exclude 는 빼고).
- * 맞는 도형이 없는 단어는 서버가 404 와 안내 글을 돌려주므로 그 글을 그대로 ApiError 로 넘깁니다.
+ * 아트런: 내 위치를 출발점으로 아무 도형을 그때 바로 그림 (서버가 길찾기를 몇 번 불러 몇 초 걸려서 25초까지 기다림).
+ * 제주도 밖(422) · 길찾기 서버 문제(503)는 알아들을 수 있는 말로 바꿉니다.
  */
-export async function getArtrun(p: { shape?: string; word?: string; zone?: string; exclude?: string }): Promise<ArtRun> {
-  const random = !p.shape && !p.word;
-  const query = buildQuery(random ? { zone: p.zone, exclude: p.exclude } : { shape: p.shape, word: p.word, zone: p.zone });
+export async function getArtrunNear(lat: number, lng: number, exclude = ""): Promise<ArtRun> {
   try {
-    // 아무 도형 고르기는 부를 때마다 달라야 하니 기억해 두지 않음(0)
-    return await getJson<ArtRun>(`${random ? "/artrun/random" : "/artrun"}${query}`, random ? 0 : 3600);
+    return await getJson<ArtRun>(`/artrun/near${buildQuery({ lat, lng, exclude })}`, 0, 25_000);
   } catch (e) {
-    if (e instanceof ApiError && e.status === 404) {
-      throw new ApiError(404, random ? "만들 수 있는 아트런 코스가 없어요." : `'${p.word ?? p.shape}' 에 맞는 도형이 없어요.`);
-    }
+    if (e instanceof ApiError && e.status === 422) throw new ApiError(422, "내 위치가 제주도 안일 때만 만들 수 있어요.");
+    if (e instanceof ApiError && e.status === 503) throw new ApiError(503, "길찾기 서버가 응답하지 않아요. 잠시 후 다시 눌러 주세요.");
     throw e;
   }
 }

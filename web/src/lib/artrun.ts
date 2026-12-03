@@ -1,28 +1,9 @@
 // 아트런 화면의 계산 (순수 함수 — artrun.test.ts)
-import { buildQuery } from "./format";
 import type { ArtCandidate, ArtRun } from "./types";
 
-export type ArtrunParams = { shape: string; word: string; zone: string; exclude: string; c: number };
-
-/** 주소 쿼리 → 아트런 조건. 이상한 값은 버림 */
-export function parseArtrunParams(sp: Record<string, string | string[] | undefined>): ArtrunParams {
-  const one = (k: string) => {
-    const v = sp[k];
-    return (Array.isArray(v) ? v[0] : v ?? "").trim();
-  };
-  const c = Number(one("c"));
-  return {
-    shape: /^[a-z]{1,30}$/.test(one("shape")) ? one("shape") : "",
-    word: one("word").slice(0, 20),
-    zone: /^[a-z]{1,30}$/.test(one("zone")) ? one("zone") : "",
-    exclude: /^[a-z]{1,30}$/.test(one("exclude")) ? one("exclude") : "",
-    c: Number.isInteger(c) && c >= 1 && c <= 3 ? c : 1,
-  };
-}
-
-/** 아트런 주소. 도형·구역을 주소에 두면 새로 고침·링크 공유를 해도 같은 코스가 나옵니다. */
-export function artrunHref(p: Partial<ArtrunParams>): string {
-  return `/artrun${buildQuery({ shape: p.shape, word: p.word, zone: p.zone, exclude: p.exclude, c: p.c && p.c > 1 ? p.c : "" })}`;
+/** 서버에 보내는 내 위치: 소수 넷째 자리(약 10m)까지만 — 출발점으로 쓰기엔 충분하고 정확한 위치는 덜 드러남 */
+export function roundPosition(lat: number, lng: number): { lat: number; lng: number } {
+  return { lat: Math.round(lat * 1e4) / 1e4, lng: Math.round(lng * 1e4) / 1e4 };
 }
 
 /** 고른 후보 (없는 번호면 첫 번째) */
@@ -37,8 +18,9 @@ export function scoreLabel(score: number): string {
   return "조금 뭉개져요";
 }
 
-/** 차도 비율 말: 30% 넘으면 조심 */
-export function roadLabel(pct: number): { text: string; caution: boolean } {
+/** 차도 비율 말: 30% 넘으면 조심, 자료 범위 밖(null)이면 확인 안 됨 */
+export function roadLabel(pct: number | null): { text: string; caution: boolean } {
+  if (pct === null) return { text: "차도 비율 확인 안 됨", caution: false };
   return pct >= 30 ? { text: `차도 ${pct}% · 인도로 달리세요`, caution: true } : { text: `차도 ${pct}%`, caution: false };
 }
 
