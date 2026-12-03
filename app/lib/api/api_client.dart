@@ -90,7 +90,9 @@ class ApiClient {
   /// 내 위치에서 출발하는 아무 도형 아트런 `GET /artrun/near` (서버가 길찾기를 몇 번 불러 몇 초 걸림)
   Future<ArtRun> getArtrunNear({required double lat, required double lng, String exclude = ''}) async {
     final query = {'lat': '$lat', 'lng': '$lng', if (exclude.isNotEmpty) 'exclude': exclude};
-    return ArtRun.fromJson(await _get('/artrun/near', query: query) as Map<String, dynamic>);
+    // 배포 서버에서 길찾기를 여러 번 불러 20초 넘게 걸릴 때가 있어 다른 주소(30초)보다 오래 기다림
+    final json = await _send('GET', '/artrun/near', query: query, timeout: const Duration(seconds: 45));
+    return ArtRun.fromJson(json as Map<String, dynamic>);
   }
 
   /// 러닝 코스 코치 챗봇 `POST /chat`: 질문과 최근 대화를 보내면 DB 코스 중에서 고른 추천 답.

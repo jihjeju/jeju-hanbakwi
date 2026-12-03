@@ -30,7 +30,10 @@ JEJU_BOX = (33.1, 33.6, 126.1, 127.0)  # 위도 남·북, 경도 서·동 — �
 SIZES_M = [2600, 3400, 4200]
 SIZES_FAR_M = [1500, 2000, 2600]
 ROTATIONS = [-30, -15, 0, 15, 30]
-PRESCORE = 160  # 시내에서 길찾기 전에 길 자료로 견줘 보는 자리 수 — 120m 간격으로 대충(1~2초), 위 16개만 40m 간격으로 다시
+# 시내에서 길찾기 전에 길 자료로 견줘 보는 자리 수 — 120m 간격으로 대충, 위 FINE 개만 40m 간격으로 다시.
+# 배포 서버는 이 컴퓨터보다 계산이 서너 배 느려서(160개면 20초 넘음) 줄임
+PRESCORE = 80
+FINE = 8
 TRIES = 4  # 한 도형마다 놓아 보는 횟수 (한 번에 길찾기 한 번 — 몇 초). 함께 부르면 길찾기 서버가 막아서 하나씩
 SHAPE_TRIES = 2  # 첫 도형으로 못 만들면 다른 도형으로 한 번 더
 KEEP = 3
@@ -112,7 +115,7 @@ def _targets(shape: dict, lat: float, lng: float, rng: random.Random, roads: Roa
 
     if not city:
         return [one() for _ in range(TRIES)]
-    rough = sorted((one() for _ in range(PRESCORE)), key=lambda t: road_fit(t, roads, step_m=120))[:16]
+    rough = sorted((one() for _ in range(PRESCORE)), key=lambda t: road_fit(t, roads, step_m=120))[:FINE]
     return sorted(rough, key=lambda t: road_fit(t, roads, step_m=40))[:TRIES]
 
 

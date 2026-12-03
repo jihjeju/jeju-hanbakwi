@@ -89,15 +89,17 @@ export function getArtrunRandom(exclude = ""): Promise<ArtRun> {
 }
 
 /**
- * 아트런: 내 위치를 출발점으로 아무 도형을 그때 바로 그림 (서버가 길찾기를 몇 번 불러 몇 초 걸려서 25초까지 기다림).
+ * 아트런: 내 위치를 출발점으로 아무 도형을 그때 바로 그림 (서버가 길찾기를 몇 번 불러 몇 초 걸려서 45초까지 기다림).
  * 제주도 밖(422) · 길찾기 서버 문제(503)는 알아들을 수 있는 말로 바꿉니다.
  */
 export async function getArtrunNear(lat: number, lng: number, exclude = ""): Promise<ArtRun> {
   try {
-    return await getJson<ArtRun>(`/artrun/near${buildQuery({ lat, lng, exclude })}`, 0, 25_000);
+    return await getJson<ArtRun>(`/artrun/near${buildQuery({ lat, lng, exclude })}`, 0, 45_000);
   } catch (e) {
     if (e instanceof ApiError && e.status === 422) throw new ApiError(422, "내 위치가 제주도 안일 때만 만들 수 있어요.");
     if (e instanceof ApiError && e.status === 503) throw new ApiError(503, "길찾기 서버가 응답하지 않아요. 잠시 후 다시 눌러 주세요.");
+    // 연결 실패와 너무 오래 걸림이 같은 오류(0)로 와서, 이 주소에서는 흔한 쪽(오래 걸림)으로 알려 줌
+    if (e instanceof ApiError && e.status === 0) throw new ApiError(0, "길을 그리는 데 너무 오래 걸렸어요. 잠시 후 다시 눌러 주세요.");
     throw e;
   }
 }
