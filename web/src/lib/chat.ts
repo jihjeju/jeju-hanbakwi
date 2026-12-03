@@ -35,3 +35,29 @@ export function conditionLabels(c: ChatConditions): string[] {
     c.max_minutes ? `${c.max_minutes}분 안` : "",
   ].filter(Boolean);
 }
+
+// ---- 사용량 제한 (docs/api.md "POST /chat" 사용량 제한) ----
+
+/** 기기 번호 모양 (서버와 같음: 8~64자, 영문·숫자·-) */
+export function isDeviceId(v: string | null | undefined): v is string {
+  return !!v && /^[A-Za-z0-9-]{8,64}$/.test(v);
+}
+
+/** 본인 키 모양 (서버와 같음: 10~200자, 영문·숫자·_-.) — 진짜 키인지는 Gemini 가 판단 */
+export function isGeminiKey(v: string): boolean {
+  return /^[A-Za-z0-9_\-.]{10,200}$/.test(v.trim());
+}
+
+/** 화면에 키를 다 보여 주지 않음: 앞 4자 + 뒤 4자 */
+export function maskKey(key: string): string {
+  return key.length <= 8 ? "••••" : `${key.slice(0, 4)}••••${key.slice(-4)}`;
+}
+
+export type ChatUsageView = { free_total: number; free_left: number; ai: "ai" | "rule" };
+
+/** 질문 칸 위 한 줄: 본인 키 → "내 키로 물어봐요", 서버에 AI 가 없으면 "", 그 밖엔 남은 무료 횟수 */
+export function usageText(usage: ChatUsageView | null, hasOwnKey: boolean): string {
+  if (hasOwnKey) return "내 Gemini 키로 물어봐요";
+  if (!usage || usage.ai === "rule") return "";
+  return usage.free_left > 0 ? `무료 ${usage.free_left}번 남음 (기기마다 ${usage.free_total}번)` : "무료를 다 썼어요 — 본인 Gemini 키를 넣어 주세요";
+}

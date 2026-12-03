@@ -3,10 +3,10 @@
 // 러닝 코스 코치 챗봇 화면: 대화 목록 · 예시 질문(빈 상태) · 답 쓰는 중 · 오류(다시 보내기) · 질문 칸.
 // 코치 답 아래에는 추천 코스 카드(코스 상세 링크)와 고른 이유를 붙입니다.
 import { useEffect, useRef, useState } from "react";
-import { Bot, CloudOff, Loader2, RotateCcw, Send } from "lucide-react";
+import { Bot, CloudOff, KeyRound, Loader2, RotateCcw, Send } from "lucide-react";
 import { useChat } from "@/hooks/useChat";
 import { COACH } from "@/lib/brand";
-import { CHAT_MAX, conditionLabels, type ChatMessage } from "@/lib/chat";
+import { CHAT_MAX, conditionLabels, isGeminiKey, maskKey, usageText, type ChatMessage } from "@/lib/chat";
 import { CourseCard } from "./CourseCard";
 import { btnOutline, btnPrimary, card, chip } from "./ui";
 
@@ -31,6 +31,7 @@ function BotAnswer({ message }: { message: Extract<ChatMessage, { role: "bot" }>
           ))}
         </div>
         <p className="whitespace-pre-line leading-relaxed">{message.text}</p>
+        {reply.notice && <p className="text-sm font-semibold text-hard">{reply.notice}</p>}
       </div>
       {reply.courses.length > 0 && (
         <ul aria-label="추천 코스" className="space-y-2">
@@ -46,8 +47,61 @@ function BotAnswer({ message }: { message: Extract<ChatMessage, { role: "bot" }>
   );
 }
 
+/** 본인 Gemini 키 칸: 키는 이 브라우저에만 저장, 화면에는 앞·뒤 4자만 */
+function KeyPanel({ ownKey, saveKey, open }: { ownKey: string; saveKey: (k: string) => void; open: boolean }) {
+  const [draft, setDraft] = useState("");
+  const bad = draft.trim() !== "" && !isGeminiKey(draft);
+  return (
+    <details open={open || undefined} className={`${card} p-4 text-sm`}>
+      <summary className="flex cursor-pointer items-center gap-2 font-semibold">
+        <KeyRound size={16} className="text-primary" aria-hidden="true" />
+        {ownKey ? `내 Gemini 키 쓰는 중 (${maskKey(ownKey)})` : "내 Gemini 키 넣기"}
+      </summary>
+      <div className="mt-3 space-y-2">
+        <p className="text-muted">
+          무료 3번을 다 쓰면 본인 키로 계속 물어볼 수 있어요. 키는 <b>이 브라우저에만</b> 저장되고, 질문할 때만 서버로 보내며 서버에는
+          저장하지 않아요. 키는 Google AI Studio 에서 만들 수 있어요.
+        </p>
+        {ownKey ? (
+          <button type="button" className={btnOutline} onClick={() => saveKey("")}>
+            키 지우기
+          </button>
+        ) : (
+          <form
+            className="flex gap-2"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (!isGeminiKey(draft)) return;
+              saveKey(draft);
+              setDraft("");
+            }}
+          >
+            <label htmlFor="gemini-key" className="sr-only">
+              Gemini 키
+            </label>
+            <input
+              id="gemini-key"
+              type="password"
+              value={draft}
+              onChange={(e) => setDraft(e.target.value)}
+              placeholder="AIza…"
+              autoComplete="off"
+              className="min-w-0 flex-1 rounded-pill border border-line bg-surface px-4 py-2 outline-none focus:border-primary"
+            />
+            <button type="submit" className={btnPrimary} disabled={!draft.trim() || bad}>
+              저장
+            </button>
+          </form>
+        )}
+        {bad && <p className="text-hard">키 모양이 아니에요. 다시 확인해 주세요.</p>}
+      </div>
+    </details>
+  );
+}
+
 export function ChatView() {
-  const { messages, pending, send, retry } = useChat();
+  const { messages, pending, send, retry, ownKey, saveKey, usage, needKey } = useChat();
+  const status = usageText(usage, ownKey !== "");
   const [text, setText] = useState("");
   const endRef = useRef<HTMLDivElement>(null);
 
@@ -108,13 +162,20 @@ export function ChatView() {
       </ol>
       <div ref={endRef} />
 
+      <KeyPanel ownKey={ownKey} saveKey={saveKey} open={needKey} />
+
       <form
-        className="sticky bottom-0 flex gap-2 border-t border-line bg-sand py-3"
+        className="sticky bottom-0 flex flex-wrap gap-2 border-t border-line bg-sand py-3"
         onSubmit={(e) => {
           e.preventDefault();
           submit(text);
         }}
       >
+        {status && (
+          <p role="status" className="w-full text-xs text-muted">
+            {status}
+          </p>
+        )}
         <label htmlFor="chat-input" className="sr-only">
           코치에게 질문
         </label>

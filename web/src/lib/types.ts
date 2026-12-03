@@ -77,4 +77,12 @@ export type ChatConditions = {
   keyword: string; // 오름 이름 일부
 };
 export type ChatCourse = CourseSummary & { reason: string };
-export type ChatReply = { mode: "ai" | "rule"; answer: string; conditions: ChatConditions; courses: ChatCourse[] };
+export type ChatReply = {
+  mode: "ai" | "rule";
+  answer: string;
+  conditions: ChatConditions;
+  courses: ChatCourse[];
+  usage?: { free_total: number; free_left: number; own_key: boolean }; // 옛 서버는 없음
+  notice?: string;
+};
+export type ChatUsage = { free_total: number; free_left: number; ai: "ai" | "rule" };

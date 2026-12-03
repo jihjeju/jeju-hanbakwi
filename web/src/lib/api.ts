@@ -5,7 +5,7 @@
 
 import { LIST_ACCESS, LIST_SIZE, type CourseFilters } from "./course";
 import { buildQuery } from "./format";
-import type { ArtRun, ChatReply, ChatTurn, Course, CourseList, CourseSummary } from "./types";
+import type { ArtRun, ChatReply, ChatTurn, ChatUsage, Course, CourseList, CourseSummary } from "./types";
 
 // .env.local 에서 바꿉니다. 비어 있으면 내 컴퓨터의 서버를 부릅니다.
 const API_URL = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000").replace(/\/+$/, "");
@@ -102,16 +102,35 @@ export async function getArtrunNear(lat: number, lng: number, exclude = ""): Pro
   }
 }
 
+/** 챗봇 헤더: 기기 번호(필수) · 본인 키(있을 때만). 키는 이 요청에만 실어 보내고 어디에도 남기지 않습니다. */
+function chatHeaders(who: { deviceId: string; ownKey?: string }): Record<string, string> {
+  return { "X-Device-Id": who.deviceId, ...(who.ownKey ? { "X-Gemini-Key": who.ownKey } : {}) };
+}
+
+/** 서버 오류 글 { detail } 꺼내기 (모양이 다르면 기본 글) */
+async function detailOf(res: Response, fallback: string): Promise<string> {
+  try {
+    const body = (await res.json()) as { detail?: unknown };
+    return typeof body.detail === "string" ? body.detail : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
 /**
  * 러닝 코스 코치 챗봇: 질문과 최근 대화를 보내면 DB 코스 중에서 고른 추천 답을 받습니다.
- * 서버가 AI 에게 두 번 물어(한 번에 20초까지) 길게는 40초 넘게 걸릴 수 있어 50초까지 기다립니다.
+ * 서버가 AI 에게 두 번 물어 길게는 40초 넘게 걸릴 수 있어 50초까지 기다립니다.
+ * 402(무료를 다 씀) · 429(너무 자주) · 400(기기 번호·키 모양)은 서버 글을 그대로 보여 줍니다.
  */
-export async function postChat(body: { message: string; history: ChatTurn[]; lat?: number; lng?: number }): Promise<ChatReply> {
+export async function postChat(
+  body: { message: string; history: ChatTurn[]; lat?: number; lng?: number },
+  who: { deviceId: string; ownKey?: string },
+): Promise<ChatReply> {
   let res: Response;
   try {
     res = await fetch(`${API_URL}/chat`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...chatHeaders(who) },
       body: JSON.stringify(body),
       cache: "no-store", // 질문마다 답이 달라서 기억해 두지 않음
       signal: AbortSignal.timeout(50_000),
@@ -120,6 +139,21 @@ export async function postChat(body: { message: string; history: ChatTurn[]; lat
     throw new ApiError(0, "서버에 연결하지 못했어요. 잠시 후 다시 보내 주세요.");
   }
   if (res.status === 422) throw new ApiError(422, "질문은 1~300자로 보내 주세요.");
+  if ([400, 402, 429].includes(res.status)) throw new ApiError(res.status, await detailOf(res, "보낼 수 없어요."));
   if (!res.ok) throw new ApiError(res.status, `서버가 요청을 처리하지 못했어요. (${res.status})`);
   return (await res.json()) as ChatReply;
+}
+
+/** 이 기기의 남은 무료 횟수. 실패하면 null(화면은 횟수 줄만 숨김) */
+export async function getChatUsage(deviceId: string): Promise<ChatUsage | null> {
+  try {
+    const res = await fetch(`${API_URL}/chat/usage`, {
+      headers: chatHeaders({ deviceId }),
+      cache: "no-store",
+      signal: AbortSignal.timeout(10_000),
+    });
+    return res.ok ? ((await res.json()) as ChatUsage) : null;
+  } catch {
+    return null;
+  }
 }

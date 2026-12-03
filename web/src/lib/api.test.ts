@@ -2,29 +2,48 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { ApiError, postChat } from "./api";
 
 const body = { message: "쉬운 코스", history: [] };
+const who = { deviceId: "device-0001" };
 
 afterEach(() => vi.unstubAllGlobals());
 
 describe("코치에게 묻기 postChat", () => {
   it("서버가 꺼져 있으면 알아들을 수 있는 오류", async () => {
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("fetch failed")));
-    await expect(postChat(body)).rejects.toMatchObject({ status: 0, message: expect.stringContaining("연결하지 못했어요") });
+    await expect(postChat(body, who)).rejects.toMatchObject({ status: 0, message: expect.stringContaining("연결하지 못했어요") });
   });
 
   it("422 는 글자 수 안내", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("{}", { status: 422 })));
-    await expect(postChat(body)).rejects.toBeInstanceOf(ApiError);
-    await expect(postChat(body)).rejects.toThrow("1~300자");
+    await expect(postChat(body, who)).rejects.toBeInstanceOf(ApiError);
+    await expect(postChat(body, who)).rejects.toThrow("1~300자");
   });
 
   it("질문을 POST 로 보내고 답을 그대로 돌려줌", async () => {
     const reply = { mode: "rule", answer: "답", conditions: {}, courses: [] };
     const fetchMock = vi.fn().mockResolvedValue(Response.json(reply));
     vi.stubGlobal("fetch", fetchMock);
-    expect(await postChat(body)).toEqual(reply);
+    expect(await postChat(body, who)).toEqual(reply);
     const [url, init] = fetchMock.mock.calls[0];
     expect(String(url)).toMatch(/\/chat$/);
     expect(init.method).toBe("POST");
     expect(JSON.parse(init.body)).toEqual(body);
+    expect(init.headers["X-Device-Id"]).toBe("device-0001");
+    expect(init.headers["X-Gemini-Key"]).toBeUndefined(); // 본인 키가 없으면 헤더도 없음
+  });
+
+  it("본인 키는 X-Gemini-Key 헤더로만", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(Response.json({ mode: "ai", answer: "", conditions: {}, courses: [] }));
+    vi.stubGlobal("fetch", fetchMock);
+    await postChat(body, { deviceId: "device-0001", ownKey: "AIzaMyKey1234" });
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(init.headers["X-Gemini-Key"]).toBe("AIzaMyKey1234");
+    expect(String(url)).not.toContain("AIza"); // 주소·본문에는 키가 없음
+    expect(init.body).not.toContain("AIza");
+  });
+
+  it("402 · 429 는 서버 글을 그대로", async () => {
+    const detail = "무료 3번을 다 썼어요. 본인 Gemini 키를 넣으면 계속 쓸 수 있어요.";
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ detail }, { status: 402 })));
+    await expect(postChat(body, who)).rejects.toMatchObject({ status: 402, message: detail });
   });
 });
