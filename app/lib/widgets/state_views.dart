@@ -18,7 +18,7 @@ class LoadingView extends StatelessWidget {
           const CircularProgressIndicator(),
           if (message != null) ...[
             const SizedBox(height: 16),
-            Text(message!, style: const TextStyle(color: AppColors.muted)),
+            Text(message!, style: TextStyle(color: AppColors.muted)),
           ],
         ],
       ),
@@ -40,7 +40,7 @@ class ErrorView extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.cloud_off, size: 48, color: AppColors.muted),
+            Icon(Icons.cloud_off, size: 48, color: AppColors.muted),
             const SizedBox(height: 12),
             Text(message, textAlign: TextAlign.center),
             const SizedBox(height: 16),
@@ -68,7 +68,7 @@ class EmptyView extends StatelessWidget {
           children: [
             Icon(icon, size: 48, color: AppColors.muted),
             const SizedBox(height: 12),
-            Text(message, textAlign: TextAlign.center, style: const TextStyle(color: AppColors.muted)),
+            Text(message, textAlign: TextAlign.center, style: TextStyle(color: AppColors.muted)),
           ],
         ),
       ),

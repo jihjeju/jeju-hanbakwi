@@ -77,8 +77,8 @@ class AboutScreen extends StatelessWidget {
                           child: Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Text('•  ', style: TextStyle(color: AppColors.muted)),
-                              Expanded(child: Text(item, style: const TextStyle(fontSize: 14, height: 1.5, color: AppColors.muted))),
+                              Text('•  ', style: TextStyle(color: AppColors.muted)),
+                              Expanded(child: Text(item, style: TextStyle(fontSize: 14, height: 1.5, color: AppColors.muted))),
                             ],
                           ),
                         ),

@@ -10,6 +10,7 @@ import '../theme.dart';
 import '../widgets/course_card.dart';
 import '../widgets/home_button.dart';
 import '../widgets/profile_widgets.dart';
+import '../widgets/theme_switch.dart';
 import '../widgets/state_views.dart';
 import 'course_detail_screen.dart';
 
@@ -45,7 +46,7 @@ class _MyCoursesScreenState extends State<MyCoursesScreen> {
   Widget build(BuildContext context) {
     final c = _c!;
     return Scaffold(
-      appBar: AppBar(title: const Text('내 코스'), actions: const [HomeButton(), ProfileButton()]),
+      appBar: AppBar(title: const Text('내 코스'), actions: const [HomeButton(), ThemeSwitch(), ProfileButton()]),
       body: SafeArea(
         child: ListenableBuilder(
           listenable: c,
@@ -56,10 +57,10 @@ class _MyCoursesScreenState extends State<MyCoursesScreen> {
             return ListView(
               padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
               children: [
-                const Text('즐겨찾기와 완주한 코스는 이 휴대폰에만 저장돼요.', style: TextStyle(fontSize: 13, color: AppColors.muted)),
+                Text('즐겨찾기와 완주한 코스는 이 휴대폰에만 저장돼요.', style: TextStyle(fontSize: 13, color: AppColors.muted)),
                 const SizedBox(height: 16),
                 _Group(
-                  icon: const Icon(Icons.favorite, color: AppColors.hard, size: 20),
+                  icon: Icon(Icons.favorite, color: AppColors.hard, size: 20),
                   title: '즐겨찾기',
                   items: c.favItems,
                   loading: c.loading,
@@ -104,7 +105,7 @@ class _Group extends StatelessWidget {
             const SizedBox(width: 6),
             Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
             const SizedBox(width: 6),
-            Text('${items.length}개', style: const TextStyle(fontSize: 13, color: AppColors.muted)),
+            Text('${items.length}개', style: TextStyle(fontSize: 13, color: AppColors.muted)),
           ],
         ),
         const SizedBox(height: 8),

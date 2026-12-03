@@ -11,6 +11,7 @@ import 'api/api_client.dart';
 import 'auth/auth_service.dart';
 import 'controllers/course_marks_controller.dart';
 import 'controllers/profile_controller.dart';
+import 'controllers/theme_controller.dart';
 import 'locate.dart';
 import 'search_history.dart';
 
@@ -24,6 +25,7 @@ class AppScope extends InheritedWidget {
     required this.marks,
     required this.profile,
     required this.auth,
+    this.theme,
     this.shareFn,
     this.shareFileFn,
     this.locateFn,
@@ -43,6 +45,9 @@ class AppScope extends InheritedWidget {
 
   /// 구글 로그인 상태 (후기 쓰기에 필요). 설정이 없으면 로그인 없이 동작
   final AuthService auth;
+
+  /// 다크 모드 (해·달 스위치). 없으면 스위치를 숨김(화면 하나만 띄우는 테스트)
+  final ThemeController? theme;
 
   /// 파일 공유(GPX 내보내기). 없으면 휴대폰 공유창에 파일을 넘김. 테스트에서는 기록만 하는 가짜를 넣음
   final Future<void> Function(String fileName, String content)? shareFileFn;
@@ -79,6 +84,7 @@ class AppScope extends InheritedWidget {
       marks != oldWidget.marks ||
       profile != oldWidget.profile ||
       auth != oldWidget.auth ||
+      theme != oldWidget.theme ||
       shareFn != oldWidget.shareFn ||
       shareFileFn != oldWidget.shareFileFn ||
       locateFn != oldWidget.locateFn;

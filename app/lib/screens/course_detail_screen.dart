@@ -92,7 +92,7 @@ class _Body extends StatelessWidget {
       children: [
         Row(
           children: [
-            Text(kindLabel(course.kind), style: const TextStyle(fontSize: 13, color: AppColors.muted)),
+            Text(kindLabel(course.kind), style: TextStyle(fontSize: 13, color: AppColors.muted)),
             const SizedBox(width: 8),
             DifficultyBadge(value: course.difficulty),
             const SizedBox(width: 6),
@@ -139,7 +139,7 @@ class _Body extends StatelessWidget {
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Text(label, style: const TextStyle(fontSize: 12, color: AppColors.muted)),
+                    Text(label, style: TextStyle(fontSize: 12, color: AppColors.muted)),
                     const SizedBox(height: 2),
                     Text(
                       value,
@@ -201,7 +201,7 @@ class _Body extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 10),
-        const Text(
+        Text(
           '예상 시간·칼로리는 내 페이스·몸무게로 계산해요(오른쪽 위 프로필에서 바꿀 수 있어요). 기본은 1km 6분 30초 + 오르막 20m 마다 1분, 65kg.',
           style: TextStyle(fontSize: 12, color: AppColors.muted),
         ),
@@ -223,7 +223,7 @@ class _Body extends StatelessWidget {
           ],
         ],
         const SizedBox(height: 12),
-        const Text(
+        Text(
           '길 © OpenStreetMap 기여자 (ODbL) · 높이 AWS Terrain Tiles(Mapzen)',
           style: TextStyle(fontSize: 11, color: AppColors.muted),
         ),
@@ -240,7 +240,7 @@ class _Legend extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const style = TextStyle(fontSize: 12, color: AppColors.muted);
+    final style = TextStyle(fontSize: 12, color: AppColors.muted);
     return Wrap(
       spacing: 14,
       runSpacing: 6,
@@ -259,7 +259,7 @@ class _Legend extends StatelessWidget {
               Text(g.label, style: style),
             ],
           ),
-        const Row(
+        Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             SizedBox(width: 12, height: 12, child: CustomPaint(painter: ArrowPainter(AppColors.muted, halo: false))),
@@ -267,7 +267,7 @@ class _Legend extends StatelessWidget {
             Text('진행 방향', style: style),
           ],
         ),
-        const Row(
+        Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             SizedBox(width: 36, height: 18, child: KmPin(km: 1)),

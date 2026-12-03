@@ -104,7 +104,7 @@ class _Highlighted extends StatelessWidget {
     final (before, hit, after) = splitByMatch(suggestion.name, suggestion.match);
     return Text.rich(
       TextSpan(
-        style: const TextStyle(fontSize: 14, color: AppColors.ink),
+        style: TextStyle(fontSize: 14, color: AppColors.ink),
         children: [
           TextSpan(text: before),
           TextSpan(text: hit, style: const TextStyle(color: AppColors.accent)),

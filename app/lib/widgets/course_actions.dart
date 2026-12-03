@@ -155,7 +155,7 @@ class CourseMarkBadges extends StatelessWidget {
         return Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            if (fav) const Icon(Icons.favorite, size: 14, color: AppColors.hard, semanticLabel: '즐겨찾기'),
+            if (fav) Icon(Icons.favorite, size: 14, color: AppColors.hard, semanticLabel: '즐겨찾기'),
             if (fav && ran) const SizedBox(width: 4),
             if (ran)
               Semantics(

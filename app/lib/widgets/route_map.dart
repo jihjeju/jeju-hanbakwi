@@ -114,7 +114,7 @@ class _RouteMapState extends State<RouteMap> {
                   children: [
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(6)),
+                      decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(6)),
                       child: const Text('출발 · 도착', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
                     ),
                     const SizedBox(height: 2),
@@ -196,11 +196,11 @@ class KmPin extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.ink,
         borderRadius: BorderRadius.circular(AppRadius.pill),
-        border: Border.all(color: Colors.white, width: 2),
+        border: Border.all(color: AppColors.surface, width: 2), // 글자·테두리는 카드 색: 어두운 화면이면 밝은 바탕에 어두운 글자로 뒤집힘(웹과 같음)
       ),
       child: Text(
         '${km}km',
-        style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w700),
+        style: TextStyle(color: AppColors.surface, fontSize: 10, fontWeight: FontWeight.w700),
       ),
     );
   }

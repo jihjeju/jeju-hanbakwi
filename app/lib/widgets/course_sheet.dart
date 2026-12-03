@@ -30,7 +30,7 @@ Future<void> showCourseSheet(BuildContext context, CourseSummary course, {requir
             const SizedBox(height: 10),
             Row(
               children: [
-                Text(kindLabel(course.kind), style: const TextStyle(fontSize: 12, color: AppColors.muted)),
+                Text(kindLabel(course.kind), style: TextStyle(fontSize: 12, color: AppColors.muted)),
                 const SizedBox(width: 8),
                 DifficultyBadge(value: course.difficulty),
               ],

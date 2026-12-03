@@ -10,6 +10,7 @@ import '../theme.dart';
 import '../widgets/course_card.dart';
 import '../widgets/home_button.dart';
 import '../widgets/profile_widgets.dart';
+import '../widgets/theme_switch.dart';
 import 'course_detail_screen.dart';
 
 /// 코치 탭 (웹 /chat 과 같은 내용): 예시 질문(빈 상태) · 대화 · 고르는 중 · 오류(다시 보내기) · 질문 칸.
@@ -68,7 +69,7 @@ class _ChatScreenState extends State<ChatScreen> {
   Widget build(BuildContext context) {
     final c = _c!;
     return Scaffold(
-      appBar: AppBar(title: const Text(Coach.title), actions: const [HomeButton(), ProfileButton()]),
+      appBar: AppBar(title: const Text(Coach.title), actions: const [HomeButton(), ThemeSwitch(), ProfileButton()]),
       body: SafeArea(
         child: ListenableBuilder(
           listenable: c,
@@ -79,12 +80,12 @@ class _ChatScreenState extends State<ChatScreen> {
                   controller: _scroll,
                   padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
                   children: [
-                    const Text(Coach.intro, style: TextStyle(fontSize: 13, color: AppColors.muted)),
+                    Text(Coach.intro, style: TextStyle(fontSize: 13, color: AppColors.muted)),
                     const SizedBox(height: 12),
                     if (c.lines.isEmpty) _examples(),
                     for (final line in c.lines) Padding(padding: const EdgeInsets.only(bottom: 12), child: _line(line)),
                     if (c.loading)
-                      const Row(
+                      Row(
                         children: [
                           SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)),
                           SizedBox(width: 8),
@@ -110,7 +111,7 @@ class _ChatScreenState extends State<ChatScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('이렇게 물어보세요', style: TextStyle(fontSize: 13, color: AppColors.muted)),
+          Text('이렇게 물어보세요', style: TextStyle(fontSize: 13, color: AppColors.muted)),
           const SizedBox(height: 8),
           Wrap(
             spacing: 8,
@@ -141,7 +142,7 @@ class _ChatScreenState extends State<ChatScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Row(
+                Row(
                   children: [
                     Icon(Icons.cloud_off, size: 18, color: AppColors.muted),
                     SizedBox(width: 6),
@@ -149,7 +150,7 @@ class _ChatScreenState extends State<ChatScreen> {
                   ],
                 ),
                 const SizedBox(height: 4),
-                Text(line.text, style: const TextStyle(fontSize: 13, color: AppColors.muted)),
+                Text(line.text, style: TextStyle(fontSize: 13, color: AppColors.muted)),
                 const SizedBox(height: 8),
                 OutlinedButton.icon(
                   onPressed: _c!.loading ? null : () => _c!.retry(line.retry!),
@@ -204,7 +205,7 @@ class _ChatScreenState extends State<ChatScreen> {
                   const SizedBox(height: 8),
                   Text(
                     reply.notice,
-                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.hard),
+                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.hard),
                   ),
                 ],
                 const SizedBox(height: 8),
@@ -219,7 +220,7 @@ class _ChatScreenState extends State<ChatScreen> {
           if (pick.reason.isNotEmpty)
             Padding(
               padding: const EdgeInsets.fromLTRB(8, 0, 8, 4),
-              child: Text('👉 ${pick.reason}', style: const TextStyle(fontSize: 13, color: AppColors.muted)),
+              child: Text('👉 ${pick.reason}', style: TextStyle(fontSize: 13, color: AppColors.muted)),
             ),
         ],
       ],
@@ -241,7 +242,7 @@ class _ChatScreenState extends State<ChatScreen> {
       childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
       expandedCrossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(Coach.keyHelp, style: TextStyle(fontSize: 13, color: AppColors.muted)),
+        Text(Coach.keyHelp, style: TextStyle(fontSize: 13, color: AppColors.muted)),
         const SizedBox(height: 8),
         if (c.ownKey.isNotEmpty)
           OutlinedButton(onPressed: () => c.saveKey(''), child: const Text('키 지우기'))
@@ -277,7 +278,7 @@ class _ChatScreenState extends State<ChatScreen> {
                     ],
                   ),
                   if (bad)
-                    const Padding(
+                    Padding(
                       padding: EdgeInsets.only(top: 4),
                       child: Text('키 모양이 아니에요. 다시 확인해 주세요.', style: TextStyle(fontSize: 13, color: AppColors.hard)),
                     ),
@@ -291,7 +292,7 @@ class _ChatScreenState extends State<ChatScreen> {
 
   Widget _inputBar(ChatController c) => Container(
     padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
-    decoration: const BoxDecoration(
+    decoration: BoxDecoration(
       color: AppColors.surface,
       border: Border(top: BorderSide(color: AppColors.line)),
     ),
@@ -302,7 +303,7 @@ class _ChatScreenState extends State<ChatScreen> {
         if (c.statusText.isNotEmpty)
           Padding(
             padding: const EdgeInsets.only(bottom: 6, left: 4),
-            child: Text(c.statusText, style: const TextStyle(fontSize: 12, color: AppColors.muted)),
+            child: Text(c.statusText, style: TextStyle(fontSize: 12, color: AppColors.muted)),
           ),
         Row(
           children: [

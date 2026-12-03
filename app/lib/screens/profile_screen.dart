@@ -7,6 +7,7 @@ import '../profile.dart';
 import '../theme.dart';
 import '../widgets/jeju_avatar.dart';
 import '../widgets/profile_form.dart';
+import '../widgets/theme_switch.dart';
 
 /// 내 프로필 (오른쪽 위 동그란 버튼 → 이 화면): 내 정보 보기 + "프로필 고치기". 웹의 프로필 창과 같은 내용.
 class ProfileScreen extends StatefulWidget {
@@ -43,7 +44,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         Text.rich(TextSpan(text: '비회원', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700), children: [
                           if (p.avatar != null) TextSpan(text: '  ${avatarLabel(p.avatar)}', style: const TextStyle(fontSize: 12, color: AppColors.primary)),
                         ])),
-                        const Text('로그인(구글)은 준비 중이에요. 내 정보는 이 휴대폰에만 저장돼요.', style: TextStyle(fontSize: 12, color: AppColors.muted)),
+                        Text('로그인(구글)은 준비 중이에요. 내 정보는 이 휴대폰에만 저장돼요.', style: TextStyle(fontSize: 12, color: AppColors.muted)),
                       ],
                     ),
                   ),
@@ -82,16 +83,28 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            Text(k, style: const TextStyle(fontSize: 12, color: AppColors.muted)),
+                            Text(k, style: TextStyle(fontSize: 12, color: AppColors.muted)),
                             Text(v, style: const TextStyle(fontWeight: FontWeight.w700)),
                           ],
                         ),
                       ),
                   ],
                 ),
+                const SizedBox(height: 8),
+                // 다크 모드 (위쪽 줄 해·달 스위치와 같은 것)
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  decoration: BoxDecoration(border: Border.all(color: AppColors.line), borderRadius: BorderRadius.circular(AppRadius.card)),
+                  child: const Row(
+                    children: [
+                      Expanded(child: Text('다크 모드', style: TextStyle(fontWeight: FontWeight.w700))),
+                      ThemeSwitch(),
+                    ],
+                  ),
+                ),
                 if (!c.saved) ...[
                   const SizedBox(height: 8),
-                  const Text("아직 기본값(65kg · 6'30\")으로 계산하고 있어요.", style: TextStyle(fontSize: 12, color: AppColors.muted)),
+                  Text("아직 기본값(65kg · 6'30\")으로 계산하고 있어요.", style: TextStyle(fontSize: 12, color: AppColors.muted)),
                 ],
                 const SizedBox(height: 16),
                 Align(alignment: Alignment.centerLeft, child: FilledButton(onPressed: () => setState(() => _editing = true), child: const Text('프로필 고치기'))),

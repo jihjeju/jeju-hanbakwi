@@ -18,7 +18,7 @@ class ElevationChart extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (profile.length < 2) return const Text('높이 자료가 없어요.', style: TextStyle(color: AppColors.muted));
+    if (profile.length < 2) return Text('높이 자료가 없어요.', style: TextStyle(color: AppColors.muted));
     final total = profile.last[0];
     final eles = profile.map((p) => p[1]);
     final minEle = eles.reduce((a, b) => a < b ? a : b);
@@ -35,11 +35,11 @@ class ElevationChart extends StatelessWidget {
             SizedBox(
               height: 22,
               child: at == null
-                  ? const Text('그래프를 누르거나 손가락을 올려 보세요', style: TextStyle(fontSize: 12, color: AppColors.muted))
+                  ? Text('그래프를 누르거나 손가락을 올려 보세요', style: TextStyle(fontSize: 12, color: AppColors.muted))
                   : Text(
                       '${formatDistance(at)} · 해발 ${elevationAt(profile, at).round()}m · '
                       '${grade >= 0 ? '오르막' : '내리막'} ${grade.abs().round()}%',
-                      style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.ink),
+                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.ink),
                     ),
             ),
             Semantics(
@@ -60,9 +60,9 @@ class ElevationChart extends StatelessWidget {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Text('출발 0km', style: TextStyle(fontSize: 12, color: AppColors.muted)),
-                Text('해발 ${minEle.round()}m ~ ${maxEle.round()}m', style: const TextStyle(fontSize: 12, color: AppColors.muted)),
-                Text(formatDistance(total), style: const TextStyle(fontSize: 12, color: AppColors.muted)),
+                Text('출발 0km', style: TextStyle(fontSize: 12, color: AppColors.muted)),
+                Text('해발 ${minEle.round()}m ~ ${maxEle.round()}m', style: TextStyle(fontSize: 12, color: AppColors.muted)),
+                Text(formatDistance(total), style: TextStyle(fontSize: 12, color: AppColors.muted)),
               ],
             ),
           ],

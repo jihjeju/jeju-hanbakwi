@@ -26,7 +26,8 @@ TileLayer osmTiles() => TileLayer(
   urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
   // OSM 타일 서버는 앱을 알아볼 수 있는 이름을 요구합니다.
   userAgentPackageName: 'com.goldmagnet.jejuhanbakwi',
-  tileBuilder: (context, tile, _) => ColorFiltered(colorFilter: const ColorFilter.matrix(illustTileMatrix), child: tile),
+  // 어두운 화면이면 바탕을 뒤집어 어둡게(darkTileMatrix)
+  tileBuilder: (context, tile, _) => ColorFiltered(colorFilter: ColorFilter.matrix(AppColors.isDark ? darkTileMatrix : illustTileMatrix), child: tile),
 );
 
 /// 가장 많이 줄였을 때의 확대 정도. 9 면 휴대폰 폭 지도에도 제주도가 한 번에 다 들어옵니다(더 줄이면 세계가 보여서 막음).
@@ -221,13 +222,13 @@ Marker oreumMarker(ViaOreum o) => Marker(
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
           decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.9),
+            color: AppColors.surface.withValues(alpha: 0.9),
             borderRadius: BorderRadius.circular(AppRadius.pill),
             boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 3)],
           ),
           child: Text(
             o.name,
-            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.ink),
+            style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.ink),
           ),
         ),
       ],

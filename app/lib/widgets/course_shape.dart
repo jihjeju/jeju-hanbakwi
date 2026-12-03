@@ -55,7 +55,7 @@ class _ShapePainter extends CustomPainter {
       ..strokeWidth = w * k
       ..strokeJoin = StrokeJoin.round
       ..strokeCap = StrokeCap.round;
-    canvas.drawPath(path, stroke(Colors.white, 6));
+    canvas.drawPath(path, stroke(AppColors.surface, 6)); // 길 둘레 테두리는 카드 색 (어두운 화면에서도 이름이 읽히게)
     canvas.drawPath(path, stroke(AppColors.primary, 3));
 
     // 지나는 오름 ▲ (+ 이름)
@@ -68,7 +68,7 @@ class _ShapePainter extends CustomPainter {
         ..lineTo(x - r, y + r * 0.7)
         ..close();
       canvas.drawPath(tri, Paint()..color = AppColors.oreum);
-      canvas.drawPath(tri, stroke(Colors.white, 1.5));
+      canvas.drawPath(tri, stroke(AppColors.surface, 1.5));
       if (showNames) {
         final tp = TextPainter(
           text: TextSpan(
@@ -78,7 +78,7 @@ class _ShapePainter extends CustomPainter {
               fontSize: 4.5 * k,
               fontWeight: FontWeight.w700,
               color: AppColors.ink,
-              shadows: const [Shadow(color: Colors.white, blurRadius: 3)],
+              shadows: [Shadow(color: AppColors.surface, blurRadius: 3)],
             ),
           ),
           textDirection: TextDirection.ltr,
@@ -90,7 +90,7 @@ class _ShapePainter extends CustomPainter {
     // 출발점: 감귤색 고리 (오름에서 출발해도 고리 안에 ▲ 가 보이게 속을 비움)
     final start = Offset(g.line.first.$1 * k, g.line.first.$2 * k);
     final ring = (showNames ? 6.0 : 7.0) * k;
-    canvas.drawCircle(start, ring, stroke(Colors.white, 4));
+    canvas.drawCircle(start, ring, stroke(AppColors.surface, 4));
     canvas.drawCircle(start, ring, stroke(AppColors.accent, 2.2));
   }
 

@@ -40,7 +40,7 @@ class AccessInfo extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 6),
-          Text(accessHelp[access] ?? accessHelp['확인 안 됨']!, style: const TextStyle(fontSize: 13, color: AppColors.muted)),
+          Text(accessHelp[access] ?? accessHelp['확인 안 됨']!, style: TextStyle(fontSize: 13, color: AppColors.muted)),
           for (final n in notes) ...[
             const SizedBox(height: 8),
             Text(n.text, style: const TextStyle(fontSize: 13, height: 1.4)),
@@ -49,14 +49,14 @@ class AccessInfo extends StatelessWidget {
                 if (isLink(n.source))
                   InkWell(
                     onTap: () => onOpen(n.source),
-                    child: const Text(
+                    child: Text(
                       '출처',
                       style: TextStyle(fontSize: 12, color: AppColors.muted, decoration: TextDecoration.underline),
                     ),
                   )
                 else
-                  Text(n.source, style: const TextStyle(fontSize: 12, color: AppColors.muted)),
-                Text(' · ${n.checked} 확인', style: const TextStyle(fontSize: 12, color: AppColors.muted)),
+                  Text(n.source, style: TextStyle(fontSize: 12, color: AppColors.muted)),
+                Text(' · ${n.checked} 확인', style: TextStyle(fontSize: 12, color: AppColors.muted)),
               ],
             ),
           ],

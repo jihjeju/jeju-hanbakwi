@@ -24,7 +24,7 @@ class HomeButton extends StatelessWidget {
         child: InkWell(
           customBorder: const CircleBorder(),
           onTap: () => GoHomeNotification().dispatch(context),
-          child: const CircleAvatar(
+          child: CircleAvatar(
             radius: 17,
             backgroundColor: AppColors.primarySoft,
             child: Icon(Icons.home_rounded, size: 20, color: AppColors.primary),

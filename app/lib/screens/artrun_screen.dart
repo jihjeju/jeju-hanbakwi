@@ -12,6 +12,7 @@ import '../theme.dart';
 import '../widgets/artrun_map.dart';
 import '../widgets/home_button.dart';
 import '../widgets/profile_widgets.dart';
+import '../widgets/theme_switch.dart';
 import '../widgets/state_views.dart';
 
 /// 아트런 탭 (웹 /artrun 과 같은 내용): 코스 생성하기 · 단어 넣기 · 도형 고르기 → 후보 3개 비교 · 지도 → GPX
@@ -42,7 +43,7 @@ class _ArtrunScreenState extends State<ArtrunScreen> {
   Widget build(BuildContext context) {
     final c = _c!;
     return Scaffold(
-      appBar: AppBar(title: const Text('제주 아트런'), actions: const [HomeButton(), ProfileButton()]),
+      appBar: AppBar(title: const Text('제주 아트런'), actions: const [HomeButton(), ThemeSwitch(), ProfileButton()]),
       body: SafeArea(
         child: ListenableBuilder(
           listenable: c,
@@ -51,12 +52,12 @@ class _ArtrunScreenState extends State<ArtrunScreen> {
             return ListView(
               padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
               children: [
-                const Text('달린 길이 지도 위에 제주 그림이 돼요.', style: TextStyle(fontSize: 13, color: AppColors.muted)),
+                Text('달린 길이 지도 위에 제주 그림이 돼요.', style: TextStyle(fontSize: 13, color: AppColors.muted)),
                 const SizedBox(height: 12),
                 _controls(c),
                 if (c.error != null) ...[
                   const SizedBox(height: 12),
-                  Text(c.error!, style: const TextStyle(color: AppColors.hard, fontSize: 13)),
+                  Text(c.error!, style: TextStyle(color: AppColors.hard, fontSize: 13)),
                 ],
                 const SizedBox(height: 16),
                 if (run == null && c.loading)
@@ -122,7 +123,7 @@ class _ArtrunScreenState extends State<ArtrunScreen> {
         const SizedBox(width: 8),
         Text('${run.shape.name} 아트런', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
         const SizedBox(width: 6),
-        Flexible(child: Text(run.zone.name, style: const TextStyle(fontSize: 13, color: AppColors.muted), overflow: TextOverflow.ellipsis)),
+        Flexible(child: Text(run.zone.name, style: TextStyle(fontSize: 13, color: AppColors.muted), overflow: TextOverflow.ellipsis)),
       ],
     );
     if (cand == null) {
@@ -171,9 +172,9 @@ class _ArtrunScreenState extends State<ArtrunScreen> {
       ])
         Padding(
           padding: const EdgeInsets.only(bottom: 4),
-          child: Text('· $t', style: const TextStyle(fontSize: 12, color: AppColors.muted)),
+          child: Text('· $t', style: TextStyle(fontSize: 12, color: AppColors.muted)),
         ),
-      Text(run.source, style: const TextStyle(fontSize: 12, color: AppColors.muted)),
+      Text(run.source, style: TextStyle(fontSize: 12, color: AppColors.muted)),
     ];
   }
 }
@@ -188,7 +189,7 @@ class _Legend extends StatelessWidget {
     children: [
       Container(width: 18, height: 4, decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(2))),
       const SizedBox(width: 4),
-      Text(label, style: const TextStyle(fontSize: 12, color: AppColors.muted)),
+      Text(label, style: TextStyle(fontSize: 12, color: AppColors.muted)),
     ],
   );
 }
@@ -232,7 +233,7 @@ class _CandidateCard extends StatelessWidget {
                         children: [
                           TextSpan(
                             text: ' · ${artScoreLabel(cand.score)}',
-                            style: const TextStyle(fontWeight: FontWeight.w500, color: AppColors.muted, fontSize: 13),
+                            style: TextStyle(fontWeight: FontWeight.w500, color: AppColors.muted, fontSize: 13),
                           ),
                         ],
                       ),
@@ -244,11 +245,11 @@ class _CandidateCard extends StatelessWidget {
                         children: [
                           TextSpan(
                             text: road.text,
-                            style: road.caution ? const TextStyle(color: AppColors.hard, fontWeight: FontWeight.w700) : null,
+                            style: road.caution ? TextStyle(color: AppColors.hard, fontWeight: FontWeight.w700) : null,
                           ),
                         ],
                       ),
-                      style: const TextStyle(fontSize: 13, color: AppColors.muted),
+                      style: TextStyle(fontSize: 13, color: AppColors.muted),
                     ),
                   ],
                 ),

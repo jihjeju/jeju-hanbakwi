@@ -140,7 +140,7 @@ class _ProfileFormState extends State<ProfileForm> {
         const SizedBox(height: 6),
         chips(bandChoices, _band, (v) => _band = v),
         const SizedBox(height: 14),
-        const Text.rich(TextSpan(text: '성별 ', style: label, children: [TextSpan(text: '(선택)', style: TextStyle(fontWeight: FontWeight.w400, color: AppColors.muted))])),
+        Text.rich(TextSpan(text: '성별 ', style: label, children: [TextSpan(text: '(선택)', style: TextStyle(fontWeight: FontWeight.w400, color: AppColors.muted))])),
         const SizedBox(height: 6),
         chips([for (final g in Gender.values) (g, genderLabels[g]!)], _gender, (v) => _gender = v),
         const SizedBox(height: 10),
@@ -161,7 +161,7 @@ class _ProfileFormState extends State<ProfileForm> {
           child: Text(
             '예) 5km · 오르막 100m 코스 → ${formatMinutes(personalMinutes(5000, 100, draft))} · ${personalKcal(5000, draft)}kcal\n'
             '계산에는 몸무게·페이스만 써요. 내 정보는 이 휴대폰에만 저장돼요.',
-            style: const TextStyle(fontSize: 12, color: AppColors.ink),
+            style: TextStyle(fontSize: 12, color: AppColors.ink),
           ),
         ),
         const SizedBox(height: 16),

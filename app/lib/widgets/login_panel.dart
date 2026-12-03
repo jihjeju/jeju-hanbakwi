@@ -31,7 +31,7 @@ class LoginPanel extends StatelessWidget {
             label: const Text(LoginText.google),
           )
         else
-          const Text(LoginText.notConfigured, style: TextStyle(fontSize: 13, color: AppColors.muted)),
+          Text(LoginText.notConfigured, style: TextStyle(fontSize: 13, color: AppColors.muted)),
         if (auth.canDevLogin)
           OutlinedButton.icon(
             onPressed: auth.signInDev,

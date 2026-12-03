@@ -6,6 +6,8 @@ import 'package:flutter/services.dart';
 import 'api/api_client.dart';
 import 'app.dart';
 import 'auth/auth_service.dart';
+import 'controllers/theme_controller.dart';
+import 'theme_mode.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -17,9 +19,13 @@ Future<void> main() async {
   // 구글 로그인(후기 쓰기용) 준비. env.json 에 Supabase 설정이 없으면 로그인 없이 켜집니다.
   final auth = await createAuthService();
 
+  // 다크 모드: 저장해 둔 선택을 첫 화면 전에 불러와 밝은 화면이 잠깐 보이지 않게 합니다(고른 적 없으면 휴대폰 설정).
+  final theme = ThemeController(store: PrefsThemeStore());
+  await theme.load();
+
   // 서버 주소는 env.json 의 API_URL (config.dart). 로그인 토큰은 후기 쓰기·지우기 요청에만 붙입니다.
   // 처음 켰을 때는 인사 화면(비회원으로 시작 → 내 정보)을 한 번 보여 줍니다.
-  runApp(JejuApp(api: ApiClient(), auth: auth, askWelcome: true));
+  runApp(JejuApp(api: ApiClient(), auth: auth, theme: theme, askWelcome: true));
 }
 
 Future<void> _loadFonts() async {

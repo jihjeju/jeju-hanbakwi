@@ -14,6 +14,7 @@ import '../widgets/course_card.dart';
 import '../widgets/course_map.dart';
 import '../widgets/home_button.dart';
 import '../widgets/profile_widgets.dart';
+import '../widgets/theme_switch.dart';
 import '../widgets/course_sheet.dart';
 import '../widgets/search_field.dart';
 import '../widgets/state_views.dart';
@@ -76,7 +77,7 @@ class _CoursesScreenState extends State<CoursesScreen> {
             Text(Brand.name, style: TextStyle(fontWeight: FontWeight.w800, color: AppColors.primary)),
           ],
         ),
-        actions: const [HomeButton(), ProfileButton()], // 오른쪽 위 🏠(첫 화면 새로) · 동그란 프로필
+        actions: const [HomeButton(), ThemeSwitch(), ProfileButton()], // 오른쪽 위 🏠(첫 화면 새로) · 해·달 스위치(다크 모드) · 동그란 프로필
       ),
       body: ListenableBuilder(
         listenable: c,
@@ -89,7 +90,7 @@ class _CoursesScreenState extends State<CoursesScreen> {
               children: [
                 Text(Brand.greeting, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
                 const SizedBox(height: 4),
-                const Text('${Brand.tagline} — ${Brand.intro}', style: TextStyle(fontSize: 13, color: AppColors.muted)),
+                Text('${Brand.tagline} — ${Brand.intro}', style: TextStyle(fontSize: 13, color: AppColors.muted)),
                 const SizedBox(height: 12),
                 SearchField(names: c.oreumNames, initial: c.q, onSearch: c.search),
                 if (c.searches.isNotEmpty) _RecentSearches(c: c),
@@ -109,7 +110,7 @@ class _CoursesScreenState extends State<CoursesScreen> {
                       height: 300,
                       // 목록이 처음 올 때 한 번 만들고, 그 뒤로는 번호만 바뀝니다. 조건을 바꾸면 새 번호에 맞춰 다시 잡음.
                       child: c.items.isEmpty && c.loading
-                          ? const ColoredBox(color: AppColors.primarySoft, child: LoadingView())
+                          ? ColoredBox(color: AppColors.primarySoft, child: LoadingView())
                           // 완주 표시가 바뀌면(상세에서 ✓) 번호 위 왕관도 따라 바뀌게 표시를 듣고 다시 그림
                           : ListenableBuilder(
                               listenable: AppScope.of(context).marks,
@@ -154,13 +155,13 @@ class _CoursesScreenState extends State<CoursesScreen> {
                       ),
                     ),
                   const SizedBox(height: 12),
-                  const Text(
+                  Text(
                     '자연휴식년제로 출입 금지인 코스는 뺐어요. 코스는 지도 자료로 자동으로 만들어 대부분 아직 실제로 확인하지 않았으니 현장 안내판을 따라 주세요.',
                     style: TextStyle(fontSize: 11, color: AppColors.muted),
                   ),
                   if (c.source.isNotEmpty) ...[
                     const SizedBox(height: 4),
-                    Text(c.source, style: const TextStyle(fontSize: 11, color: AppColors.muted)),
+                    Text(c.source, style: TextStyle(fontSize: 11, color: AppColors.muted)),
                   ],
                 ],
               ],
@@ -183,7 +184,7 @@ class _RecentSearches extends StatelessWidget {
       padding: const EdgeInsets.only(top: 8),
       child: Row(
         children: [
-          const Text('최근 검색', style: TextStyle(fontSize: 12, color: AppColors.muted)),
+          Text('최근 검색', style: TextStyle(fontSize: 12, color: AppColors.muted)),
           const SizedBox(width: 8),
           Expanded(
             child: SingleChildScrollView(
@@ -213,7 +214,7 @@ class _RecentSearches extends StatelessWidget {
               minimumSize: Size.zero,
               tapTargetSize: MaterialTapTargetSize.shrinkWrap,
             ),
-            child: const Text('전체 삭제', style: TextStyle(fontSize: 12, color: AppColors.muted)),
+            child: Text('전체 삭제', style: TextStyle(fontSize: 12, color: AppColors.muted)),
           ),
         ],
       ),
@@ -232,7 +233,7 @@ class _SearchBanner extends StatelessWidget {
       padding: const EdgeInsets.only(top: 8),
       child: Row(
         children: [
-          const Icon(Icons.search, size: 16, color: AppColors.muted),
+          Icon(Icons.search, size: 16, color: AppColors.muted),
           const SizedBox(width: 6),
           Expanded(child: Text("'$q' 검색 결과", style: const TextStyle(fontWeight: FontWeight.w700))),
           TextButton.icon(onPressed: onClear, icon: const Icon(Icons.close, size: 14), label: const Text('검색 지우기')),
@@ -320,7 +321,7 @@ class _Filters extends StatelessWidget {
         ),
         Text(
           '거리는 ${defaultPosition.label} 기준이에요.',
-          style: const TextStyle(fontSize: 12, color: AppColors.muted),
+          style: TextStyle(fontSize: 12, color: AppColors.muted),
         ),
       ],
     );
@@ -346,7 +347,7 @@ class _ListHeader extends StatelessWidget {
                 picked != null
                     ? '가까운 코스 ${c.items.length}개'
                     : '${c.total}개${c.total > c.items.length ? ' 중 ${c.items.length}개' : ''}',
-                style: const TextStyle(fontSize: 13, color: AppColors.muted),
+                style: TextStyle(fontSize: 13, color: AppColors.muted),
               ),
             ),
             if (picked != null)
@@ -356,10 +357,10 @@ class _ListHeader extends StatelessWidget {
         if (picked != null)
           Text.rich(
             TextSpan(
-              style: const TextStyle(fontSize: 12, color: AppColors.muted),
+              style: TextStyle(fontSize: 12, color: AppColors.muted),
               children: [
                 const TextSpan(text: '지도에서 고른 '),
-                TextSpan(text: picked.name, style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.ink)),
+                TextSpan(text: picked.name, style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.ink)),
                 const TextSpan(text: ' 을(를) 포함해 가장 가까운 코스 $listSize개예요. (전체 코스 중)'),
               ],
             ),

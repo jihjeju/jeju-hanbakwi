@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 
 import '../app_scope.dart';
+import '../theme.dart';
 import '../widgets/home_button.dart';
 import 'about_screen.dart';
 import 'artrun_screen.dart';
@@ -42,7 +43,7 @@ class _HomeShellState extends State<HomeShell> {
     return ListenableBuilder(
       listenable: profile,
       builder: (context, _) {
-        if (widget.askWelcome && !profile.loaded) return const Scaffold(backgroundColor: Colors.white); // 불러오는 잠깐
+        if (widget.askWelcome && !profile.loaded) return Scaffold(backgroundColor: AppColors.surface); // 불러오는 잠깐
         if (widget.askWelcome && !profile.welcomed) return const WelcomeScreen();
         return _tabs();
       },

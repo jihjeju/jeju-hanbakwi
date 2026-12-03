@@ -85,7 +85,7 @@ class _ReviewsSectionState extends State<ReviewsSection> {
                 if (c.reviewCount > 0)
                   RatingSummary(avg: c.ratingAvg, count: c.reviewCount, size: 15)
                 else if (!c.loading && c.error == null)
-                  const Text('아직 후기가 없어요', style: TextStyle(fontSize: 13, color: AppColors.muted)),
+                  Text('아직 후기가 없어요', style: TextStyle(fontSize: 13, color: AppColors.muted)),
               ],
             ),
             const SizedBox(height: 10),
@@ -99,7 +99,7 @@ class _ReviewsSectionState extends State<ReviewsSection> {
               Row(
                 children: [
                   Flexible(
-                    child: Text('${auth.label}(으)로 로그인했어요', style: const TextStyle(fontSize: 12, color: AppColors.muted), overflow: TextOverflow.ellipsis),
+                    child: Text('${auth.label}(으)로 로그인했어요', style: TextStyle(fontSize: 12, color: AppColors.muted), overflow: TextOverflow.ellipsis),
                   ),
                   TextButton(onPressed: auth.signOut, child: const Text('로그아웃', style: TextStyle(fontSize: 12))),
                 ],
@@ -111,7 +111,7 @@ class _ReviewsSectionState extends State<ReviewsSection> {
             else if (c.error != null)
               SizedBox(height: 180, child: ErrorView(message: c.error!, onRetry: c.load))
             else if (c.items.where((r) => !r.mine).isEmpty)
-              Text(mine == null ? '첫 후기를 남겨 주세요.' : '다른 사람의 후기는 아직 없어요.', style: const TextStyle(fontSize: 13, color: AppColors.muted))
+              Text(mine == null ? '첫 후기를 남겨 주세요.' : '다른 사람의 후기는 아직 없어요.', style: TextStyle(fontSize: 13, color: AppColors.muted))
             else
               // 내 후기는 위에 따로 보여 주므로 목록에서는 뺌
               for (final r in c.items.where((r) => !r.mine)) ...[
@@ -153,7 +153,7 @@ class _ReviewTile extends StatelessWidget {
               StarRow(rating: review.rating),
               Text(formatRatingValue(review.rating), style: const TextStyle(fontWeight: FontWeight.w700)),
               Text(review.mine ? '내 후기 · ${review.nickname}' : review.nickname, style: const TextStyle(fontSize: 13)),
-              Text(review.dateLabel, style: const TextStyle(fontSize: 12, color: AppColors.muted)),
+              Text(review.dateLabel, style: TextStyle(fontSize: 12, color: AppColors.muted)),
             ],
           ),
           if (review.body.isNotEmpty) ...[
@@ -233,7 +233,7 @@ class _ReviewFormState extends State<_ReviewForm> {
               ),
               if (c.saveError != null) ...[
                 const SizedBox(height: 4),
-                Text(c.saveError!, style: const TextStyle(color: AppColors.hard, fontSize: 13)),
+                Text(c.saveError!, style: TextStyle(color: AppColors.hard, fontSize: 13)),
               ],
               const SizedBox(height: 12),
               SizedBox(

@@ -98,7 +98,7 @@ class CourseCard extends StatelessWidget {
                       runSpacing: 4,
                       crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
-                        Text(kindLabel(course.kind), style: const TextStyle(fontSize: 12, color: AppColors.muted)),
+                        Text(kindLabel(course.kind), style: TextStyle(fontSize: 12, color: AppColors.muted)),
                         DifficultyBadge(value: course.difficulty),
                         if (showAccessOnCard(course.access)) AccessBadge(value: course.access),
                         CourseMarkBadges(id: course.id),
@@ -135,7 +135,7 @@ class CourseCard extends StatelessWidget {
                     ),
                     if (away.isNotEmpty) ...[
                       const SizedBox(height: 4),
-                      Text(away, style: const TextStyle(fontSize: 12, color: AppColors.muted)),
+                      Text(away, style: TextStyle(fontSize: 12, color: AppColors.muted)),
                     ],
                   ],
                 ),
@@ -165,7 +165,7 @@ class _Stat extends StatelessWidget {
       children: [
         Icon(icon, size: 14, color: AppColors.muted),
         const SizedBox(width: 3),
-        Text(text, style: const TextStyle(fontSize: 13, color: AppColors.muted)),
+        Text(text, style: TextStyle(fontSize: 13, color: AppColors.muted)),
       ],
     );
   }
