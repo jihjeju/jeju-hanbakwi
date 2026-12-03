@@ -9,16 +9,19 @@ import '../widgets/jeju_avatar.dart';
 import '../widgets/profile_form.dart';
 import '../widgets/theme_switch.dart';
 
-/// 내 프로필 (오른쪽 위 동그란 버튼 → 이 화면): 내 정보 보기 + "프로필 고치기". 웹의 프로필 창과 같은 내용.
+/// 내 프로필 (오른쪽 위 동그란 버튼 → 말풍선 메뉴 "프로필 수정" → 이 화면): 내 정보 보기 + "프로필 고치기". 웹의 프로필 창과 같은 내용.
 class ProfileScreen extends StatefulWidget {
-  const ProfileScreen({super.key});
+  const ProfileScreen({super.key, this.editing = false});
+
+  /// 처음부터 고치기 모양으로 (프로필 메뉴의 "프로필 수정")
+  final bool editing;
 
   @override
   State<ProfileScreen> createState() => _ProfileScreenState();
 }
 
 class _ProfileScreenState extends State<ProfileScreen> {
-  bool _editing = false;
+  late bool _editing = widget.editing;
 
   @override
   Widget build(BuildContext context) {
@@ -34,7 +37,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             children: [
               Row(
                 children: [
-                  // 프로필 그림: "프로필 고치기"에서 제주 그림 10개 중 고름
+                  // 프로필 그림: "프로필 고치기"에서 기본 + 제주 그림 11개 중 고름
                   JejuAvatar(avatar: p.avatar, size: 60),
                   const SizedBox(width: 12),
                   Expanded(

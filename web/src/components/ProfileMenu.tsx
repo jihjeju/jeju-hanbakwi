@@ -104,16 +104,16 @@ export function ProfileMenu({ onEdit, onClose }: { onEdit: () => void; onClose: 
       <button type="button" onClick={onEdit} className={row}>
         <Line Icon={Pencil} label={T.edit} hint={T.editHint} />
       </button>
-      <Link href="/about" onClick={onClose} className={row}>
-        <Line Icon={Info} label={T.about} hint={T.aboutHint} />
-      </Link>
       <button type="button" onClick={share} className={row}>
         <Line Icon={Share2} label={T.share} />
       </button>
-      {/* 맨 아래 다크 모드: 바탕을 달리해 메뉴 줄과 구분. 줄 전체가 아니라 스위치만 누름 (스위치가 이름 "다크 모드"를 가짐) */}
-      <div className="mt-1 flex items-center gap-3 rounded-lg bg-sand px-3 py-2.5">
+      {/* 다크 모드(맨 아래 기준 안내 바로 위): 바탕을 달리해 메뉴 줄과 구분. 줄 전체가 아니라 스위치만 누름 (스위치가 이름 "다크 모드"를 가짐) */}
+      <div className="my-1 flex items-center gap-3 rounded-lg bg-sand px-3 py-2.5">
         <Line Icon={Moon} label={T.dark} right={<ThemeToggle />} />
       </div>
+      <Link href="/about" onClick={onClose} className={row}>
+        <Line Icon={Info} label={T.about} hint={T.aboutHint} />
+      </Link>
       {note && (
         <p role="status" className="break-all px-2.5 text-xs text-muted">
           {note}

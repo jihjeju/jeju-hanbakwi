@@ -12,7 +12,6 @@ import '../theme.dart';
 import '../widgets/artrun_map.dart';
 import '../widgets/home_button.dart';
 import '../widgets/profile_widgets.dart';
-import '../widgets/theme_switch.dart';
 import '../widgets/state_views.dart';
 
 /// 아트런 탭 (웹 /artrun 과 같은 내용): 코스 생성하기 · 단어 넣기 · 도형 고르기 → 후보 3개 비교 · 지도 → GPX
@@ -43,7 +42,7 @@ class _ArtrunScreenState extends State<ArtrunScreen> {
   Widget build(BuildContext context) {
     final c = _c!;
     return Scaffold(
-      appBar: AppBar(title: const Text('제주 아트런'), actions: const [HomeButton(), ThemeSwitch(), ProfileButton()]),
+      appBar: AppBar(title: const Text('제주 아트런'), actions: const [HomeButton(), ProfileButton()]),
       body: SafeArea(
         child: ListenableBuilder(
           listenable: c,

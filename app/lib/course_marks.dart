@@ -4,6 +4,7 @@ import 'dart:convert';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'brand.dart';
 import 'format.dart';
 import 'models/course.dart';
 
@@ -42,6 +43,15 @@ String encodeMarks(Marks m) => jsonEncode({'fav': m.fav, 'ran': m.ran});
     subject: '${c.name} | 제주오름',
     text: '${c.name} · ${formatDistance(c.distanceM)} · ${formatMinutes(c.minutes)} · ${c.difficulty}\n$base/courses/${c.id}',
   );
+}
+
+/// 서비스 자체를 알릴 글 (프로필 메뉴의 "친구에게 알려 주기", 웹 siteShareData 와 같음)
+({String subject, String text}) siteShareText(String webUrl) {
+  var base = webUrl.trim();
+  while (base.endsWith('/')) {
+    base = base.substring(0, base.length - 1);
+  }
+  return (subject: Brand.name, text: '${Brand.name} · ${Brand.tagline}\n$base/');
 }
 
 /// 즐겨찾기·완주한 코스를 저장하는 곳

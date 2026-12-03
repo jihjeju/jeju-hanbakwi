@@ -8,6 +8,13 @@ import '../theme.dart';
 /// (버튼이 HomeShell 을 직접 import 하면 화면 ↔ 위젯이 서로를 부르게 되어 알림으로 잇습니다)
 class GoHomeNotification extends Notification {}
 
+/// 다른 탭으로 (프로필 말풍선 메뉴의 내 코스 · 기준 안내 · 내 맞춤 추천). [recommend] 면 코스 찾기를 내 맞춤 조건으로 새로 엶
+class GoTabNotification extends Notification {
+  GoTabNotification(this.tab, {this.recommend = false});
+  final int tab;
+  final bool recommend;
+}
+
 /// 화면 오른쪽 위 초록 집 버튼(앱 색에 맞춰 그림 아이콘) → 제주오름 첫 화면(코스 찾기)을 처음 상태로 새로 불러옴 (웹의 새로 고침과 같은 느낌)
 class HomeButton extends StatelessWidget {
   const HomeButton({super.key});

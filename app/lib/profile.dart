@@ -28,7 +28,7 @@ const defaultProfile = Profile();
 
 const levelLabels = {Level.beginner: ('입문', '쉬움 코스 추천'), Level.intermediate: ('중급', '보통 코스 추천'), Level.advanced: ('상급', '어려움 코스 추천')};
 const bandChoices = [('', '상관없음'), ('0-3', '~3km'), ('3-5', '3~5km'), ('5-10', '5~10km'), ('10-', '10km~')];
-/// 프로필 그림: 직접 그린 제주 일러스트 10개 (그림은 widgets/jeju_avatar.dart, 웹 lib/profile.ts AVATARS 와 같은 이름)
+/// 프로필 그림: 직접 그린 제주 일러스트 11개 (고르기 칸은 여기에 "기본" 사람 모양을 더해 12칸 = 6개씩 2줄) (그림은 widgets/jeju_avatar.dart, 웹 lib/profile.ts AVATARS 와 같은 이름)
 const avatarChoices = [
   ('dolharubang', '돌하르방'),
   ('hallabong', '한라봉'),
@@ -40,7 +40,12 @@ const avatarChoices = [
   ('seongsan', '성산일출봉'),
   ('canola', '유채꽃'),
   ('dolphin', '남방큰돌고래'),
+  ('blackpig', '흑돼지'),
 ];
+
+/// 메뉴 머리의 한 줄 요약: "65kg · 6'30\"/km · 중급" (웹 profileSummary 와 같음)
+String profileSummary(Profile p) =>
+    '${p.weightKg % 1 == 0 ? p.weightKg.round() : p.weightKg}kg · ${formatPace(p.paceSec)}/km · ${levelLabels[p.level]!.$1}';
 
 /// 그림 이름 → 보이는 이름 (모르면 null)
 String? avatarLabel(String? id) => avatarChoices.where((a) => a.$1 == id).firstOrNull?.$2;

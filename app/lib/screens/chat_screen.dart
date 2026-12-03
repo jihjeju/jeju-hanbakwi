@@ -10,7 +10,6 @@ import '../theme.dart';
 import '../widgets/course_card.dart';
 import '../widgets/home_button.dart';
 import '../widgets/profile_widgets.dart';
-import '../widgets/theme_switch.dart';
 import 'course_detail_screen.dart';
 
 /// 코치 탭 (웹 /chat 과 같은 내용): 예시 질문(빈 상태) · 대화 · 고르는 중 · 오류(다시 보내기) · 질문 칸.
@@ -69,7 +68,7 @@ class _ChatScreenState extends State<ChatScreen> {
   Widget build(BuildContext context) {
     final c = _c!;
     return Scaffold(
-      appBar: AppBar(title: const Text(Coach.title), actions: const [HomeButton(), ThemeSwitch(), ProfileButton()]),
+      appBar: AppBar(title: const Text(Coach.title), actions: const [HomeButton(), ProfileButton()]),
       body: SafeArea(
         child: ListenableBuilder(
           listenable: c,

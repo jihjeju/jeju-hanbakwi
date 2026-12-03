@@ -12,6 +12,21 @@ class CourseMarksText {
   static const String ran = '완주';
 }
 
+/// 오른쪽 위 프로필 버튼을 누르면 뜨는 말풍선 메뉴 (웹 brand.ts 의 PROFILE_MENU 와 같음)
+class ProfileMenuText {
+  static const String title = '내 프로필 메뉴';
+  static const String guest = '비회원';
+  static const String edit = '프로필 수정';
+  static const String editHint = '그림 · 몸무게 · 페이스';
+  static const String dark = '다크 모드';
+  static const String mine = '내 코스';
+  static const String recommend = '내 맞춤 추천 코스';
+  static const String recommendHint = '먼저 프로필을 저장해 주세요';
+  static const String about = '기준 안내';
+  static const String aboutHint = '시간 · 칼로리 계산 기준';
+  static const String share = '친구에게 알려 주기';
+}
+
 /// 러닝 코스 코치 챗봇 문구 (웹 brand.ts 의 COACH 와 같음)
 class Coach {
   static const String title = '러닝 코스 코치';

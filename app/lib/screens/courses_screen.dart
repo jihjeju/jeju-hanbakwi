@@ -14,7 +14,6 @@ import '../widgets/course_card.dart';
 import '../widgets/course_map.dart';
 import '../widgets/home_button.dart';
 import '../widgets/profile_widgets.dart';
-import '../widgets/theme_switch.dart';
 import '../widgets/course_sheet.dart';
 import '../widgets/search_field.dart';
 import '../widgets/state_views.dart';
@@ -24,7 +23,10 @@ import 'course_detail_screen.dart';
 /// 인사 → 검색 칸(오름 추천) → 거리 칩 · 난이도 · 정렬 → 지도(번호) → 코스 목록(10개, 더 보기)
 /// 지도 번호를 누르면 말풍선 + 그 코스의 길 + 목록이 "고른 코스 + 가까운 10개"로 바뀝니다.
 class CoursesScreen extends StatefulWidget {
-  const CoursesScreen({super.key});
+  const CoursesScreen({super.key, this.recommend = false});
+
+  /// 처음부터 내 맞춤 추천 조건(선호 거리 · 수준 난이도)으로 불러옴 (프로필 메뉴의 "내 맞춤 추천 코스")
+  final bool recommend;
 
   @override
   State<CoursesScreen> createState() => _CoursesScreenState();
@@ -39,7 +41,14 @@ class _CoursesScreenState extends State<CoursesScreen> {
     if (_c == null) {
       final scope = AppScope.of(context);
       _marks = scope.marks..addListener(_onMarks);
-      _c = CoursesController(api: scope.api, history: scope.history, fav: scope.marks.fav)..start();
+      _c = CoursesController(api: scope.api, history: scope.history, fav: scope.marks.fav);
+      if (widget.recommend) {
+        final rec = recommendedFilters(scope.profile.profile);
+        _c!
+          ..band = rec.band
+          ..difficulty = rec.difficulty;
+      }
+      _c!.start();
     }
   }
 
@@ -77,7 +86,7 @@ class _CoursesScreenState extends State<CoursesScreen> {
             Text(Brand.name, style: TextStyle(fontWeight: FontWeight.w800, color: AppColors.primary)),
           ],
         ),
-        actions: const [HomeButton(), ThemeSwitch(), ProfileButton()], // 오른쪽 위 🏠(첫 화면 새로) · 해·달 스위치(다크 모드) · 동그란 프로필
+        actions: const [HomeButton(), ProfileButton()], // 오른쪽 위 🏠(첫 화면 새로) · 동그란 프로필(말풍선 메뉴 맨 아래쪽에 다크 모드)
       ),
       body: ListenableBuilder(
         listenable: c,

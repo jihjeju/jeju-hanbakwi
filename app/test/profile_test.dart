@@ -1,14 +1,24 @@
+import 'dart:math' as math;
+
 // Flutter 3.47+ 는 material.dart 사용 중단을 알립니다. 지도(flutter_map)가 아직 이것을 써서 함께 둡니다.
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jeju_hanbakwi/app.dart';
+import 'package:jeju_hanbakwi/brand.dart';
+import 'package:jeju_hanbakwi/controllers/theme_controller.dart';
 import 'package:jeju_hanbakwi/course_marks.dart';
 import 'package:jeju_hanbakwi/gpx.dart';
 import 'package:jeju_hanbakwi/profile.dart';
+import 'package:jeju_hanbakwi/screens/profile_screen.dart';
 import 'package:jeju_hanbakwi/search_history.dart';
+import 'package:jeju_hanbakwi/theme.dart';
+import 'package:jeju_hanbakwi/theme_mode.dart';
 import 'package:jeju_hanbakwi/widgets/jeju_avatar.dart';
+import 'package:jeju_hanbakwi/widgets/profile_form.dart';
+import 'package:jeju_hanbakwi/widgets/profile_menu.dart';
 import 'package:jeju_hanbakwi/widgets/profile_widgets.dart';
+import 'package:jeju_hanbakwi/widgets/theme_switch.dart';
 
 import 'support.dart';
 
@@ -41,8 +51,11 @@ void main() {
   });
 
   test('프로필 그림: 제주 그림 10개 중 하나만, 모르는 이름은 고르기 전(null)', () {
-    expect(avatarChoices.length, 10);
-    expect(avatarChoices.map((a) => a.$1).toSet().length, 10);
+    expect(avatarChoices.length, 11); // + "기본"(사람 모양) = 고르기 12칸
+    expect(avatarChoices.map((a) => a.$1).toSet().length, 11);
+    expect(avatarLabel('blackpig'), '흑돼지');
+    expect(profileSummary(defaultProfile), "65kg · 6'30\"/km · 중급");
+    expect(siteShareText('https://example.com/').text, '제주오름 · 오름 둘레를 달리는 제주 러닝 코스\nhttps://example.com/');
     expect(parseProfile('{"avatar":"dolharubang"}').avatar, 'dolharubang');
     expect(parseProfile('{"avatar":"pikachu"}').avatar, isNull);
     expect(parseProfile('{"avatar":3}').avatar, isNull);
@@ -103,7 +116,7 @@ void main() {
     expect(find.textContaining('내 맞춤 추천'), findsOneWidget);
   });
 
-  testWidgets('이미 인사를 봤으면 바로 코스 찾기, 오른쪽 위 프로필 → 내 정보 보기·고치기', (tester) async {
+  testWidgets('이미 인사를 봤으면 바로 코스 찾기, 오른쪽 위 프로필 → 말풍선 메뉴 → 프로필 수정(그림 12칸)', (tester) async {
     bigView(tester);
     await tester.pumpWidget(JejuApp(
       api: FakeApi(courses: [course(id: 1)]),
@@ -116,14 +129,22 @@ void main() {
     expect(find.text('비회원으로 시작'), findsNothing);
     await tester.tap(find.byType(ProfileButton).first);
     await tester.pumpAndSettle();
-    expect(find.text('내 프로필'), findsWidgets);
-    expect(find.text('65kg'), findsOneWidget);
-    await tester.tap(find.text('프로필 고치기'));
+    // 메뉴 순서: 내 코스 · 내 맞춤 추천이 위, 그 아래 다크 모드, 맨 아래 기준 안내
+    final menu = find.byType(ProfileMenu);
+    double y(String t) => tester.getTopLeft(find.descendant(of: menu, matching: find.text(t))).dy;
+    expect(y(ProfileMenuText.mine), lessThan(y(ProfileMenuText.recommend)));
+    expect(y(ProfileMenuText.recommend), lessThan(y(ProfileMenuText.edit)));
+    expect(y(ProfileMenuText.share), lessThan(y(ProfileMenuText.dark)));
+    expect(y(ProfileMenuText.dark), lessThan(y(ProfileMenuText.about))); // 기준 안내가 맨 아래
+    expect(find.text(ProfileMenuText.recommendHint), findsOneWidget); // 저장 전엔 프로필부터
+    await tester.tap(find.text(ProfileMenuText.edit));
     await tester.pumpAndSettle();
+    expect(find.byType(ProfileMenu), findsNothing);
     await tester.enterText(find.widgetWithText(TextField, '몸무게'), '80');
     await tester.pump();
-    // 프로필 그림 고르기: 제주 그림 10개 중 돌하르방
-    expect(find.byType(JejuAvatar), findsNWidgets(10 + 1)); // 고르는 그림 10개 + 화면 왼쪽 큰 그림 (프로필 버튼은 뒤 화면에 가려짐)
+    // 프로필 그림 고르기: 기본 + 제주 그림 11개 = 12칸 중 돌하르방
+    expect(find.byType(JejuAvatar), findsNWidgets(12 + 1)); // 고르는 칸 12개 + 화면 왼쪽 큰 그림 (프로필 버튼은 뒤 화면에 가려짐)
+    expect(find.textContaining('· 기본'), findsOneWidget);
     await tester.tap(find.bySemanticsLabel('돌하르방'));
     await tester.pump();
     expect(find.textContaining('· 돌하르방'), findsOneWidget);
@@ -134,6 +155,73 @@ void main() {
     final avatars = tester.widgetList<JejuAvatar>(find.byType(JejuAvatar, skipOffstage: false)).map((a) => a.avatar);
     expect(avatars.length, greaterThanOrEqualTo(2));
     expect(avatars, everyElement('dolharubang')); // 뒤 화면의 프로필 버튼과 화면 왼쪽 그림 모두
+  });
+
+  testWidgets('프로필 그림 12칸은 휴대폰 폭에서 6개씩 2줄', (tester) async {
+    tester.view.physicalSize = const Size(360 * 3, 800 * 3); // 좁은 휴대폰
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(MaterialApp(home: Scaffold(body: SingleChildScrollView(padding: const EdgeInsets.all(16), child: ProfileForm(initial: defaultProfile, onSave: (_) {})))));
+    final rows = tester.widgetList(find.byType(JejuAvatar)).map((w) => tester.getTopLeft(find.byWidget(w)).dy.round()).toSet();
+    expect(find.byType(JejuAvatar), findsNWidgets(12));
+    expect(rows.length, 2);
+    // 러닝 수준 3개 · 좋아하는 거리 5개도 각각 한 줄
+    // 칸 안에서 글이 작아질 수 있어(FittedBox) 몇 px 차이는 같은 줄로 봄
+    double y(String t) => tester.getCenter(find.text(t)).dy;
+    double spread(List<String> ts) => ts.map(y).reduce(math.max) - ts.map(y).reduce(math.min);
+    expect(spread(['입문', '중급', '상급']), lessThan(10));
+    expect(spread([for (final (_, t) in bandChoices) t]), lessThan(10));
+    expect(tester.takeException(), isNull); // 넘침 없음
+  });
+
+  testWidgets('말풍선 메뉴: 내 코스 · 기준 안내는 그 탭으로, 내 맞춤 추천은 맞춤 조건으로 코스 찾기, 알려 주기는 공유창', (tester) async {
+    bigView(tester);
+    final api = FakeApi(courses: [course(id: 1)]);
+    final shared = <String>[];
+    await tester.pumpWidget(JejuApp(
+      api: api,
+      history: MemorySearchHistoryStore(),
+      marksStore: MemoryCourseMarksStore(),
+      profileStore: MemoryProfileStore(profile: const Profile(level: Level.beginner, band: '3-5'), saved: true),
+      shareFn: (text, subject) async => shared.add(text),
+      theme: ThemeController(store: MemoryThemeStore()),
+    ));
+    await tester.pumpAndSettle();
+    int tab() => tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex;
+    Future<void> pick(String label) async {
+      await tester.tap(find.byType(ProfileButton).first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.descendant(of: find.byType(ProfileMenu), matching: find.text(label)));
+      await tester.pumpAndSettle();
+    }
+
+    await pick(ProfileMenuText.mine);
+    expect(tab(), 3);
+    api.calls.clear();
+    await pick(ProfileMenuText.recommend);
+    expect(tab(), 0);
+    expect(api.calls.first, containsPair('band', '3-5'));
+    expect(api.calls.first, containsPair('difficulty', '쉬움'));
+    await pick(ProfileMenuText.share);
+    expect(shared.single, contains('제주오름'));
+    // 바깥을 누르면 그냥 닫힘
+    await tester.tap(find.byType(ProfileButton).first);
+    await tester.pumpAndSettle();
+    await tester.tapAt(const Offset(20, 600));
+    await tester.pumpAndSettle();
+    expect(find.byType(ProfileMenu), findsNothing);
+    // 메뉴 안 해·달 스위치: 어둡게 바뀌어도 메뉴는 그대로 열려 있음
+    await tester.tap(find.byType(ProfileButton).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.descendant(of: find.byType(ProfileMenu), matching: find.byType(ThemeSwitch)));
+    await tester.pumpAndSettle();
+    expect(AppColors.isDark, isTrue);
+    expect(find.byType(ProfileMenu), findsOneWidget);
+    expect(find.byType(ProfileScreen), findsNothing);
+    await tester.tapAt(const Offset(20, 600));
+    await tester.pumpAndSettle();
+    await pick(ProfileMenuText.about); // 기준 안내 탭은 위쪽에 프로필 버튼이 없어 맨 끝에
+    expect(tab(), 4);
   });
 
   testWidgets('코스 상세: GPX 내보내기는 .gpx 파일을 공유창으로 넘김, 시간·칼로리는 내 정보로', (tester) async {

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 // Flutter 3.47+ 는 material.dart 사용 중단을 알립니다. 지도(flutter_map)가 아직 이것을 써서 함께 둡니다.
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
@@ -72,44 +74,94 @@ class _ProfileFormState extends State<ProfileForm> {
           ),
       ],
     );
+    // 한 줄에 칸을 똑같이 나눠 담는 고르기 (러닝 수준 3개 · 좋아하는 거리 5개가 줄이 바뀌지 않게).
+    // 글이 길면 칸 안에서 작아짐(FittedBox), [sub] 는 아래 작은 줄(예: 쉬움 코스 추천)
+    Widget oneRow<T>(List<(T, String, String?)> items, T selected, ValueChanged<T> onPick) => Row(
+      children: [
+        for (final (i, (v, text, sub)) in items.indexed) ...[
+          if (i > 0) const SizedBox(width: 6),
+          Expanded(
+            child: Semantics(
+              button: true,
+              selected: selected == v,
+              label: sub == null ? text : '$text $sub',
+              excludeSemantics: true,
+              child: InkWell(
+                borderRadius: BorderRadius.circular(AppRadius.pill),
+                onTap: () => setState(() => onPick(v)),
+                child: Container(
+                  height: sub == null ? 38 : 48,
+                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: selected == v ? AppColors.primary : AppColors.surface,
+                    borderRadius: BorderRadius.circular(AppRadius.pill),
+                    border: Border.all(color: selected == v ? AppColors.primary : AppColors.line),
+                  ),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(text, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: selected == v ? Colors.white : AppColors.ink)),
+                        if (sub != null) Text(sub, style: TextStyle(fontSize: 10.5, color: selected == v ? Colors.white : AppColors.muted)),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ],
+    );
     const label = TextStyle(fontSize: 14, fontWeight: FontWeight.w700);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // 프로필 그림: 직접 그린 제주 그림 10개 중 하나 (다시 누르면 고르기 전으로)
+        // 프로필 그림 12칸 = 6개씩 2줄: 맨 앞 "기본"(사람 모양, null) + 직접 그린 제주 그림 11개 (웹 ProfileForm 과 같음)
         Text.rich(TextSpan(text: '프로필 그림 ', style: label, children: [
-          TextSpan(text: _avatar == null ? '(선택)' : '· ${avatarLabel(_avatar)}', style: TextStyle(fontWeight: FontWeight.w400, color: AppColors.muted)),
+          TextSpan(text: '· ${avatarLabel(_avatar) ?? '기본'}', style: TextStyle(fontWeight: FontWeight.w400, color: AppColors.muted)),
         ])),
         const SizedBox(height: 8),
-        Wrap(
-          spacing: 10,
-          runSpacing: 10,
-          children: [
-            for (final (id, name) in avatarChoices)
-              Semantics(
-                button: true,
-                selected: _avatar == id,
-                label: name,
-                excludeSemantics: true,
-                child: Tooltip(
-                  message: name,
-                  child: InkWell(
-                    customBorder: const CircleBorder(),
-                    onTap: () => setState(() => _avatar = _avatar == id ? null : id),
-                    child: Container(
-                      padding: const EdgeInsets.all(2),
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        border: Border.all(color: _avatar == id ? AppColors.primary : AppColors.line, width: _avatar == id ? 3 : 1),
+        LayoutBuilder(builder: (context, box) {
+          // 폭을 6칸으로 나눔 (넓은 화면에서도 한 줄 6개 그대로, 칸은 58 까지만 커짐)
+          const gap = 8.0;
+          final cell = math.min(58.0, (box.maxWidth - gap * 5) / 6);
+          return SizedBox(
+            width: cell * 6 + gap * 5,
+            child: Wrap(
+              spacing: gap,
+              runSpacing: gap,
+              children: [
+                for (final (id, name) in <(String?, String)>[(null, '기본'), ...avatarChoices])
+                  Semantics(
+                    button: true,
+                    selected: _avatar == id,
+                    label: name,
+                    excludeSemantics: true,
+                    child: Tooltip(
+                      message: name,
+                      child: InkWell(
+                        customBorder: const CircleBorder(),
+                        onTap: () => setState(() => _avatar = id),
+                        child: Container(
+                          // 고른 칸은 테두리가 두꺼워져도 칸 크기가 같게 안쪽 여백을 줄임
+                          padding: EdgeInsets.all(_avatar == id ? 2 : 4),
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            border: Border.all(color: _avatar == id ? AppColors.primary : AppColors.line, width: _avatar == id ? 3 : 1),
+                          ),
+                          child: JejuAvatar(avatar: id, size: cell - 10),
+                        ),
                       ),
-                      child: JejuAvatar(avatar: id, size: 46),
                     ),
                   ),
-                ),
-              ),
-          ],
-        ),
+              ],
+            ),
+          );
+        }),
         const SizedBox(height: 18),
         Row(
           children: [
@@ -134,11 +186,11 @@ class _ProfileFormState extends State<ProfileForm> {
         const SizedBox(height: 16),
         const Text('러닝 수준', style: label),
         const SizedBox(height: 6),
-        chips([for (final l in Level.values) (l, '${levelLabels[l]!.$1} · ${levelLabels[l]!.$2}')], _level, (v) => _level = v),
+        oneRow([for (final l in Level.values) (l, levelLabels[l]!.$1, levelLabels[l]!.$2)], _level, (v) => _level = v),
         const SizedBox(height: 14),
         const Text('좋아하는 거리', style: label),
         const SizedBox(height: 6),
-        chips(bandChoices, _band, (v) => _band = v),
+        oneRow([for (final (v, t) in bandChoices) (v, t, null)], _band, (v) => _band = v),
         const SizedBox(height: 14),
         Text.rich(TextSpan(text: '성별 ', style: label, children: [TextSpan(text: '(선택)', style: TextStyle(fontWeight: FontWeight.w400, color: AppColors.muted))])),
         const SizedBox(height: 6),

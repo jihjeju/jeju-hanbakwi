@@ -9,6 +9,7 @@ import 'package:jeju_hanbakwi/profile.dart';
 import 'package:jeju_hanbakwi/search_history.dart';
 import 'package:jeju_hanbakwi/theme.dart';
 import 'package:jeju_hanbakwi/theme_mode.dart';
+import 'package:jeju_hanbakwi/widgets/profile_widgets.dart';
 import 'package:jeju_hanbakwi/widgets/theme_switch.dart';
 
 import 'support.dart';
@@ -58,7 +59,7 @@ void main() {
     expect(AppColors.primary, const Color(0xFF2E9E5B));
   });
 
-  testWidgets('해·달 스위치를 누르면 화면 전체가 어두워지고 저장됨, 다시 누르면 밝게', (tester) async {
+  testWidgets('프로필 메뉴의 해·달 스위치를 누르면 화면 전체가 어두워지고 저장됨, 다시 누르면 밝게', (tester) async {
     bigView(tester);
     final store = MemoryThemeStore();
     await tester.pumpWidget(JejuApp(
@@ -71,7 +72,10 @@ void main() {
     await tester.pumpAndSettle();
     Color pageColor() => tester.widget<Scaffold>(find.byType(Scaffold).last).backgroundColor ?? Theme.of(tester.element(find.byType(Scaffold).last)).scaffoldBackgroundColor;
     expect(pageColor(), const Color(0xFFF6F8F6));
+    expect(find.byType(ThemeSwitch), findsNothing); // 위쪽 줄에는 없고 프로필 말풍선 메뉴 안에만
 
+    await tester.tap(find.byType(ProfileButton).first);
+    await tester.pumpAndSettle();
     await tester.tap(find.byType(ThemeSwitch).first);
     await tester.pumpAndSettle();
     expect(AppColors.isDark, isTrue);

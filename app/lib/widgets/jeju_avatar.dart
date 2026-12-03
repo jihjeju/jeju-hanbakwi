@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../theme.dart';
 
-/// 동그란 프로필 그림: 직접 그린 단순한 제주 일러스트 10개(웹 components/JejuAvatar.tsx 와 같은 그림, 남의 그림을 쓰지 않음).
+/// 동그란 프로필 그림: 직접 그린 단순한 제주 일러스트 11개(웹 components/JejuAvatar.tsx 와 같은 그림, 남의 그림을 쓰지 않음).
 /// 이름 목록은 profile.dart 의 avatarChoices. 고르기 전(null)이면 사람 모양.
 class JejuAvatar extends StatelessWidget {
   const JejuAvatar({super.key, required this.avatar, this.size = 36});
@@ -177,6 +177,16 @@ class _AvatarPainter extends CustomPainter {
             ..quadraticBezierTo(44, 45, 48, 41),
           _stroke(AppColors.sea, 2, 0.6),
         );
+      case 'blackpig':
+        final dark = _fill(AppColors.stoneDark);
+        canvas.drawPath(Path()..addPolygon(const [Offset(12, 16), Offset(10, 6), Offset(20, 12)], true), dark);
+        canvas.drawPath(Path()..addPolygon(const [Offset(36, 16), Offset(38, 6), Offset(28, 12)], true), dark);
+        canvas.drawCircle(const Offset(24, 27), 15, dark);
+        canvas.drawCircle(const Offset(18, 23), 1.8, _fill(Colors.white));
+        canvas.drawCircle(const Offset(30, 23), 1.8, _fill(Colors.white));
+        canvas.drawOval(Rect.fromCenter(center: const Offset(24, 32), width: 14, height: 10), _fill(AppColors.stone));
+        canvas.drawOval(Rect.fromCenter(center: const Offset(21.5, 32), width: 2.8, height: 4), dark);
+        canvas.drawOval(Rect.fromCenter(center: const Offset(26.5, 32), width: 2.8, height: 4), dark);
     }
   }
 

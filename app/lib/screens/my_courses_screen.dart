@@ -10,7 +10,6 @@ import '../theme.dart';
 import '../widgets/course_card.dart';
 import '../widgets/home_button.dart';
 import '../widgets/profile_widgets.dart';
-import '../widgets/theme_switch.dart';
 import '../widgets/state_views.dart';
 import 'course_detail_screen.dart';
 
@@ -46,7 +45,7 @@ class _MyCoursesScreenState extends State<MyCoursesScreen> {
   Widget build(BuildContext context) {
     final c = _c!;
     return Scaffold(
-      appBar: AppBar(title: const Text('내 코스'), actions: const [HomeButton(), ThemeSwitch(), ProfileButton()]),
+      appBar: AppBar(title: const Text('내 코스'), actions: const [HomeButton(), ProfileButton()]),
       body: SafeArea(
         child: ListenableBuilder(
           listenable: c,
@@ -110,8 +109,9 @@ class _Group extends StatelessWidget {
         ),
         const SizedBox(height: 8),
         if (items.isEmpty)
-          SizedBox(
-            height: 120,
+          // 높이를 120 으로 못 박으면 두 줄 안내(아이콘 + 글 2줄)가 넘쳐서, 최소 120 에 내용만큼 늘어나게
+          ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 120),
             child: loading ? const LoadingView() : EmptyView(message: '아직 $title가 없어요\n$empty', icon: Icons.bookmark_border),
           )
         else

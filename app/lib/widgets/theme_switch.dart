@@ -29,8 +29,8 @@ class ThemeSwitch extends StatelessWidget {
               borderRadius: BorderRadius.circular(AppRadius.pill),
               onTap: () => c.setDark(!dark),
               child: Container(
-                width: 54,
-                height: 30,
+                width: 62,
+                height: 34,
                 padding: const EdgeInsets.all(2),
                 decoration: BoxDecoration(
                   color: AppColors.sand,
@@ -39,12 +39,16 @@ class ThemeSwitch extends StatelessWidget {
                 ),
                 child: Stack(
                   children: [
-                    const Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Padding(padding: EdgeInsets.only(left: 4), child: Icon(Icons.wb_sunny_rounded, size: 15, color: AppColors.accent)),
-                        Padding(padding: EdgeInsets.only(right: 4), child: Icon(Icons.dark_mode_rounded, size: 15, color: AppColors.crown)),
-                      ],
+                    // 해·달은 위아래 가운데 (손잡이 가운데와 같은 자리에 오게 왼쪽·오른쪽 여백 5)
+                    const Positioned.fill(
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        crossAxisAlignment: CrossAxisAlignment.center,
+                        children: [
+                          Padding(padding: EdgeInsets.only(left: 5), child: Icon(Icons.wb_sunny_rounded, size: 18, color: AppColors.accent)),
+                          Padding(padding: EdgeInsets.only(right: 5), child: Icon(Icons.dark_mode_rounded, size: 18, color: AppColors.crown)),
+                        ],
+                      ),
                     ),
                     // 손잡이: 밝게면 오른쪽(달 위), 어둡게면 왼쪽(해 위)
                     AnimatedAlign(
@@ -52,8 +56,8 @@ class ThemeSwitch extends StatelessWidget {
                       duration: const Duration(milliseconds: 250),
                       curve: Curves.easeOut,
                       child: Container(
-                        width: 24,
-                        height: 24,
+                        width: 28,
+                        height: 28,
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
                           color: dark ? AppColors.line : AppColors.surface,

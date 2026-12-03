@@ -29,10 +29,26 @@ class _HomeShellState extends State<HomeShell> {
   /// 🏠 을 누를 때마다 1씩 올려 코스 찾기 화면을 새로 만듭니다(검색·칩·지도·목록이 처음 상태로, 새로 불러옴).
   int _homeVersion = 0;
 
+  /// 코스 찾기를 내 맞춤 추천 조건(선호 거리 · 수준 난이도)으로 열지 (프로필 메뉴에서 고르면 true, 🏠 이면 false)
+  bool _recommend = false;
+
   bool _goHome(GoHomeNotification _) {
     setState(() {
       _tab = 0;
       _homeVersion++;
+      _recommend = false;
+    });
+    return true;
+  }
+
+  /// 프로필 말풍선 메뉴의 내 코스 · 기준 안내 · 내 맞춤 추천
+  bool _goTab(GoTabNotification n) {
+    setState(() {
+      _tab = n.tab;
+      if (n.recommend) {
+        _homeVersion++; // 코스 찾기를 새로 만들어 맞춤 조건으로 불러옴
+        _recommend = true;
+      }
     });
     return true;
   }
@@ -56,15 +72,18 @@ class _HomeShellState extends State<HomeShell> {
       // 🏠 은 코스 찾기만 새로 만들고, 다른 탭(코치 대화 등)은 그대로 둡니다.
       body: NotificationListener<GoHomeNotification>(
         onNotification: _goHome,
-        child: IndexedStack(
-          index: _tab,
-          children: [
-            CoursesScreen(key: ValueKey('courses-$_homeVersion')),
-            const ArtrunScreen(),
-            const ChatScreen(),
-            const MyCoursesScreen(),
-            const AboutScreen(),
-          ],
+        child: NotificationListener<GoTabNotification>(
+          onNotification: _goTab,
+          child: IndexedStack(
+            index: _tab,
+            children: [
+              CoursesScreen(key: ValueKey('courses-$_homeVersion'), recommend: _recommend),
+              const ArtrunScreen(),
+              const ChatScreen(),
+              const MyCoursesScreen(),
+              const AboutScreen(),
+            ],
+          ),
         ),
       ),
       bottomNavigationBar: NavigationBar(
