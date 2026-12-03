@@ -8,6 +8,15 @@ describe("지도 모양", () => {
     expect(hill.html).toContain('fill="#2e9e5b"');
     expect(hill.html).toContain("<b>3</b>");
     expect(hill.size).toEqual([40, 34]);
+    expect(hill.html).not.toContain("course-pin__crown"); // 완주하지 않은 코스는 왕관 없음
+  });
+
+  it("완주한 코스 번호: 오름 위에 왕관(준 색) + 번호는 그대로", () => {
+    const won = coursePinHtml(7, "#e0a100", "#ffc83d");
+    expect(won.html).toContain("course-pin__crown");
+    expect(won.html).toContain('fill="#ffc83d"');
+    expect(won.html).toContain("<b>7</b>");
+    expect(won.size).toEqual([40, 34]); // 자리(눌리는 곳)는 바뀌지 않음
   });
 
   it("지도 범위: 제주도(한라산·성산·마라도·우도)가 다 들어가고, 너무 많이 줄이지 못함", () => {

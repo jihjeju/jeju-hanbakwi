@@ -41,6 +41,7 @@ export function CourseExplorer({ courses, total, source, center, filters, picked
       <div className="md:order-2">
         <CourseMap
           markers={courses}
+          ranIds={marks.ran} // 완주한 코스는 번호 위에 노란 왕관
           center={center}
           pickedId={picked?.id ?? null}
           fitKey={mapFitKey(filters)}

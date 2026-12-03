@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   EMPTY_MARKS,
   favCookieValue,
+  hasRun,
   myCoursesHref,
   parseFavCookie,
   parseIds,
@@ -11,6 +12,14 @@ import {
 } from "./courseMarks";
 
 describe("내 코스 표시 (즐겨찾기·완주한 코스)", () => {
+  it("완주했나: 완주 목록에 있는 코스만 (즐겨찾기만 한 코스는 아님)", () => {
+    const marks = { fav: [1, 2], ran: [2, 9] };
+    expect(hasRun(marks, 9)).toBe(true);
+    expect(hasRun(marks, 2)).toBe(true);
+    expect(hasRun(marks, 1)).toBe(false);
+    expect(hasRun(EMPTY_MARKS, 9)).toBe(false);
+  });
+
   it("누르면 넣고, 다시 누르면 뺌 (새것이 맨 앞)", () => {
     expect(toggleId([], 3)).toEqual([3]);
     expect(toggleId([3], 5)).toEqual([5, 3]);

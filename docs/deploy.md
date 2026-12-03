@@ -87,9 +87,12 @@ Supabase 의 Table Editor 에서 `spots` 에 68줄이 들어갔는지 봅니다.
 | 항목 | 값 |
 |---|---|
 | Site URL | 웹 주소 |
-| Redirect URLs | `http://localhost:3000/my`, `http://localhost:3000/planner`, `<웹 주소>/my`, `<웹 주소>/planner`, `com.goldmagnet.jejuhanbakwi://login-callback` |
+| Redirect URLs | `http://localhost:3000/**`, `<웹 주소>/**` (제주오름 웹은 코스 상세에서 로그인하고 그 주소로 돌아옴), 앱 딥링크 |
 
 Redirect URLs 에 없는 주소로는 돌아오지 못합니다. 로그인 뒤 엉뚱한 화면이 열리면 여기를 먼저 봅니다.
+
+4. 웹(Vercel 프로젝트 설정 → Environment Variables)에 `NEXT_PUBLIC_SUPABASE_URL`·`NEXT_PUBLIC_SUPABASE_ANON_KEY`(Project Settings → API 의 anon 키 — 공개 키) 를 넣고 다시 배포합니다. 비밀 키(service_role)는 절대 넣지 않습니다.
+5. 코스 별점 후기 표: SQL Editor 에서 `supabase/migrations/008_course_reviews.sql` 을 실행합니다(안 하면 후기 칸이 "불러오지 못했어요", 목록은 그대로).
 
 ## 5. 앱 (Flutter)
 

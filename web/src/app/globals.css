@@ -35,6 +35,7 @@
 */
 @theme static {
   --color-oreum: #8a5a3b; /* 화산송이 갈색: 코스 모양 그림의 오름 ▲ */
+  --color-crown: #ffc83d; /* 왕관 노랑: 지도에서 완주한 코스 번호 위 왕관 (normal 노랑보다 밝아 노란 번호 위에서도 보임) */
 }
 
 body {
@@ -193,6 +194,12 @@ body {
 }
 .course-pin--hill svg {
   display: block;
+}
+/* 완주한 코스: 오름 꼭대기에 씌운 노란 왕관 */
+.course-pin--hill .course-pin__crown {
+  position: absolute;
+  left: 11px;
+  top: -7px; /* 왕관 아래가 꼭대기(y≈7)에 걸쳐야 씌운 것처럼 보임 (더 위면 떠 보였음) */
 }
 .course-pin--hill b {
   position: absolute;

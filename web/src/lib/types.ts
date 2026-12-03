@@ -88,3 +88,23 @@ export type ChatReply = {
   notice?: string;
 };
 export type ChatUsage = { free_total: number; free_left: number; ai: "ai" | "rule" };
+
+/** 코스 별점 후기 (docs/api.md "코스 별점 후기") */
+export type Review = {
+  id: number;
+  course_id: number;
+  nickname: string;
+  rating: number; // 0~5, 0.5 단위
+  body: string;
+  created_at: string;
+  updated_at: string;
+  mine: boolean; // 로그인한 내 후기인지
+};
+export type ReviewList = {
+  items: Review[];
+  total: number;
+  rating_avg: number | null;
+  review_count: number;
+  mine: Review | null;
+};
+export type ReviewInput = { rating: number; body: string; nickname: string };

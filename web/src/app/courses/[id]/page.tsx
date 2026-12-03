@@ -1,5 +1,5 @@
 // 코스 상세: 제목·난이도·코스 그림 → 숫자 6칸(거리·시간·오르막·경사·칼로리·지나는 오름) → 지도(경사도 색·1km·방향) ↔ 높이 그래프
-//            → 출발점 길 안내 → 같은 오름의 다른 코스 → 기준·출처
+//            → 출발점 길 안내 → 별점 후기 → 같은 오름의 다른 코스 → 기준·출처
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -9,6 +9,7 @@ import { AccessBadge, CourseCard, DifficultyBadge } from "@/components/CourseCar
 import { CourseRouteView } from "@/components/CourseRouteView";
 import { CourseArt } from "@/components/CourseArt";
 import { CourseActions } from "@/components/CourseActions";
+import { CourseReviews } from "@/components/CourseReviews";
 import { GpxButton } from "@/components/GpxButton";
 import { PersonalKcal, PersonalMinutes } from "@/components/PersonalStats";
 import { ErrorState } from "@/components/States";
@@ -134,6 +135,9 @@ export default async function CoursePage({ params }: Props) {
           </Link>
         </p>
       </CourseRouteView>
+
+      {/* 별점 후기: 누구나 보고, 구글 로그인하면 한 코스에 하나 쓰기·고치기·지우기 */}
+      <CourseReviews courseId={course.id} />
 
       {others.length > 0 && (
         <section className="space-y-3" aria-label="같은 오름의 다른 코스">

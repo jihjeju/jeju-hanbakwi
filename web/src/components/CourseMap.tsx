@@ -22,6 +22,7 @@ import { arrowGaps, arrowMarks, gradeSegments, kmMarks, metersPerPixel, type Lng
 
 type Props = {
   markers?: CourseSummary[]; // 목록 화면의 출발점들 (순서 = 카드 번호)
+  ranIds?: number[]; // 완주한 코스 번호들: 지도 번호 위에 노란 왕관
   path?: [number, number][]; // 상세 화면의 길 [경도, 위도]
   profile?: [number, number][]; // 상세 화면의 높이 [거리, 높이] — 길을 경사도 색으로 칠할 때
   hoverAt?: LngLat | null; // 높이 그래프에서 가리킨 지점 [경도, 위도]
@@ -69,6 +70,7 @@ function drawRoute({ L, route }: MapParts, c: CourseSummary) {
 
 export function CourseMap({
   markers = [],
+  ranIds = [],
   path,
   profile,
   hoverAt = null,
@@ -95,6 +97,8 @@ export function CourseMap({
   }, [onPick]);
 
   const { lat, lng, label } = center;
+  // 배열은 그릴 때마다 새로 만들어지므로 글로 바꿔 비교(같은 완주 목록이면 번호를 다시 그리지 않게)
+  const ranKey = ranIds.join(",");
 
   // 1) 지도 만들기 (기준 위치·상세 길이 바뀔 때만 새로)
   useEffect(() => {
@@ -213,9 +217,11 @@ export function CourseMap({
       pins.clearLayers();
       route.clearLayers();
       let pickedMarker: Leaflet.Marker | null = null;
+      const ran = ranKey ? ranKey.split(",").map(Number) : [];
 
       markers.forEach((c, i) => {
-        const pin = coursePinHtml(courseNo(c, i), token(difficultyTone(c.difficulty)));
+        const crown = ran.includes(c.id) ? token("crown") : undefined;
+        const pin = coursePinHtml(courseNo(c, i), token(difficultyTone(c.difficulty)), crown);
         const icon = L.divIcon({ className: "", html: pin.html, iconSize: pin.size, iconAnchor: pin.anchor });
         // riseOnHover: 마우스를 올린 번호를 다른 번호보다 위로(커질 때 가려지지 않게)
         const marker = L.marker([c.start_lat, c.start_lng], {
@@ -288,7 +294,7 @@ export function CourseMap({
     return () => {
       cancelled = true;
     };
-  }, [markers, pickedId, lat, lng, fitKey, fitToRoutes, me]);
+  }, [markers, pickedId, lat, lng, fitKey, fitToRoutes, me, ranKey]);
 
   return (
     // 그림 지도 클래스는 바깥 상자에 둡니다(지도 상자의 클래스는 Leaflet 이 직접 붙이므로 React 가 덮어쓰면 안 됨)

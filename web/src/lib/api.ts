@@ -5,7 +5,18 @@
 
 import { LIST_ACCESS, LIST_SIZE, type CourseFilters } from "./course";
 import { buildQuery } from "./format";
-import type { ArtRun, ChatReply, ChatTurn, ChatUsage, Course, CourseList, CourseSummary } from "./types";
+import type {
+  ArtRun,
+  ChatReply,
+  ChatTurn,
+  ChatUsage,
+  Course,
+  CourseList,
+  CourseSummary,
+  Review,
+  ReviewInput,
+  ReviewList,
+} from "./types";
 
 // .env.local 에서 바꿉니다. 비어 있으면 내 컴퓨터의 서버를 부릅니다.
 const API_URL = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000").replace(/\/+$/, "");
@@ -162,4 +173,46 @@ export async function getChatUsage(deviceId: string): Promise<ChatUsage | null> 
   } catch {
     return null;
   }
+}
+
+// ---------- 코스 별점 후기 ----------
+// 로그인 토큰(구글 로그인 → Supabase 토큰)은 Authorization 헤더로 api 에 넘기고, 사용자 확인은 api 가 합니다.
+function authHeaders(token?: string | null): Record<string, string> {
+  return token ? { Authorization: `Bearer ${token}` } : {};
+}
+
+async function reviewFetch(path: string, init: RequestInit, token?: string | null): Promise<Response> {
+  let res: Response;
+  try {
+    res = await fetch(`${API_URL}${path}`, {
+      ...init,
+      headers: { "Content-Type": "application/json", ...authHeaders(token), ...(init.headers ?? {}) },
+      cache: "no-store", // 후기는 쓰자마자 보여야 해서 기억해 두지 않음
+      signal: AbortSignal.timeout(10_000),
+    });
+  } catch {
+    throw new ApiError(0, "서버에 연결하지 못했어요. 잠시 후 다시 시도해 주세요.");
+  }
+  if (res.status === 401) throw new ApiError(401, "로그인이 필요하거나 로그인 시간이 지났어요. 다시 로그인해 주세요.");
+  if (res.status === 404) throw new ApiError(404, "코스를 찾을 수 없어요.");
+  if (res.status === 422) throw new ApiError(422, await detailOf(res, "별점·글을 다시 확인해 주세요."));
+  if (!res.ok) throw new ApiError(res.status, `서버가 요청을 처리하지 못했어요. (${res.status})`);
+  return res;
+}
+
+/** 코스 후기 목록 (최근 순). 토큰이 있으면 mine 에 내 후기도 옴 */
+export async function getReviews(courseId: number, token?: string | null, page = 1): Promise<ReviewList> {
+  const res = await reviewFetch(`/courses/${courseId}/reviews${buildQuery({ page, size: 20 })}`, {}, token);
+  return (await res.json()) as ReviewList;
+}
+
+/** 내 후기 쓰기·고치기 (한 코스에 하나) */
+export async function putMyReview(courseId: number, input: ReviewInput, token: string): Promise<Review> {
+  const res = await reviewFetch(`/courses/${courseId}/reviews/mine`, { method: "PUT", body: JSON.stringify(input) }, token);
+  return (await res.json()) as Review;
+}
+
+/** 내 후기 지우기 */
+export async function deleteMyReview(courseId: number, token: string): Promise<void> {
+  await reviewFetch(`/courses/${courseId}/reviews/mine`, { method: "DELETE" }, token);
 }

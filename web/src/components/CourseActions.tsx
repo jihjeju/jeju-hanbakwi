@@ -1,11 +1,12 @@
 "use client";
 
-// 코스 상세의 버튼 3개: ♥(즐겨찾기) · ✓(완주) — 그림만 — · 공유하기.
+// 코스 상세의 버튼 3개: ♥(즐겨찾기, 그림만) · ✓ 완주(글자로 완주했는지 보여 줌) · 공유하기.
 // 즐겨찾기·완주한 코스는 이 브라우저에만 저장(hooks/useCourseMarks). 공유는 휴대폰의 공유창(카카오톡 등)을 열고,
 // 공유창이 없는 컴퓨터에서는 링크를 복사합니다.
 import { Check, Heart, Share2 } from "lucide-react";
 import { useState } from "react";
 import { useCourseMarks } from "@/hooks/useCourseMarks";
+import { COURSE_MARKS } from "@/lib/brand";
 import { shareData } from "@/lib/courseMarks";
 import type { CourseSummary } from "@/lib/types";
 
@@ -44,7 +45,7 @@ export function CourseActions({ course }: { course: Course }) {
   return (
     <div className="space-y-1.5">
       <div className="flex flex-wrap gap-2">
-        {/* ♥ · ✓ 는 그림만 (글자 없이). 화면 읽기 프로그램과 마우스를 올렸을 때는 이름으로 알려 줌 */}
+        {/* ♥ 는 그림만. 화면 읽기 프로그램과 마우스를 올렸을 때는 이름으로 알려 줌 */}
         <button
           type="button"
           onClick={() => toggleFav(course.id)}
@@ -59,11 +60,12 @@ export function CourseActions({ course }: { course: Course }) {
           type="button"
           onClick={() => toggleRan(course.id)}
           aria-pressed={ran}
-          aria-label="완주했어요"
-          title={ran ? "완주 표시 빼기" : "완주했어요"}
-          className={`${round} ${ran ? "border-primary bg-primary text-white" : off}`}
+          title={ran ? "완주 표시 빼기" : undefined}
+          className={`${base} ${ran ? "border-primary bg-primary text-white" : off}`}
         >
-          <Check size={18} aria-hidden="true" strokeWidth={2.6} />
+          {/* ✓ 만으로는 무슨 뜻인지 몰라서 글자를 붙임: 누르기 전 "완주 표시", 누른 뒤 "완주했어요" */}
+          <Check size={16} aria-hidden="true" strokeWidth={2.6} />
+          {ran ? COURSE_MARKS.ranOn : COURSE_MARKS.ranOff}
         </button>
         <button type="button" onClick={share} className={`${base} ${off}`}>
           <Share2 size={16} aria-hidden="true" /> 공유하기

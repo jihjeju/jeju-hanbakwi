@@ -6,6 +6,12 @@ export const BRAND = {
   greeting: "오늘은 어느 오름을 달려 볼까요?",
 };
 
+// 코스 상세의 ✓(완주) 버튼 글자
+export const COURSE_MARKS = {
+  ranOff: "완주 표시",
+  ranOn: "완주했어요",
+};
+
 // 상단 메뉴
 export const NAV_ITEMS = [
   { href: "/", label: "코스 찾기" },

@@ -3,7 +3,7 @@
 // 즐겨찾기·완주한 코스를 이 브라우저(localStorage)에 기억합니다. 저장이 막혀도(사생활 보호 창 등)
 // 이 탭에서는 동작하도록 메모리에 둡니다. 계산은 lib/courseMarks.ts 의 순수 함수가 합니다.
 import { useSyncExternalStore } from "react";
-import { EMPTY_MARKS, FAV_COOKIE, favCookieValue, parseMarks, toggleId, type CourseMarks } from "@/lib/courseMarks";
+import { EMPTY_MARKS, FAV_COOKIE, favCookieValue, hasRun, parseMarks, toggleId, type CourseMarks } from "@/lib/courseMarks";
 
 const KEY = "jeju-oreum:course-marks";
 const EVENT = "jeju-oreum:course-marks";
@@ -63,7 +63,7 @@ export function useCourseMarks() {
   return {
     marks,
     isFav: (id: number) => marks.fav.includes(id),
-    isRan: (id: number) => marks.ran.includes(id),
+    isRan: (id: number) => hasRun(marks, id),
     toggleFav: (id: number) => write({ ...read(), fav: toggleId(read().fav, id) }),
     toggleRan: (id: number) => write({ ...read(), ran: toggleId(read().ran, id) }),
   };

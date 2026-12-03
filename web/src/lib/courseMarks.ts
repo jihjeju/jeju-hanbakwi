@@ -11,6 +11,11 @@ export function toggleId(list: number[], id: number): number[] {
   return list.includes(id) ? list.filter((x) => x !== id) : [id, ...list];
 }
 
+/** 이 코스를 완주했나 — 상세의 ✓ 버튼과 첫 화면 지도의 왕관이 같은 답을 쓰도록 한 곳에 */
+export function hasRun(marks: CourseMarks, id: number): boolean {
+  return marks.ran.includes(id);
+}
+
 /** 저장해 둔 글(JSON)을 표시로 — 깨졌거나 이상한 값이면 빈 표시 */
 export function parseMarks(raw: string | null): CourseMarks {
   if (!raw) return EMPTY_MARKS;
