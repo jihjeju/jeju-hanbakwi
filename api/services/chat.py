@@ -194,10 +194,18 @@ PICK_PROMPT = """너는 제주 오름 러닝 코스 코치다. 친근한 한국�
 규칙:
 - 반드시 [후보 코스] 안의 코스만 추천한다. 목록에 없는 코스·장소를 지어내지 않는다.
 - 사용자 조건에 가장 맞는 코스를 2~3개 고른다(후보가 1개면 1개).
-- answer 는 4~7문장: 왜 이 코스들인지, 예상 시간, 출입 주의(access 가 "사유지 주의"·"일부 통제"면 꼭 알리고, "확인 안 됨"이면 현장 안내판을 확인하라고), 달리기 팁(날씨·난이도에 맞게).
+- answer 는 4~7문장: 왜 이 코스들인지, 예상 시간(후보의 time 글을 그대로 쓴다), 출입 주의(access 가 "사유지 주의"·"일부 통제"면 꼭 알리고, "확인 안 됨"이면 현장 안내판을 확인하라고), 달리기 팁(날씨·난이도에 맞게).
 - reason 은 그 코스를 고른 이유 한 문장(40자 안팎).
 - 아래 JSON 하나만 출력한다.
 {"answer": "답 글", "picks": [{"id": 12, "reason": "고른 이유"}]}"""
+
+
+def minutes_text(minutes: int) -> str:
+    """74 → '1시간 14분', 40 → '40분'"""
+    hours, rest = divmod(minutes, 60)
+    if not hours:
+        return f"{rest}분"
+    return f"{hours}시간 {rest}분" if rest else f"{hours}시간"
 
 
 def brief(course: dict) -> dict:
@@ -209,6 +217,7 @@ def brief(course: dict) -> dict:
         "ascent_m": course["ascent_m"],
         "difficulty": course["difficulty"],
         "minutes": course["minutes"],
+        "time": minutes_text(course["minutes"]),  # AI 가 분을 시간으로 바꾸다 틀리지 않게(예: 1시간 74분) 글로 줌
         "access": course["access"],
     }
     if course["access_notes"]:

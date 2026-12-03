@@ -8,7 +8,7 @@ import pytest
 import main
 from config import settings
 from deps import get_ai
-from services.chat import CONDITION_PROMPT, clean_conditions, is_rainy, read_minutes, rule_conditions
+from services.chat import CONDITION_PROMPT, clean_conditions, is_rainy, minutes_text, read_minutes, rule_conditions
 from tests.fakes import make_course
 
 ASK = "초보인데 1시간 안쪽, 제주시 근처, 오르막 적은 코스"
@@ -70,6 +70,10 @@ def test_read_minutes(text, minutes):
 @pytest.mark.parametrize("text, rainy", [("오늘 비 오는데", True), ("비가 와요", True), ("준비 운동 코스", False), ("대비", False)])
 def test_is_rainy(text, rainy):
     assert is_rainy(text) is rainy
+
+
+def test_minutes_text():
+    assert [minutes_text(m) for m in (40, 60, 74)] == ["40분", "1시간", "1시간 14분"]
 
 
 def test_clean_conditions_drops_unknown_values():
@@ -164,3 +168,30 @@ def test_status_with_key_and_broken_db(client, repo, monkeypatch):
 
     repo.list_courses = broken
     assert client.get("/status").json() == {"database": "error", "courses": None, "ai": "ai"}
+
+
+# ---------- Gemini 부르기: 주 모델이 붐비면 가벼운 모델로 ----------
+def test_ask_json_falls_back_to_light_model(monkeypatch):
+    from services import gemini
+
+    tried = []
+
+    def fake(model, system, prompt):
+        tried.append(model)
+        if model == "main":
+            raise RuntimeError("503 UNAVAILABLE")
+        return {"ok": True}
+
+    monkeypatch.setattr(gemini, "_ask_model", fake)
+    monkeypatch.setattr(settings, "gemini_model", "main")
+    monkeypatch.setattr(settings, "gemini_fallback_model", "lite")
+    assert gemini.ask_json("s", "p") == {"ok": True}
+    assert tried == ["main", "lite"]
+
+
+def test_extract_json_strips_fences():
+    from services.gemini import extract_json
+
+    assert extract_json('```json\n{"a": 1}\n```') == {"a": 1}
+    with pytest.raises(ValueError):
+        extract_json("JSON 없음")

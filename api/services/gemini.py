@@ -5,13 +5,17 @@
 """
 
 import json
+import logging
 import re
 
 from config import settings
 
-# 한 번 묻고 기다리는 최대 시간(밀리초). 넘으면 오류가 나고 챗봇은 규칙 답으로 넘어갑니다.
+log = logging.getLogger("gemini")
+
+# 한 번 묻고 기다리는 최대 시간(밀리초). 넘으면 가벼운 모델로 한 번 더, 그래도 안 되면 챗봇은 규칙 답으로 넘어갑니다.
 # 제한이 없으면 AI 가 멈췄을 때 배포 환경의 응답 시간 제한에 걸려 아무 답도 못 줍니다.
-AI_TIMEOUT_MS = 20_000
+# (챗봇은 두 번 묻고, 한 번마다 주 모델 + 가벼운 모델이라 가장 길게 약 2 × (12 + 12)초)
+AI_TIMEOUT_MS = 12_000
 
 
 def extract_json(text: str) -> dict:
@@ -26,13 +30,27 @@ def extract_json(text: str) -> dict:
 
 
 def ask_json(system: str, prompt: str) -> dict:
-    """system(역할·규칙)과 prompt(질문)를 주고 JSON 객체 하나를 받아 옵니다. 실패하면 예외."""
+    """system(역할·규칙)과 prompt(질문)를 주고 JSON 객체 하나를 받아 옵니다. 실패하면 예외.
+
+    주 모델이 붐비면(503·시간 초과 — 무료 키에서 자주 생김) 가벼운 모델로 한 번 더 묻습니다.
+    """
+    main, fallback = settings.gemini_model, settings.gemini_fallback_model
+    if not fallback or fallback == main:
+        return _ask_model(main, system, prompt)
+    try:
+        return _ask_model(main, system, prompt)
+    except Exception as error:
+        log.warning("Gemini %s 실패, %s 로 한 번 더: %s", main, fallback, str(error)[:200])
+        return _ask_model(fallback, system, prompt)
+
+
+def _ask_model(model: str, system: str, prompt: str) -> dict:
     from google import genai  # 키가 없는 환경(테스트)에서는 불러오지도 않게 함수 안에서 import
     from google.genai import types
 
     client = genai.Client(api_key=settings.gemini_api_key, http_options=types.HttpOptions(timeout=AI_TIMEOUT_MS))
     response = client.models.generate_content(
-        model=settings.gemini_model,
+        model=model,
         contents=prompt,
         config=types.GenerateContentConfig(
             system_instruction=system,

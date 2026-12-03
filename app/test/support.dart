@@ -1,5 +1,6 @@
 import 'package:jeju_hanbakwi/api/api_client.dart';
 import 'package:jeju_hanbakwi/models/artrun.dart';
+import 'package:jeju_hanbakwi/models/chat.dart';
 import 'package:jeju_hanbakwi/models/course.dart';
 
 /// 테스트에서 쓰는 코스 JSON (docs/api.md 의 Course 모양). withPath 면 상세(길·높이 포함).
@@ -111,6 +112,24 @@ class FakeApi extends ApiClient {
 
   @override
   Future<List<String>> getOreumNames() async => names;
+
+  // ---- 코치 챗봇: 질문을 기록하고, 코스 2개를 추천하는 규칙 답 ----
+  final List<({String message, List<ChatTurn> history})> chatCalls = [];
+
+  @override
+  Future<ChatReply> postChat({required String message, List<ChatTurn> history = const [], double? lat, double? lng}) async {
+    chatCalls.add((message: message, history: history));
+    if (fail) throw const ApiException('서버에 연결할 수 없어요. 잠시 후 다시 시도해 주세요.');
+    return ChatReply.fromJson({
+      'mode': 'rule',
+      'answer': '제주시 · 쉬움 조건으로 코스 2개를 골랐어요.',
+      'conditions': {'band': '', 'difficulty': '쉬움', 'area': '제주시', 'max_minutes': 60, 'keyword': ''},
+      'courses': [
+        courseJson(id: 3, name: '가삿기오름 둘레 코스', difficulty: '쉬움', access: '확인 안 됨')..['reason'] = '오르막이 적어요',
+        courseJson(id: 4, name: '오등봉 둘레 코스', difficulty: '쉬움', access: '확인 안 됨')..['reason'] = '',
+      ],
+    });
+  }
 
   // ---- 아트런: 도형 2개(귤 · 하트), 구역 2개. 하트는 나 구역에 후보가 없음 ----
   final List<Map<String, String>> artCalls = [];

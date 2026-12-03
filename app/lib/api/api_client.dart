@@ -8,6 +8,7 @@ import 'package:http/http.dart' as http;
 import '../config.dart';
 import '../format.dart';
 import '../models/artrun.dart';
+import '../models/chat.dart';
 import '../models/course.dart';
 
 /// 서버가 돌려준 오류(또는 서버에 닿지 못한 상황)를 한국어 메시지로 담습니다.
@@ -92,18 +93,40 @@ class ApiClient {
     return ArtRun.fromJson(await _get('/artrun/near', query: query) as Map<String, dynamic>);
   }
 
+  /// 러닝 코스 코치 챗봇 `POST /chat`: 질문과 최근 대화를 보내면 DB 코스 중에서 고른 추천 답.
+  /// 서버가 AI 에게 두 번 물어 길게는 40초 넘게 걸릴 수 있어 50초까지 기다립니다.
+  Future<ChatReply> postChat({required String message, List<ChatTurn> history = const [], double? lat, double? lng}) async {
+    final body = {
+      'message': message,
+      'history': [for (final t in history) t.toJson()],
+      if (lat != null && lng != null) ...{'lat': lat, 'lng': lng},
+    };
+    final json = await _send('POST', '/chat', body: body, timeout: const Duration(seconds: 50));
+    return ChatReply.fromJson(json as Map<String, dynamic>);
+  }
+
   // ---- 공통 처리 ----
 
   Future<dynamic> _get(String path, {Map<String, String>? query}) => _send('GET', path, query: query);
 
-  Future<dynamic> _send(String method, String path, {Map<String, String>? query}) async {
+  Future<dynamic> _send(
+    String method,
+    String path, {
+    Map<String, String>? query,
+    Object? body,
+    Duration timeout = const Duration(seconds: 30),
+  }) async {
     final uri = Uri.parse('$baseUrl$path').replace(queryParameters: (query == null || query.isEmpty) ? null : query);
     final request = http.Request(method, uri);
     request.headers['Accept'] = 'application/json';
+    if (body != null) {
+      request.headers['Content-Type'] = 'application/json';
+      request.body = jsonEncode(body);
+    }
 
     final http.Response response;
     try {
-      response = await http.Response.fromStream(await _client.send(request).timeout(const Duration(seconds: 30)));
+      response = await http.Response.fromStream(await _client.send(request).timeout(timeout));
     } catch (_) {
       // 서버가 꺼져 있거나 주소가 틀린 경우. 앱이 죽지 않고 안내 문구를 보여 주게 합니다.
       throw const ApiException('서버에 연결할 수 없어요. 잠시 후 다시 시도해 주세요.');
