@@ -2,9 +2,9 @@
 
 // 위쪽 줄: 로고 + 검색 칸 + 메뉴 2개 (좁은 화면에서도 같은 줄에 들어갈 만큼 짧게)
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { Suspense } from "react";
-import { Heart, Info, MessageCircle, Mountain, Spline } from "lucide-react";
+import { Heart, House, Info, MessageCircle, Mountain, Spline } from "lucide-react";
 import { useCourseMarks } from "@/hooks/useCourseMarks";
 import { myCoursesHref } from "@/lib/courseMarks";
 import { BRAND, NAV_ITEMS } from "@/lib/brand";
@@ -22,6 +22,7 @@ function isActive(pathname: string, href: string) {
 
 export function Header({ oreumNames = [] }: { oreumNames?: string[] }) {
   const pathname = usePathname();
+  const router = useRouter();
   const { marks } = useCourseMarks(); // 내 코스 주소에 즐겨찾기·완주한 코스 번호를 넣음
   const mineActive = pathname === "/mine";
 
@@ -61,7 +62,7 @@ export function Header({ oreumNames = [] }: { oreumNames?: string[] }) {
                   aria-current={active ? "page" : undefined}
                   className={`rounded-pill px-1.5 py-1.5 text-sm font-semibold transition-colors sm:px-3 md:px-4 md:py-2 ${
                     active ? "bg-primary text-white" : "text-ink hover:bg-sand"
-                  }`}
+                  } ${item.href === "/" ? "hidden sm:block" : ""}`} // 휴대폰에서는 집 버튼이 코스 찾기를 대신함(한 줄에 들어가게)
                 >
                   {Icon ? (
                     <>
@@ -75,6 +76,21 @@ export function Header({ oreumNames = [] }: { oreumNames?: string[] }) {
               );
             })}
           </nav>
+          {/* 첫 화면으로: 조건(검색·칩·고른 코스)은 모두 주소에 있어 "/" 로 가면 처음 상태가 되고,
+              이미 "/" 여도 refresh 로 서버에서 목록을 새로 받아 새로 고침처럼 보입니다. */}
+          <button
+            type="button"
+            onClick={() => {
+              router.push("/");
+              router.refresh();
+              window.scrollTo({ top: 0 });
+            }}
+            aria-label="첫 화면으로"
+            title="첫 화면으로"
+            className="grid size-8 shrink-0 place-items-center rounded-full bg-primary-soft text-primary transition-colors hover:bg-primary hover:text-white md:size-9"
+          >
+            <House size={18} aria-hidden="true" />
+          </button>
           {/* 맨 오른쪽: 동그란 프로필 (누르면 내 정보 보기·고치기) */}
           <ProfileButton />
         </div>
