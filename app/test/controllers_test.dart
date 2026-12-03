@@ -56,10 +56,10 @@ void main() {
       await c.start();
       await c.pick(picked);
       expect(c.items.first.id, 99);
-      expect(c.items.length, 11); // 고른 코스 + 10개 (자기 자신은 한 번만)
+      expect(c.items.length, 10); // 고른 코스 포함 10개 (자기 자신은 한 번만)
       expect(c.items.where((x) => x.id == 99).length, 1);
       expect(api.calls.last, containsPair('lat', 33.25));
-      expect(api.calls.last, containsPair('size', 11));
+      expect(api.calls.last, containsPair('size', 10));
       expect(c.canMore, isFalse);
       await c.unpick();
       expect(c.picked, isNull);

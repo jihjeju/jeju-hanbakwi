@@ -315,7 +315,7 @@ class _ListHeader extends StatelessWidget {
             Expanded(
               child: Text(
                 picked != null
-                    ? '가까운 코스 ${c.items.length - 1}개'
+                    ? '가까운 코스 ${c.items.length}개'
                     : '${c.total}개${c.total > c.items.length ? ' 중 ${c.items.length}개' : ''}',
                 style: const TextStyle(fontSize: 13, color: AppColors.muted),
               ),
@@ -331,7 +331,7 @@ class _ListHeader extends StatelessWidget {
               children: [
                 const TextSpan(text: '지도에서 고른 '),
                 TextSpan(text: picked.name, style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.ink)),
-                const TextSpan(text: ' 과(와) 가장 가까운 코스 $listSize개예요. (전체 코스 중)'),
+                const TextSpan(text: ' 을(를) 포함해 가장 가까운 코스 $listSize개예요. (전체 코스 중)'),
               ],
             ),
           ),

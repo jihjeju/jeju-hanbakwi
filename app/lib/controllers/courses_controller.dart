@@ -121,7 +121,7 @@ class CoursesController extends ChangeNotifier with SafeNotifier {
     await _fetchList(keepItems: true);
   }
 
-  /// 지도에서 코스를 고름 → 그 코스 + 가까운 10개
+  /// 지도에서 코스를 고름 → 그 코스 포함 가까운 10개 (화면의 "가까운 코스 10개"와 개수를 맞추려고 고른 코스도 셈)
   Future<void> pick(CourseSummary course) async {
     if (picked?.id == course.id) return;
     picked = course;
@@ -130,9 +130,9 @@ class CoursesController extends ChangeNotifier with SafeNotifier {
     error = null;
     notifyListeners();
     try {
-      final near = await api.getCourses(lat: course.startLat, lng: course.startLng, sort: 'near', size: listSize + 1);
+      final near = await api.getCourses(lat: course.startLat, lng: course.startLng, sort: 'near', size: listSize);
       if (isDisposed || id != _requestId) return;
-      items = [course, ...near.items.where((c) => c.id != course.id).take(listSize)];
+      items = [course, ...near.items.where((c) => c.id != course.id).take(listSize - 1)];
       source = near.source;
     } on ApiException catch (e) {
       if (isDisposed || id != _requestId) return;
