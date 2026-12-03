@@ -15,19 +15,20 @@ import { AVATARS, BANDS, profileSummary, recommendedFilters, recommendedHref } f
 import { JejuAvatar } from "./JejuAvatar";
 import { ThemeToggle } from "./ThemeToggle";
 
-const row = "flex w-full items-center gap-3 rounded-lg px-2.5 py-2 text-left text-sm transition-colors hover:bg-sand focus-visible:bg-sand";
-const icon = "grid size-8 shrink-0 place-items-center rounded-full bg-primary-soft text-primary";
+// 한 줄을 넉넉하게(손가락으로 누르기 쉽게), 이름은 진하게 · 설명은 한 단계 작게
+const row = "flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left transition-colors hover:bg-sand focus-visible:bg-sand";
+const icon = "grid size-9 shrink-0 place-items-center rounded-full bg-primary-soft text-primary";
 
 /** 아이콘 + 이름(+ 작은 설명) + 오른쪽 내용 한 줄 */
 function Line({ Icon, label, hint, right }: { Icon: typeof Heart; label: string; hint?: string; right?: React.ReactNode }) {
   return (
     <>
       <span className={icon}>
-        <Icon size={16} aria-hidden="true" />
+        <Icon size={18} aria-hidden="true" />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block font-semibold">{label}</span>
-        {hint && <span className="block truncate text-xs text-muted">{hint}</span>}
+        <span className="block text-[15px] font-bold text-ink">{label}</span>
+        {hint && <span className="block truncate text-xs font-medium text-muted">{hint}</span>}
       </span>
       {right ?? <ChevronRight size={16} aria-hidden="true" className="shrink-0 text-muted" />}
     </>
@@ -59,7 +60,7 @@ export function ProfileMenu({ onEdit, onClose }: { onEdit: () => void; onClose: 
   return (
     <div className="space-y-1">
       {/* 머리: 그림 · 이름 · 내 정보 요약 */}
-      <div className="flex items-center gap-3 px-2.5 pb-2 pt-1">
+      <div className="mb-1 flex items-center gap-3 border-b border-line px-3 pb-3 pt-1">
         <JejuAvatar avatar={profile.avatar} className="size-12" />
         <div className="min-w-0">
           <p className="font-bold">
@@ -70,16 +71,24 @@ export function ProfileMenu({ onEdit, onClose }: { onEdit: () => void; onClose: 
           <p className="text-[11px] text-muted">로그인(구글)은 준비 중이에요</p>
         </div>
       </div>
-      <button type="button" onClick={onEdit} className={row}>
-        <Line Icon={Pencil} label={T.edit} hint={T.editHint} />
-      </button>
-      {/* 다크 모드: 줄 전체가 아니라 스위치만 누름 (스위치가 이름 "다크 모드"를 가짐) */}
-      <div className={`${row} hover:bg-transparent`}>
-        <Line Icon={Moon} label={T.dark} right={<ThemeToggle />} />
-      </div>
-      <hr className="mx-2.5 border-line" />
+      {/* 자주 쓰는 것을 위로: 내 코스 · 내 맞춤 추천 */}
       <Link href={myCoursesHref(marks)} onClick={onClose} className={row}>
-        <Line Icon={Heart} label={T.mine} hint={`♥ 즐겨찾기 ${marks.fav.length} · ✓ 완주 ${marks.ran.length}`} />
+        <Line
+          Icon={Heart}
+          label={T.mine}
+          right={
+            <span className="flex shrink-0 items-center gap-1 text-xs font-bold">
+              <span className="rounded-pill bg-hard/10 px-2 py-0.5 text-hard">
+                ♥ <span className="sr-only">즐겨찾기</span>
+                {marks.fav.length}
+              </span>
+              <span className="rounded-pill bg-primary-soft px-2 py-0.5 text-primary-dark">
+                ✓ <span className="sr-only">완주</span>
+                {marks.ran.length}
+              </span>
+            </span>
+          }
+        />
       </Link>
       {saved ? (
         <Link href={recommendedHref(profile)} onClick={onClose} className={row}>
@@ -91,12 +100,20 @@ export function ProfileMenu({ onEdit, onClose }: { onEdit: () => void; onClose: 
           <Line Icon={Sparkles} label={T.recommend} hint={T.recommendHint} />
         </button>
       )}
+      <hr className="mx-3 border-line" />
+      <button type="button" onClick={onEdit} className={row}>
+        <Line Icon={Pencil} label={T.edit} hint={T.editHint} />
+      </button>
       <Link href="/about" onClick={onClose} className={row}>
         <Line Icon={Info} label={T.about} hint={T.aboutHint} />
       </Link>
       <button type="button" onClick={share} className={row}>
         <Line Icon={Share2} label={T.share} />
       </button>
+      {/* 맨 아래 다크 모드: 바탕을 달리해 메뉴 줄과 구분. 줄 전체가 아니라 스위치만 누름 (스위치가 이름 "다크 모드"를 가짐) */}
+      <div className="mt-1 flex items-center gap-3 rounded-lg bg-sand px-3 py-2.5">
+        <Line Icon={Moon} label={T.dark} right={<ThemeToggle />} />
+      </div>
       {note && (
         <p role="status" className="break-all px-2.5 text-xs text-muted">
           {note}
