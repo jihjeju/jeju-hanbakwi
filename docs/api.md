@@ -145,6 +145,9 @@
 | GET | `/oreums/{id}` | - | 오름 한 곳 (없으면 404) |
 | GET | `/courses` | - | 오름 러닝 코스 목록 (거리 칩·정렬) |
 | GET | `/courses/{id}` | - | 코스 한 곳, 길·높이 포함 (없으면 404) |
+| GET | `/artrun/shapes` | - | 아트런: 제주 도형·아트런 가능 구역 목록 |
+| GET | `/artrun/random` | - | 아트런: 아무 도형이나 골라 도로에 맞춘 코스 후보 3개 ("코스 생성하기") |
+| GET | `/artrun` | - | 아트런: 고른 도형(또는 단어)·구역의 코스 후보 3개 |
 | GET | `/weather` | - | 제주시·서귀포시 오늘부터 4일 날씨 |
 | POST | `/agent/plan` | - | AI 일정 짜기 |
 | GET | `/me` | 필요 | 로그인한 사용자 |
@@ -244,6 +247,72 @@
 ### GET /courses/{id}
 
 `Course` 하나(`path`·`profile` 포함). `lat`·`lng` 을 주면 `away_m` 도 채웁니다. 없으면 `404` `{ "detail": "코스를 찾을 수 없습니다." }`
+
+### 아트런 (제주 도형 GPS 아트 코스) — 서비스: 제주오름
+
+"코스 생성하기"를 누르면 제주 도형(귤 · 돌하르방 · 조랑말 · 동백 …) 하나를 골라, 그 모양을 실제 걷는 길 위에 그리는 러닝 코스를 보여 줍니다.
+
+- 도형은 사람이 미리 그린 한붓그리기 그림(`outline`, 0~1 좌표, y 는 위쪽이 큼)입니다. AI 가 좌표를 지어내면 길과 맞지 않아서 쓰지 않습니다.
+- 코스는 `api/make_artrun.py` 가 미리 찾아 `api/data/artrun.json` 에 둡니다: 구역마다 도형의 크기·회전·위치를 바꿔 가며 길(OpenStreetMap)에 가장 잘 겹치는 자리를 찾고, 걷는 길찾기(OSRM)로 잇습니다. (무료 길찾기 서버를 요청마다 부르지 않으려고 미리 계산)
+- 아트런 가능 구역(`zones`): 길이 촘촘한 시내만. 중산간은 길이 듬성듬성해 도형이 뭉개져서 뺐습니다.
+- 차도(큰길) 비율 40% 넘는 후보는 뺍니다.
+
+`ArtShape`
+
+```json
+{ "key": "gyul", "name": "귤", "words": ["귤", "감귤", "밀감"], "outline": [[0.5, 0.95], [0.6, 0.93]] }
+```
+
+`ArtZone`
+
+```json
+{ "key": "yeondong", "name": "제주시 연동·노형", "lat": 33.488, "lng": 126.49 }
+```
+
+`ArtCandidate` (후보 하나 — 완성도 높은 순)
+
+```json
+{
+  "rank": 1,
+  "score": 78,
+  "distance_m": 6230,
+  "big_road_pct": 12,
+  "minutes": 40,
+  "kcal": 420,
+  "start_lat": 33.4871,
+  "start_lng": 126.4893,
+  "path": [[126.4893, 33.4871], [126.4901, 33.4875]],
+  "target": [[126.4890, 33.4880], [126.4950, 33.4880]]
+}
+```
+
+- `score`(완성도 %): 도형 선(`target`)과 실제 길(`path`)이 40m 안으로 겹치는 정도. 도형을 얼마나 따라가는지(재현율)와 길이 도형 밖으로 얼마나 새는지(정밀도)를 함께 봅니다(F1 × 100).
+- `big_road_pct`(차도 비율 %): 길 중 큰 차도(OSM `trunk`·`primary`·`secondary`·`tertiary`) 위를 달리는 비율.
+- `minutes`·`kcal`: 코스와 같은 기준(1km 6분 30초, 65kg). 오르막은 넣지 않습니다.
+- `path`: 실제 달릴 길 `[경도, 위도]`. `target`: 원래 도형을 그 자리에 놓은 선(화면에 점선으로 겹쳐 보여 줌).
+
+### GET /artrun/shapes
+
+```json
+{ "shapes": [ ArtShape, ... ], "zones": [ ArtZone, ... ] }
+```
+
+### GET /artrun/random
+
+쿼리(모두 선택): `zone`(구역 key, 없으면 아무 구역), `exclude`(이 도형 key 는 빼고 — "다시 생성" 때 같은 도형이 또 나오지 않게).
+
+### GET /artrun
+
+쿼리: `shape`(도형 key) 또는 `word`(단어, 예: `감귤` → 귤) 중 하나, `zone`(없으면 첫 구역).
+
+응답(`/artrun/random` 과 같음):
+
+```json
+{ "shape": ArtShape, "zone": ArtZone, "candidates": [ ArtCandidate, ArtCandidate, ArtCandidate ], "source": "길 © OpenStreetMap 기여자 (ODbL) · 길찾기 OSRM" }
+```
+
+- 맞는 도형이 없는 단어 · 모르는 도형·구역은 `404` `{ "detail": "…" }`. 단어가 없으면 도형 이름을 안내합니다.
+- 그 구역에 맞는 후보가 없으면 `candidates` 가 `[]`.
 
 ### GET /weather
 

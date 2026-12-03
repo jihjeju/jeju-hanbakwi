@@ -1,0 +1,111 @@
+"""아트런: 도형 놓기 · 완성도 · 차도 비율 계산과 후보 꺼내기 (인터넷 없이)"""
+
+import random
+
+import pytest
+
+from services import artrun
+from services.artrun_math import RoadIndex, big_road_pct, fit_score, place, road_fit
+from services.artrun_shapes import SHAPES, find_shape
+from services.course_math import distance_m, path_length
+
+SQUARE = [[0, 0], [1, 0], [1, 1], [0, 1], [0, 0]]
+
+
+def way(kind, pts):
+    return {"tags": {"highway": kind}, "geometry": [{"lon": x, "lat": y} for x, y in pts]}
+
+
+def test_shapes_are_one_stroke_and_normalized():
+    assert len(SHAPES) >= 10
+    assert len({s["key"] for s in SHAPES}) == len(SHAPES)
+    for s in SHAPES:
+        assert len(s["outline"]) >= 5
+        assert all(-0.05 <= v <= 1.05 for p in s["outline"] for v in p)  # place() 가 테두리로 맞추니 조금 넘쳐도 됨
+
+
+def test_find_shape_by_name_word_and_part():
+    assert find_shape("귤")["key"] == "gyul"
+    assert find_shape("감귤나무")["key"] == "gyul"
+    assert find_shape(" 해녀 ")["key"] == "taewak"
+    assert find_shape("돌하르방")["key"] == "dolhareubang"
+    assert find_shape("비행기") is None
+    assert find_shape("") is None
+
+
+def test_place_sets_size_and_center():
+    pts = place(SQUARE, 33.5, 126.5, 1000, 0)
+    width = distance_m(pts[0][1], pts[0][0], pts[1][1], pts[1][0])
+    assert width == pytest.approx(1000, rel=0.01)
+    xs, ys = [p[0] for p in pts], [p[1] for p in pts]
+    assert (min(xs) + max(xs)) / 2 == pytest.approx(126.5, abs=1e-5)
+    assert (min(ys) + max(ys)) / 2 == pytest.approx(33.5, abs=1e-5)
+    turned = place(SQUARE, 33.5, 126.5, 1000, 90)  # 90도 돌려도 크기는 그대로
+    assert path_length(turned) == pytest.approx(path_length(pts), rel=0.01)
+
+
+def test_fit_score_full_when_same_and_low_when_off():
+    target = place(SQUARE, 33.5, 126.5, 1000, 0)
+    assert fit_score(target, target) == 100
+    far = place(SQUARE, 33.52, 126.5, 1000, 0)  # 2km 떨어진 곳
+    assert fit_score(target, far) == 0
+    half = target[:3]  # 반만 따라감 → 재현율 절반, 정밀도 100%
+    assert 55 <= fit_score(target, half) <= 75
+
+
+def test_road_fit_and_big_road_pct():
+    target = place(SQUARE, 33.5, 126.5, 600, 0)
+    roads = RoadIndex([way("residential", target[:3]), way("primary", target[2:])])
+    assert road_fit(target, roads) < 1  # 도형이 길 위에 그대로
+    assert 40 <= big_road_pct(target, roads) <= 60  # 절반은 큰길
+    empty = RoadIndex([])
+    assert road_fit(target, empty, cap_m=80) == 80
+    assert big_road_pct(target, empty) == 0
+
+
+def cand(rank, score):
+    return {"rank": rank, "score": score, "distance_m": 6500, "big_road_pct": 10, "start_lat": 33.5,
+            "start_lng": 126.5, "path": [[126.5, 33.5], [126.51, 33.5]], "target": [[126.5, 33.5], [126.51, 33.5]]}
+
+
+DATA = {
+    "source": artrun.SOURCE,
+    "zones": [{"key": "a", "name": "가 구역", "lat": 33.5, "lng": 126.5},
+              {"key": "b", "name": "나 구역", "lat": 33.25, "lng": 126.56}],
+    "runs": {"gyul:a": [cand(1, 80), cand(2, 70)], "heart:a": [cand(1, 60)], "gyul:b": []},
+}
+
+
+def test_artrun_by_shape_word_and_zone():
+    r = artrun.artrun(word="감귤", data=DATA)
+    assert r["shape"]["key"] == "gyul" and r["zone"]["key"] == "a"
+    assert [c["rank"] for c in r["candidates"]] == [1, 2]
+    assert r["candidates"][0]["minutes"] == 42 and r["candidates"][0]["kcal"] > 0  # 6.5km × 6.5분
+    assert artrun.artrun("gyul", zone_key="b", data=DATA)["candidates"] == []
+    with pytest.raises(artrun.NotFound):
+        artrun.artrun(word="비행기", data=DATA)
+    with pytest.raises(artrun.NotFound):
+        artrun.artrun("nope", data=DATA)
+    with pytest.raises(artrun.NotFound):
+        artrun.artrun("gyul", zone_key="zz", data=DATA)
+
+
+def test_random_only_with_candidates_and_exclude():
+    seen = {artrun.random_artrun(data=DATA, rng=random.Random(i))["shape"]["key"] for i in range(30)}
+    assert seen == {"gyul", "heart"}  # 후보가 없는 도형·구역은 안 나옴
+    for i in range(10):
+        assert artrun.random_artrun(exclude="gyul", data=DATA, rng=random.Random(i))["shape"]["key"] == "heart"
+    with pytest.raises(artrun.NotFound):
+        artrun.random_artrun(zone_key="b", data=DATA)
+
+
+def test_routes(client, monkeypatch):
+    monkeypatch.setattr(artrun, "load", lambda: DATA)
+    body = client.get("/artrun/shapes").json()
+    assert len(body["shapes"]) == len(SHAPES) and body["zones"][0]["key"] == "a"
+    r = client.get("/artrun", params={"word": "귤"})
+    assert r.status_code == 200 and r.json()["candidates"][0]["score"] == 80
+    assert client.get("/artrun", params={"word": "비행기"}).status_code == 404
+    assert client.get("/artrun").status_code == 422
+    assert client.get("/artrun/random", params={"exclude": "heart"}).json()["shape"]["key"] == "gyul"
+    assert client.get("/artrun/random", params={"zone": "b"}).status_code == 404

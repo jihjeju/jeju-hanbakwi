@@ -13,3 +13,4 @@ tests
 .course_cache.json
 .osm_access_cache.json
 .photo_cache.json
+.artrun_cache.json

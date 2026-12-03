@@ -109,3 +109,43 @@ class CourseList(BaseModel):
     items: list[CourseSummary]
     total: int
     source: str                  # 출처 표시 글 (화면에 꼭 보여 줍니다)
+
+
+# 아트런 (제주 도형 GPS 아트 코스) — docs/api.md "아트런"
+class ArtShape(BaseModel):
+    key: str
+    name: str
+    words: list[str]
+    outline: list[list[float]]
+
+
+class ArtZone(BaseModel):
+    key: str
+    name: str
+    lat: float
+    lng: float
+
+
+class ArtCandidate(BaseModel):
+    rank: int
+    score: int
+    distance_m: int
+    big_road_pct: int
+    minutes: int
+    kcal: int
+    start_lat: float
+    start_lng: float
+    path: list[list[float]]
+    target: list[list[float]]
+
+
+class ArtShapes(BaseModel):
+    shapes: list[ArtShape]
+    zones: list[ArtZone]
+
+
+class ArtRun(BaseModel):
+    shape: ArtShape
+    zone: ArtZone
+    candidates: list[ArtCandidate]
+    source: str
