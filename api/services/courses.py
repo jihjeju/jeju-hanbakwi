@@ -45,16 +45,23 @@ def oreum_index(repo) -> dict[str, list[dict]]:
     return index
 
 
-def with_via_oreums(course: dict, index: dict[str, list[dict]]) -> dict:
-    """지나는 오름 이름(via)마다 위치를 붙입니다. 같은 이름이 여럿이면 출발점에서 가장 가까운 것."""
-    points = []
+def via_oreum_rows(course: dict, index: dict[str, list[dict]]) -> list[dict]:
+    """코스가 지나는 오름(DB 한 줄)들. 같은 이름이 여럿이면 출발점에서 가장 가까운 것(10km 안), 못 찾은 이름은 뺌.
+    코스의 via_oreums 와 오름 도장 지도(GET /oreums/points)가 같은 오름을 가리키도록 이 함수 하나로 정합니다."""
+    rows = []
     for name in course.get("via", []):
         candidates = index.get(name, [])
         if not candidates:
             continue
         best = min(candidates, key=lambda o: distance_m(course["start_lat"], course["start_lng"], o["lat"], o["lng"]))
         if distance_m(course["start_lat"], course["start_lng"], best["lat"], best["lng"]) <= VIA_NEAR_M:
-            points.append({"name": name, "lat": best["lat"], "lng": best["lng"]})
+            rows.append(best)
+    return rows
+
+
+def with_via_oreums(course: dict, index: dict[str, list[dict]]) -> dict:
+    """지나는 오름 이름(via)마다 위치를 붙입니다."""
+    points = [{"name": o["name"], "lat": o["lat"], "lng": o["lng"]} for o in via_oreum_rows(course, index)]
     return course | {"via_oreums": points}
 
 

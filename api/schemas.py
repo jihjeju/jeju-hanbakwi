@@ -57,6 +57,21 @@ class OreumList(BaseModel):
     source: str                  # 출처 표시 글 (화면에 꼭 보여 줍니다)
 
 
+class OreumPoint(BaseModel):
+    """오름 도장 지도의 점 하나 (번호·이름·꼭대기 위치만)"""
+
+    id: int
+    name: str
+    lat: float
+    lng: float
+
+
+class OreumPointList(BaseModel):
+    items: list[OreumPoint]
+    total: int
+    source: str                  # 출처 표시 글 (화면에 꼭 보여 줍니다)
+
+
 class ViaOreum(BaseModel):
     """코스가 지나는 오름 하나 (코스 모양 그림에 ▲ 로 표시)"""
 
