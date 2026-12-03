@@ -6,7 +6,7 @@
 from fastapi import APIRouter, HTTPException, Query
 
 from schemas import ArtRun, ArtShapes
-from services import artrun
+from services import artrun, artrun_live
 
 router = APIRouter(tags=["아트런"])
 
@@ -39,3 +39,17 @@ def get_run(
         return artrun.artrun(shape, word, zone or None)
     except artrun.NotFound as e:
         raise HTTPException(status_code=404, detail=str(e))
+
+
+@router.get("/artrun/near", response_model=ArtRun)
+def near_run(
+    lat: float = Query(ge=-90, le=90, description="내 위치 위도"),
+    lng: float = Query(ge=-180, le=180, description="내 위치 경도"),
+    exclude: str = Query(default="", max_length=30, description="이 도형은 빼고 (다시 만들기)"),
+):
+    if not artrun_live.in_jeju(lat, lng):
+        raise HTTPException(status_code=422, detail="내 위치가 제주도 안일 때만 만들 수 있어요.")
+    try:
+        return artrun_live.near_artrun(lat, lng, exclude)
+    except artrun_live.RouteError:
+        raise HTTPException(status_code=503, detail="길찾기 서버가 응답하지 않아요. 잠시 후 다시 눌러 주세요.")

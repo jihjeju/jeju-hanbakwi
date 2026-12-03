@@ -6,7 +6,7 @@
 
 import math
 
-from services.course_math import resample
+from services.course_math import path_length, resample
 
 M_PER_DEG_LAT = 110_540
 LAT0 = 33.4  # 제주 근처에서 경도 1도의 길이를 셀 때 쓰는 위도
@@ -85,6 +85,31 @@ class RoadIndex:
 def samples(path: list[list[float]], step_m: float) -> list[list[float]]:
     """선 위에 step_m 마다 점 [경도, 위도]"""
     return [p for _, p in resample(path, step_m)]
+
+
+def waypoints(target: list[list[float]]) -> list[list[float]]:
+    """도형 선 위에 고르게 길찾기 경유지를 찍음 (꺾이는 곳을 놓치지 않게 150m 안팎마다, 많아야 80개)"""
+    step = max(150, path_length(target) / 80)
+    pts = samples(target, step)
+    if pts[-1] != target[-1]:
+        pts.append(target[-1])
+    return pts
+
+
+def anchored(outline: list[list[float]], lat: float, lng: float, size_m: float, rotate_deg: float, k: int) -> list[list[float]]:
+    """도형을 놓되 k 번째 점이 (lat, lng) 에 오게 옮기고, 그 점에서 시작해 한 바퀴 돌아오게 순서를 바꿈 (내 위치 = 출발점)"""
+    first = place(outline, lat, lng, size_m, rotate_deg)
+    p = first[k]
+    moved = place(outline, lat - (p[1] - lat), lng - (p[0] - lng), size_m, rotate_deg)
+    ring = moved[:-1] if moved[0] == moved[-1] else moved
+    k %= len(ring)
+    return ring[k:] + ring[:k] + [ring[k]]
+
+
+def near_share(path: list[list[float]], roads: "RoadIndex", near_m: float = 15, step_m: float = 25) -> int:
+    """길 중 roads(예: 큰 차도만 넣은 색인)에서 near_m 안을 지나는 비율(%)"""
+    pts = samples(path, step_m)
+    return round(100 * sum(roads.nearest(*p)[0] <= near_m for p in pts) / len(pts)) if pts else 0
 
 
 def road_fit(target: list[list[float]], roads: RoadIndex, step_m: float = 30, cap_m: float = 80) -> float:

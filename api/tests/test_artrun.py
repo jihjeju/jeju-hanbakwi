@@ -109,3 +109,53 @@ def test_routes(client, monkeypatch):
     assert client.get("/artrun").status_code == 422
     assert client.get("/artrun/random", params={"exclude": "heart"}).json()["shape"]["key"] == "gyul"
     assert client.get("/artrun/random", params={"zone": "b"}).status_code == 404
+
+
+# ---- 내 위치 아트런 (가짜 길찾기로) ----
+from services import artrun_live  # noqa: E402
+from services.artrun_math import anchored  # noqa: E402
+
+
+def test_anchored_starts_and_ends_at_my_position():
+    outline = SHAPES[0]["outline"]
+    pts = anchored(outline, 33.5, 126.53, 2000, 15, 7)
+    assert pts[0] == pts[-1]
+    assert distance_m(pts[0][1], pts[0][0], 33.5, 126.53) < 2  # 7번째 점이 내 위치로
+    assert len(pts) == len(outline)
+
+
+def test_near_artrun_starts_at_my_position_and_excludes():
+    calls = []
+
+    def fake_route(points):  # 경유지를 그대로 잇는 길찾기 (길이 도형과 똑같음)
+        calls.append(points)
+        return points
+
+    r = artrun_live.near_artrun(33.5, 126.53, exclude="gyul", rng=random.Random(3), route=fake_route)
+    assert r["shape"]["key"] != "gyul"
+    assert r["zone"]["key"] == "near"
+    assert len(calls) == artrun_live.TRIES and len(r["candidates"]) == artrun_live.KEEP
+    c = r["candidates"][0]
+    assert c["score"] >= 95 and c["rank"] == 1
+    assert distance_m(c["start_lat"], c["start_lng"], 33.5, 126.53) < 2
+    assert c["minutes"] > 0 and c["big_road_pct"] is not None  # 연동·원도심 자료 범위 안
+
+
+def test_near_artrun_unknown_big_road_outside_data_and_errors():
+    r = artrun_live.near_artrun(33.45, 126.30, rng=random.Random(1), route=lambda p: p)  # 애월 쪽: 차도 자료 밖
+    assert r["candidates"][0]["big_road_pct"] is None
+    assert artrun_live.near_artrun(33.45, 126.30, route=lambda p: None)["candidates"] == []
+
+    def down(points):
+        raise artrun_live.RouteError
+
+    with pytest.raises(artrun_live.RouteError):
+        artrun_live.near_artrun(33.5, 126.53, route=down)
+
+
+def test_near_route(client, monkeypatch):
+    monkeypatch.setattr(artrun_live, "osrm_route", lambda p: p)
+    r = client.get("/artrun/near", params={"lat": 33.5, "lng": 126.53})
+    assert r.status_code == 200 and r.json()["zone"]["name"] == "내 위치"
+    assert client.get("/artrun/near", params={"lat": 37.5, "lng": 127.0}).status_code == 422  # 서울
+    assert client.get("/artrun/near").status_code == 422

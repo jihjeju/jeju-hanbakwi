@@ -130,7 +130,7 @@ class ArtCandidate(BaseModel):
     rank: int
     score: int
     distance_m: int
-    big_road_pct: int
+    big_road_pct: int | None  # None: 차도 자료 범위 밖(내 위치 아트런)
     minutes: int
     kcal: int
     start_lat: float

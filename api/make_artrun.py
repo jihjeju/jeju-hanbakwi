@@ -15,7 +15,7 @@ from pathlib import Path
 
 import httpx
 
-from services.artrun_math import RoadIndex, big_road_pct, fit_score, place, road_fit, samples
+from services.artrun_math import BIG_ROADS, RoadIndex, big_road_pct, fit_score, place, road_fit, waypoints
 from services.artrun_shapes import SHAPES
 from services.course_math import path_length
 
@@ -48,6 +48,7 @@ MAX_POINTS = 200                      # 화면에 보낼 길 점 수 (파일 크
 ROOT = Path(__file__).parent
 CACHE = ROOT / ".artrun_cache.json"
 OUT = ROOT / "data" / "artrun.json"
+BIG_OUT = ROOT / "data" / "artrun_big_roads.json"  # 내 위치 아트런(/artrun/near)의 차도 비율용
 
 
 def load_cache() -> dict:
@@ -98,15 +99,6 @@ def route(http: httpx.Client, points: list[list[float]], cache: dict) -> list[li
     cache[key] = found
     save_cache(cache)
     return found
-
-
-def waypoints(target: list[list[float]]) -> list[list[float]]:
-    """도형 선 위에 고르게 경유지를 찍음 (꺾이는 곳을 놓치지 않게 150m 안팎마다, 많아야 80개)"""
-    step = max(150, path_length(target) / 80)
-    pts = samples(target, step)
-    if pts[-1] != target[-1]:
-        pts.append(target[-1])
-    return pts
 
 
 def thin(path: list[list[float]], limit: int) -> list[list[float]]:
@@ -169,6 +161,22 @@ def make_candidates(http, shape, zone, roads: RoadIndex, cache) -> list[dict]:
     return [{"rank": i + 1} | c for i, c in enumerate(found[:KEEP])]
 
 
+def save_big_roads(cache: dict) -> None:
+    """받은 길 중 큰 차도만 뽑아 저장 (내 위치 아트런은 길 자료를 새로 받지 않고 이것으로 차도 비율을 잼)"""
+    seen, ways = set(), []
+    for zone in ZONES:
+        for w in cache[f"roads:{zone['key']}"]:
+            if w["tags"]["highway"] not in BIG_ROADS:
+                continue
+            pts = tuple((round(g["lon"], 5), round(g["lat"], 5)) for g in w["geometry"])
+            if pts not in seen:
+                seen.add(pts)
+                ways.append([list(p) for p in pts])
+    areas = [{"lat": z["lat"], "lng": z["lng"], "radius_m": ROAD_RADIUS_M - 300} for z in ZONES]
+    note = "큰 차도(trunk·primary·secondary·tertiary)만. make_artrun.py 가 받은 시내 3구역 길에서 뽑음 — areas 밖은 모름"
+    BIG_OUT.write_text(json.dumps({"note": note, "areas": areas, "ways": ways}, ensure_ascii=False, separators=(",", ":")), "utf-8")
+
+
 def main() -> None:
     cache = load_cache()
     runs: dict[str, list] = {}
@@ -182,6 +190,7 @@ def main() -> None:
     OUT.parent.mkdir(exist_ok=True)
     data = {"made": time.strftime("%Y-%m-%d"), "source": SOURCE, "zones": ZONES, "runs": runs}
     OUT.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")), "utf-8")
+    save_big_roads(cache)
     print("저장:", OUT, sum(len(v) for v in runs.values()), "개 후보")
 
 
