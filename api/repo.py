@@ -67,7 +67,7 @@ class SupabaseRepo:
     # 목록에는 무거운 길(path)·높이(profile) 자료를 빼고 가져옵니다.
     # oreum:oreums(...) 는 중심 오름(oreum_id)의 사진 칸을 함께 붙여 가져오는 PostgREST 문법입니다.
     COURSE_COLUMNS = (
-        "id,kind,name,oreum_id,via,distance_m,ascent_m,max_grade,difficulty,start_lat,start_lng,shape,"
+        "id,key,kind,name,oreum_id,via,distance_m,ascent_m,max_grade,difficulty,start_lat,start_lng,shape,"
         "oreum:oreums(image_url,image_credit,image_source_url)"
     )
 

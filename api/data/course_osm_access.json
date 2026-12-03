@@ -1,0 +1,194 @@
+{
+ "link:node/10207232209+node/10207250854+node/5659901382": [
+  {
+   "kind": "private",
+   "meters": 60
+  }
+ ],
+ "link:node/10207250831+node/10207250837+node/5500317724": [
+  {
+   "kind": "private",
+   "meters": 400
+  }
+ ],
+ "link:node/10207250831+node/10207250837+node/5555652771": [
+  {
+   "kind": "private",
+   "meters": 160
+  }
+ ],
+ "link:node/10207250837+node/5500317722+node/5500317724": [
+  {
+   "kind": "private",
+   "meters": 340
+  }
+ ],
+ "link:node/10216545337+node/3753926163+node/5507591801": [
+  {
+   "kind": "private",
+   "meters": 440
+  }
+ ],
+ "link:node/10216545338+node/10248237107+node/5493675079": [
+  {
+   "kind": "private",
+   "meters": 40
+  }
+ ],
+ "link:node/10216545359+node/3738544350+node/3738544351": [
+  {
+   "kind": "private",
+   "meters": 100
+  }
+ ],
+ "link:node/10216545371+node/3752190668+node/3752195644": [
+  {
+   "kind": "private",
+   "meters": 40
+  }
+ ],
+ "link:node/10216545371+node/3752190668+node/5655808881": [
+  {
+   "kind": "private",
+   "meters": 120
+  }
+ ],
+ "link:node/10216545371+node/5655808881+node/5659901374": [
+  {
+   "kind": "private",
+   "meters": 180
+  }
+ ],
+ "link:node/3752190668+node/3752195644+node/5411957360": [
+  {
+   "kind": "private",
+   "meters": 60
+  }
+ ],
+ "link:node/5655808881+node/5659901373+node/5659901374": [
+  {
+   "kind": "private",
+   "meters": 160
+  }
+ ],
+ "link:node/5712863794+node/5712863795+node/5712863798": [
+  {
+   "kind": "private",
+   "meters": 20
+  }
+ ],
+ "link:node/5712863794+node/5712863797+node/5712863798": [
+  {
+   "kind": "private",
+   "meters": 20
+  }
+ ],
+ "loop:node/10207232204": [
+  {
+   "kind": "private",
+   "meters": 200
+  }
+ ],
+ "loop:node/10207250817": [
+  {
+   "kind": "private",
+   "meters": 220
+  }
+ ],
+ "loop:node/10207250818": [
+  {
+   "kind": "private",
+   "meters": 100
+  }
+ ],
+ "loop:node/10207250837": [
+  {
+   "kind": "private",
+   "meters": 380
+  }
+ ],
+ "loop:node/10216545338": [
+  {
+   "kind": "private",
+   "meters": 40
+  }
+ ],
+ "loop:node/10216545345": [
+  {
+   "kind": "private",
+   "meters": 100
+  }
+ ],
+ "loop:node/10216545359": [
+  {
+   "kind": "private",
+   "meters": 40
+  }
+ ],
+ "loop:node/12190653939": [
+  {
+   "kind": "private",
+   "meters": 20
+  }
+ ],
+ "loop:node/1658963947": [
+  {
+   "kind": "private",
+   "meters": 20
+  }
+ ],
+ "loop:node/3738544351": [
+  {
+   "kind": "private",
+   "meters": 40
+  }
+ ],
+ "loop:node/3752190668": [
+  {
+   "kind": "private",
+   "meters": 120
+  }
+ ],
+ "loop:node/3753926163": [
+  {
+   "kind": "private",
+   "meters": 260
+  }
+ ],
+ "loop:node/5556895694": [
+  {
+   "kind": "private",
+   "meters": 320
+  }
+ ],
+ "loop:node/5655808881": [
+  {
+   "kind": "private",
+   "meters": 80
+  }
+ ],
+ "loop:node/5659901373": [
+  {
+   "kind": "private",
+   "meters": 20
+  }
+ ],
+ "loop:node/5659901382": [
+  {
+   "kind": "private",
+   "meters": 80
+  }
+ ],
+ "loop:node/5712863795": [
+  {
+   "kind": "private",
+   "meters": 40
+  }
+ ],
+ "loop:node/5712863797": [
+  {
+   "kind": "private",
+   "meters": 40
+  }
+ ]
+}

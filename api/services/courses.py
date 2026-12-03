@@ -5,6 +5,7 @@
 """
 
 from constants import CITY_HALL
+from services.access import course_access
 from services.course_math import distance_m, estimate_kcal, estimate_minutes, in_band
 
 COURSE_SOURCE = "길 © OpenStreetMap 기여자 (ODbL) · 높이 AWS Terrain Tiles(Mapzen)"
@@ -20,7 +21,7 @@ def course_numbers(courses: list[dict]) -> dict[int, int]:
 
 def with_numbers(course: dict, lat: float | None = None, lng: float | None = None) -> dict:
     """DB 한 줄에 예상 시간·칼로리·(위치를 주면) 출발점까지 거리를 붙입니다."""
-    out = dict(course)
+    out = dict(course) | course_access(course)
     # DB 에서 붙여 온 중심 오름의 사진 칸을 코스 칸으로 펼칩니다.
     oreum = out.pop("oreum", None) or {}
     for key in ("image_url", "image_credit", "image_source_url"):
@@ -72,6 +73,7 @@ def find_courses(
     sort: str = "near",
     size: int = 30,
     ids: list[int] | None = None,
+    access: list[str] | None = None,
 ) -> dict:
     has_position = lat is not None and lng is not None
     found = []
@@ -89,7 +91,10 @@ def find_courses(
             continue
         if q and q not in c["name"] and not any(q in v for v in c["via"]):
             continue
-        found.append(with_numbers(c, lat, lng) | {"no": numbers[c["id"]]})
+        row = with_numbers(c, lat, lng) | {"no": numbers[c["id"]]}
+        if access and row["access"] not in access:
+            continue
+        found.append(row)
 
     if sort == "near" and has_position:
         found.sort(key=lambda c: (c["away_m"], c["id"]))

@@ -10,6 +10,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from repo import get_repo
 from schemas import Course, CourseList
 from services import courses
+from services.access import STATUSES
 
 router = APIRouter(tags=["러닝 코스"])
 
@@ -29,12 +30,16 @@ def list_courses(
     sort: Sort = "near",
     size: int = Query(default=30, ge=1, le=200),
     ids: str = Query(default="", max_length=2000, description="이 id 들의 코스만 (쉼표로 구분) — 내 코스"),
+    access: str = Query(default="", max_length=100, description="이 출입 상태의 코스만 (쉼표로 구분)"),
     repo=Depends(get_repo),
 ):
     try:
         id_list = [int(x) for x in ids.split(",") if x.strip()][:200]
     except ValueError:
         raise HTTPException(status_code=422, detail="ids 는 쉼표로 구분한 숫자여야 합니다.")
+    access_list = [x.strip() for x in access.split(",") if x.strip()]
+    if any(x not in STATUSES for x in access_list):
+        raise HTTPException(status_code=422, detail=f"access 는 {' · '.join(STATUSES)} 중에서 고릅니다.")
     return courses.find_courses(
         repo,
         band=band or "",
@@ -46,6 +51,7 @@ def list_courses(
         sort=sort,
         size=size,
         ids=id_list or None,
+        access=access_list or None,
     )
 
 

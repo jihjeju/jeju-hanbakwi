@@ -60,6 +60,8 @@ def make_course(course_id, name, oreum_id, distance, ascent, difficulty, start, 
     """필드는 DB courses 표와 같습니다(목록용 열 + 길·높이)."""
     return {
         "id": course_id,
+        "key": f"{kind}:test/{course_id}",
+        "osm_access": [],
         "kind": kind,
         "name": name,
         "oreum_id": oreum_id,

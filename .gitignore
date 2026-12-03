@@ -21,6 +21,7 @@ Thumbs.db
 
 # 코스 만들기(api/sync_courses.py)의 길찾기 임시 저장
 .course_cache.json
+.osm_access_cache.json
 .terrain/
 
 # Vercel CLI 연결 정보

@@ -63,6 +63,14 @@ class ViaOreum(BaseModel):
     lng: float
 
 
+class AccessNote(BaseModel):
+    """출입 상태를 그렇게 정한 근거 하나"""
+
+    text: str                    # 설명
+    source: str                  # 출처 주소 (OSM 근거는 "OpenStreetMap")
+    checked: str                 # 확인한 날 YYYY-MM-DD
+
+
 class CourseSummary(BaseModel):
     """오름 러닝 코스 (목록용 — 길·높이 자료 없음). 서비스: 제주오름"""
 
@@ -83,6 +91,8 @@ class CourseSummary(BaseModel):
     no: int = 0                  # 고유 번호: 제주시청에서 가까운 순 1번부터 (거르기·정렬과 상관없이 늘 같음)
     via_oreums: list[ViaOreum] = []       # 지나는 오름의 이름·꼭대기 위치
     shape: list[list[float]] = []         # 코스 실제 길을 48점 안팎으로 줄인 것 [[경도, 위도], ...] (모양 그림용)
+    access: str = "확인 안 됨"            # 출입 금지 · 사유지 주의 · 일부 통제 · 확인됨 · 확인 안 됨
+    access_notes: list[AccessNote] = []   # 그렇게 정한 근거
     image_url: str | None = None          # 중심 오름의 사진 (없으면 None)
     image_credit: str | None = None
     image_source_url: str | None = None

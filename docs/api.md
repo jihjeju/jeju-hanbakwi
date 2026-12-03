@@ -100,6 +100,10 @@
   "no": 12,
   "shape": [[126.3601, 33.3612], [126.3622, 33.3640]],
   "via_oreums": [{ "name": "새별오름", "lat": 33.3663, "lng": 126.3577 }],
+  "access": "일부 통제",
+  "access_notes": [
+    { "text": "백약이오름 정상부 출입 제한(자연휴식년제) — 별도 고시까지", "source": "https://www.khan.co.kr/article/202412301352001", "checked": "2026-12-03" }
+  ],
   "image_url": "https://upload.wikimedia.org/...jpg",
   "image_credit": "홍길동 · CC BY-SA 4.0",
   "image_source_url": "https://commons.wikimedia.org/wiki/File:...jpg",
@@ -117,6 +121,14 @@
 - `via_oreums`: 지나는 오름(`via`)의 이름과 꼭대기 위치. 코스 모양 그림에 오름(▲)을 표시할 때 씁니다. 같은 이름의 오름이 여럿이면 출발점에서 가장 가까운 곳(10km 안)이고, 못 찾은 이름은 빠집니다.
 - `shape`: **그 코스의 실제 길 모양**을 48점 안팎으로 줄인 `[경도, 위도]` 목록(출발점부터 길을 따라 고르게). 목록에서도 오기 때문에 사진이 없는 코스는 이것으로 코스 모양 그림을 그립니다. 자세한 길은 상세의 `path`.
 - `image_url`·`image_credit`·`image_source_url`: 중심 오름(`oreum_id`)의 사진. 모양·규칙은 `Oreum` 과 같고, 없으면 `null`.
+- `access`: 지금 달려도 되는지. 아래 순서로 앞의 것이 이깁니다.
+  - `출입 금지`: 지나는 오름 전체가 자연휴식년제 등으로 닫혀 있음(기한 안). 목록·추천에서 빼는 것이 좋습니다.
+  - `사유지 주의`: 땅 주인이 출입을 막은 오름을 지나거나, OpenStreetMap 에 "출입 금지·사유"로 표시된 길을 100m 이상 지남.
+  - `일부 통제`: 지나는 오름의 정상부 등 일부만 닫혀 있음(둘레 코스는 대개 지날 수 있음).
+  - `확인됨`: 사람이 근거(공식 탐방로·실제 달린 기록 등)를 보고 달릴 수 있다고 확인한 코스.
+  - `확인 안 됨`: 막혔다는 근거도, 확인한 근거도 없음. 지도 자료로 자동으로 만든 코스는 처음에 모두 이것입니다.
+- `access_notes`: `access` 를 그렇게 정한 근거 목록. `text`(설명) · `source`(출처 주소, OSM 근거는 `"OpenStreetMap"`) · `checked`(확인한 날, `YYYY-MM-DD`). 근거가 없으면 `[]`.
+  - 근거 표: 공고는 `api/services/access.py` 의 `NOTICES`, 사람 확인은 `VERIFIED`, OSM 은 `api/check_osm_access.py` 가 만든 `api/data/course_osm_access.json`(출처 © OpenStreetMap 기여자, ODbL).
 - `path`: 길 `[경도, 위도]` 목록(GeoJSON 순서). `profile`: `[출발부터 거리 m, 높이 m]` 목록(100m 간격).
 - 자료: 길 © OpenStreetMap 기여자(ODbL), 높이 AWS Terrain Tiles(Mapzen). `api/sync_courses.py` 로 만들어 `supabase/seed_courses.sql` 에 저장합니다.
 
@@ -217,6 +229,7 @@
 | `lat`, `lng` | `33.4996`, `126.5312` | 내 위치. 둘 다 있어야 `away_m` 과 가까운 순이 됩니다 |
 | `sort` | `near` | `near`(가까운 순, 기본) · `easy`(완만한 순: 1km 당 오르막) · `short`(짧은 순) · `long`(긴 순). 위치가 없는데 `near` 면 `easy` 로 정렬 |
 | `size` | `30` | 개수(1~200, 기본 30) |
+| `access` | `확인됨,확인 안 됨` | 이 출입 상태의 코스만 (쉼표로 구분). 예: `출입 금지` 를 빼고 보기. 모르는 값은 `422` |
 | `ids` | `12,40,7` | 이 번호(`id`)의 코스만 (쉼표로 구분, 200개까지). 즐겨찾기·뛰어본 코스("내 코스")를 한 번에 받을 때. 숫자가 아닌 값은 `422` |
 
 응답:
