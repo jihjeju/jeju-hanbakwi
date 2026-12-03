@@ -36,6 +36,23 @@ export const NAV_ITEMS = [
   { href: "/about", label: "기준 안내" },
 ] as const;
 
+// 휴대폰 아래쪽 탭 줄 (앱 home_shell.dart 의 탭 줄과 같은 순서·같은 이름)
+export const TAB_ITEMS = [
+  { href: "/", label: "코스 찾기" },
+  { href: "/artrun", label: "아트런" },
+  { href: "/chat", label: "코치" },
+  { href: "/mine", label: "내 코스" },
+  { href: "/about", label: "기준 안내" },
+] as const;
+
+// 홈 화면에 설치(PWA)할 때 쓰는 이름과 인터넷이 끊겼을 때 문구
+export const PWA = {
+  shortName: "제주오름",
+  offlineTitle: "인터넷이 연결되지 않았어요",
+  offlineHint: "연결을 확인한 뒤 다시 시도해 주세요.",
+  retry: "다시 시도",
+};
+
 // 러닝 코스 코치 챗봇 문구
 export const COACH = {
   title: "러닝 코스 코치",

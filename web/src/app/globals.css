@@ -65,6 +65,19 @@
   --color-hard: #f0703c;
 }
 
+/*
+  휴대폰 아래쪽 탭 줄(components/BottomNav.tsx)이 차지하는 높이 = 줄 높이(3.5rem, h-14) + 아이폰 홈 막대 자리.
+  본문 아래 여백·코치 입력 칸이 이 값만큼 띄워 탭 줄에 가리지 않게 합니다. 탭 줄이 없는 넓은 화면(md 이상)에서는 0.
+*/
+:root {
+  --bottom-nav: calc(3.5rem + env(safe-area-inset-bottom));
+}
+@media (width >= 48rem) {
+  :root {
+    --bottom-nav: 0px;
+  }
+}
+
 body {
   background: var(--color-sand);
   color: var(--color-ink);
