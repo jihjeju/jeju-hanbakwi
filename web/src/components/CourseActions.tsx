@@ -60,10 +60,10 @@ export function CourseActions({ course }: { course: Course }) {
           type="button"
           onClick={() => toggleRan(course.id)}
           aria-pressed={ran}
-          title={ran ? "완주 표시 빼기" : undefined}
+          title={ran ? "완주 빼기" : undefined}
           className={`${base} ${ran ? "border-primary bg-primary text-white" : off}`}
         >
-          {/* ✓ 만으로는 무슨 뜻인지 몰라서 글자를 붙임: 누르기 전 "완주 표시", 누른 뒤 "완주했어요" */}
+          {/* ✓ 만으로는 무슨 뜻인지 몰라서 글자를 붙임: 누르기 전 "완주", 누른 뒤 "완주했어요" */}
           <Check size={16} aria-hidden="true" strokeWidth={2.6} />
           {ran ? COURSE_MARKS.ranOn : COURSE_MARKS.ranOff}
         </button>

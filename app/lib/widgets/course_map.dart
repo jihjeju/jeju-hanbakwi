@@ -149,7 +149,7 @@ class _HillPainter extends CustomPainter {
   bool shouldRepaint(covariant _HillPainter oldDelegate) => oldDelegate.color != color;
 }
 
-/// 왕관: 뾰족한 끝 3개 (웹 mapStyle.ts 의 왕관 SVG 와 같은 모양, 18×14 기준). 밝은 노랑이라 옅은 검은 테두리
+/// 왕관: 오름 그림과 같은 결로 — 흰 테두리 · 왼쪽 밝은 면 · 둥근 끝(구슬 3개). 웹 mapStyle.ts 의 왕관 SVG 와 같은 모양(18×14 기준)
 class _CrownPainter extends CustomPainter {
   const _CrownPainter();
 
@@ -157,23 +157,38 @@ class _CrownPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     canvas.scale(size.width / 18, size.height / 14);
     final crown = Path()
-      ..moveTo(2, 12)
-      ..lineTo(1, 3)
-      ..lineTo(5.5, 7)
-      ..lineTo(9, 1.5)
-      ..lineTo(12.5, 7)
-      ..lineTo(17, 3)
-      ..lineTo(16, 12)
+      ..moveTo(3, 12.5)
+      ..quadraticBezierTo(2.7, 8.5, 2.5, 4.6)
+      ..lineTo(6, 8)
+      ..lineTo(9, 2.6)
+      ..lineTo(12, 8)
+      ..lineTo(15.5, 4.6)
+      ..quadraticBezierTo(15.3, 8.5, 15, 12.5)
+      ..quadraticBezierTo(9, 13.5, 3, 12.5)
       ..close();
-    canvas.drawPath(crown, Paint()..color = AppColors.crown);
-    canvas.drawPath(
-      crown,
-      Paint()
-        ..color = const Color(0x73000000)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.3
-        ..strokeJoin = StrokeJoin.round,
-    );
+    final fill = Paint()..color = AppColors.crown;
+    Paint outline(double w) => Paint()
+      ..color = Colors.white
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = w
+      ..strokeJoin = StrokeJoin.round;
+    // 오름 아래 그림자처럼 아주 옅은 그림자 (웹은 .course-pin--hill 의 drop-shadow 가 왕관에도 걸림)
+    canvas.drawShadow(crown, const Color(0x33000000), 0.8, false);
+    canvas.drawPath(crown, fill);
+    canvas.drawPath(crown, outline(1.4));
+    // 왼쪽 밝은 면 (오름의 밝은 면과 같은 흰색 반투명)
+    final light = Path()
+      ..moveTo(4.2, 11.8)
+      ..quadraticBezierTo(4, 9.5, 3.9, 7.2)
+      ..lineTo(5.6, 8.8)
+      ..quadraticBezierTo(5.2, 10.3, 5.5, 11.9)
+      ..close();
+    canvas.drawPath(light, Paint()..color = const Color(0x66FFFFFF));
+    // 끝의 구슬 3개
+    for (final tip in const [Offset(2.5, 4.3), Offset(9, 2.4), Offset(15.5, 4.3)]) {
+      canvas.drawCircle(tip, 1.4, fill);
+      canvas.drawCircle(tip, 1.4, outline(1));
+    }
   }
 
   @override

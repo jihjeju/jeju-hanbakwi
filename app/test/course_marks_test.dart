@@ -98,11 +98,11 @@ void main() {
     expect(marks.isFav(1), isTrue);
     expect(find.byIcon(Icons.favorite), findsOneWidget);
     expect(find.text('완주했어요'), findsNothing);
-    await tester.tap(find.text('완주 표시'));
+    await tester.tap(find.text('완주'));
     await tester.pump();
     expect(marks.isRan(1), isTrue);
     expect(find.text('완주했어요'), findsOneWidget);
-    expect(find.text('완주 표시'), findsNothing);
+    expect(find.text('완주'), findsNothing);
     await tester.tap(find.text('공유하기'));
     await tester.pump();
     expect(shared.single, contains('/courses/1'));

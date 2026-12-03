@@ -8,7 +8,7 @@ export const BRAND = {
 
 // 코스 상세의 ✓(완주) 버튼 글자
 export const COURSE_MARKS = {
-  ranOff: "완주 표시",
+  ranOff: "완주",
   ranOn: "완주했어요",
 };
 

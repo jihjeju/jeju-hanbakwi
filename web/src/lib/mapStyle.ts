@@ -18,10 +18,12 @@ export function coursePinHtml(
   color: string,
   crown?: string,
 ): { html: string; size: [number, number]; anchor: [number, number] } {
-  // 왕관: 뾰족한 끝 3개. 밝은 노랑이라 옅은 검은 테두리를 둘러 밝은 지도 위에서도 보이게
+  // 왕관: 오름 그림과 같은 결로 — 흰 테두리 · 왼쪽 밝은 면 · 둥근 끝(구슬 3개), 그림자는 오름과 함께(.course-pin--hill)
   const crownSvg = crown
     ? `<svg class="course-pin__crown" viewBox="0 0 18 14" width="18" height="14" aria-hidden="true">` +
-      `<path d="M2 12 L1 3 L5.5 7 L9 1.5 L12.5 7 L17 3 L16 12 Z" fill="${crown}" stroke="#000" stroke-opacity=".45" stroke-width="1.3" stroke-linejoin="round"/>` +
+      `<path d="M3 12.5 Q2.7 8.5 2.5 4.6 L6 8 L9 2.6 L12 8 L15.5 4.6 Q15.3 8.5 15 12.5 Q9 13.5 3 12.5 Z" fill="${crown}" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/>` +
+      `<path d="M4.2 11.8 Q4 9.5 3.9 7.2 L5.6 8.8 Q5.2 10.3 5.5 11.9 Z" fill="#fff" opacity=".4"/>` +
+      [2.5, 9, 15.5].map((x) => `<circle cx="${x}" cy="${x === 9 ? 2.4 : 4.3}" r="1.4" fill="${crown}" stroke="#fff" stroke-width="1"/>`).join("") +
       `</svg>`
     : "";
   // 언덕 + 왼쪽 밝은 면 + 바닥 그림자, 숫자는 언덕 가운데 아래쪽
