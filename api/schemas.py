@@ -1,5 +1,7 @@
 """주고받는 자료의 모양. docs/api.md 와 같아야 합니다."""
 
+from typing import Literal
+
 from pydantic import BaseModel, Field
 
 
@@ -149,3 +151,45 @@ class ArtRun(BaseModel):
     zone: ArtZone
     candidates: list[ArtCandidate]
     source: str
+
+
+# 러닝 코스 코치 챗봇 — docs/api.md "POST /chat"
+class ChatTurn(BaseModel):
+    """앞선 대화 한 줄. 화면이 최근 몇 개만 보내고, 서버는 저장하지 않습니다."""
+
+    role: Literal["user", "bot"]
+    text: str = Field(max_length=600)
+
+
+class ChatRequest(BaseModel):
+    message: str = Field(min_length=1, max_length=300)
+    history: list[ChatTurn] = Field(default=[], max_length=20)  # 서버는 최근 6개만 씀
+    lat: float | None = Field(default=None, ge=-90, le=90)
+    lng: float | None = Field(default=None, ge=-180, le=180)
+
+
+class ChatConditions(BaseModel):
+    """질문에서 읽어 낸 조건. 모르는 칸은 "" 또는 None."""
+
+    band: str = ""               # 거리 칩 (0-3 · 3-5 · 5-10 · 10-)
+    difficulty: str = ""         # 쉬움 · 보통 · 어려움
+    area: str = ""               # 제주시 · 서귀포시 · 동부 · 서부
+    max_minutes: int | None = None
+    keyword: str = ""            # 오름 이름 일부
+
+
+class ChatCourse(CourseSummary):
+    reason: str = ""             # 고른 이유 한 문장
+
+
+class ChatReply(BaseModel):
+    mode: Literal["ai", "rule"]  # rule = AI 를 못 써서 규칙으로 고른 대체 답
+    answer: str
+    conditions: ChatConditions
+    courses: list[ChatCourse]
+
+
+class Status(BaseModel):
+    database: Literal["ok", "error"]
+    courses: int | None
+    ai: Literal["ai", "rule"]

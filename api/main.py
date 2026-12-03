@@ -13,7 +13,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from config import settings
-from routers import artrun, courses, oreums, spots, system
+from routers import artrun, chat, courses, oreums, spots, system
 
 app = FastAPI(title="제주 한 바퀴 API", version="1.1.0")
 
@@ -28,8 +28,9 @@ app.add_middleware(
 )
 
 # 주소 묶음을 끼웁니다. 새 주소 묶음을 만들면 여기에 한 줄 더합니다.
-app.include_router(system.router)   # /health
+app.include_router(system.router)   # /health, /status
 app.include_router(spots.router)    # /meta, /spots
 app.include_router(oreums.router)   # /oreums (주제: 오름 368 도장깨기)
 app.include_router(courses.router)  # /courses (서비스: 제주오름 — 오름 러닝 코스)
 app.include_router(artrun.router)   # /artrun (아트런 — 제주 도형 GPS 아트 코스)
+app.include_router(chat.router)     # /chat (러닝 코스 코치 챗봇 — Gemini)
