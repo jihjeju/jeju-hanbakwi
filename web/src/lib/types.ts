@@ -35,6 +35,8 @@ export type CourseSummary = {
   image_url: string | null; // 중심 오름 사진 — 서버는 보내지만 화면에서는 쓰지 않음(모든 코스를 코스 그림으로)
   image_credit: string | null; // 저작자 · 라이선스 — 사진과 함께 꼭 보여 줌
   image_source_url: string | null; // 사진 원본 설명 쪽 주소
+  rating_avg?: number | null; // 후기 별점 평균 (후기 없으면 null, 옛 서버면 없음)
+  review_count?: number; // 후기 수
 };
 
 /** 코스 한 곳 — 길과 높이까지 */

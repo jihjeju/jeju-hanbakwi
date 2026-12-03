@@ -3,8 +3,11 @@
 // 코스 찾기 본문: [코스 목록 | 지도].
 //  - 한 번에 10개, 아래 "더 보기" 로 10개씩 더
 //  - 지도 번호를 누르면 그 코스가 맨 위, 그 아래에 모든 코스 중 그 코스 출발점에서 가까운 10개(서버에서 찾음)
+import { useEffect } from "react";
+import { useRouter } from "next/navigation";
 import { ChevronDown, RotateCcw } from "lucide-react";
 import { useCourseFilters } from "@/hooks/useCourseFilters";
+import { syncFavCookie, useCourseMarks } from "@/hooks/useCourseMarks";
 import { LIST_MAX, LIST_SIZE, formatDistance, mapFitKey, courseNo, type CourseFilters } from "@/lib/course";
 import type { CourseSummary } from "@/lib/types";
 import { CourseCard } from "./CourseCard";
@@ -24,6 +27,13 @@ type Props = {
 export function CourseExplorer({ courses, total, source, center, filters, picked }: Props) {
   const { go, pending } = useCourseFilters(filters);
   const canMore = !picked && total > courses.length && filters.size < LIST_MAX;
+  const router = useRouter();
+  const { marks } = useCourseMarks();
+  const favKey = marks.fav.join(",");
+  // ♥ 를 누르거나 처음 열었을 때 쿠키와 다르면, 쿠키를 맞추고 서버에서 목록을 다시 받아 ♥ 코스를 맨 위로
+  useEffect(() => {
+    if (syncFavCookie(favKey ? favKey.split(",").map(Number) : [])) router.refresh();
+  }, [favKey, router]);
 
   return (
     <div className="grid grid-cols-1 gap-5 md:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">

@@ -24,6 +24,20 @@ export function parseMarks(raw: string | null): CourseMarks {
   }
 }
 
+/** 즐겨찾기 번호를 Next 서버에도 알려 주는 쿠키. 첫 화면(서버 컴포넌트)이 이것을 읽어
+ *  서버 /courses?fav= 로 넘기면, 즐겨찾기 코스가 고른 정렬을 지킨 채 맨 위에 옵니다. */
+export const FAV_COOKIE = "jeju-oreum-fav";
+
+/** 쿠키에 넣을 글: 번호를 작은 순으로 점(.)으로 이음 (쉼표는 쿠키 값에 쓰지 않는 것이 안전) */
+export function favCookieValue(fav: number[]): string {
+  return [...new Set(fav)].sort((a, b) => a - b).join(".");
+}
+
+/** 쿠키 글 → 번호 목록 (이상한 값은 버림) */
+export function parseFavCookie(text: string | undefined): number[] {
+  return parseIds((text ?? "").replaceAll(".", ","));
+}
+
 /** "내 코스" 화면 주소: 즐겨찾기·완주한 코스 번호를 함께 넘김 (서버가 그 코스들만 보내 줌) */
 export function myCoursesHref(m: CourseMarks): string {
   const ids = [...new Set([...m.fav, ...m.ran])];

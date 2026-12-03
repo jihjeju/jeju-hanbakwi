@@ -38,7 +38,10 @@ async function getJson<T>(path: string, revalidateSeconds: number, timeoutMs = 1
 }
 
 /** 코스 목록 (거리 칩·난이도·정렬·기준 위치). 출입 금지 코스는 빼고 받습니다(LIST_ACCESS). */
-export function getCourses(f: Partial<CourseFilters> & { oreum_id?: number }, size = LIST_SIZE): Promise<CourseList> {
+export function getCourses(
+  f: Partial<CourseFilters> & { oreum_id?: number; fav?: number[] },
+  size = LIST_SIZE,
+): Promise<CourseList> {
   const query = buildQuery({
     band: f.band,
     difficulty: f.difficulty,
@@ -48,6 +51,7 @@ export function getCourses(f: Partial<CourseFilters> & { oreum_id?: number }, si
     oreum_id: f.oreum_id,
     q: f.q,
     access: LIST_ACCESS.join(","),
+    fav: f.fav?.length ? f.fav.join(",") : undefined, // 즐겨찾기 코스를 맨 위에 (정렬은 그대로)
     size,
   });
   return getJson<CourseList>(`/courses${query}`, 600);

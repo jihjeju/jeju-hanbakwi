@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { EMPTY_MARKS, myCoursesHref, parseIds, parseMarks, shareData, toggleId } from "./courseMarks";
+import {
+  EMPTY_MARKS,
+  favCookieValue,
+  myCoursesHref,
+  parseFavCookie,
+  parseIds,
+  parseMarks,
+  shareData,
+  toggleId,
+} from "./courseMarks";
 
 describe("내 코스 표시 (즐겨찾기·완주한 코스)", () => {
   it("누르면 넣고, 다시 누르면 뺌 (새것이 맨 앞)", () => {
@@ -27,5 +36,18 @@ describe("내 코스 표시 (즐겨찾기·완주한 코스)", () => {
     expect(s.title).toBe("새별오름 둘레 코스 | 제주오름");
     expect(s.text).toBe("새별오름 둘레 코스 · 4.8km · 36분 · 보통");
     expect(s.url).toBe("https://x.app/courses/7");
+  });
+});
+
+describe("즐겨찾기 쿠키", () => {
+  it("번호를 작은 순으로 점으로 잇고, 다시 읽으면 같은 번호", () => {
+    expect(favCookieValue([12, 3, 12, 40])).toBe("3.12.40");
+    expect(parseFavCookie("3.12.40")).toEqual([3, 12, 40]);
+    expect(favCookieValue([])).toBe("");
+  });
+
+  it("이상한 값은 버림", () => {
+    expect(parseFavCookie(undefined)).toEqual([]);
+    expect(parseFavCookie("3.x.-1.7")).toEqual([3, 7]);
   });
 });

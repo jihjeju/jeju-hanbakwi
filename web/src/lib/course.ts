@@ -16,7 +16,16 @@ export const SORTS = [
   { value: "easy", label: "완만한 순" },
   { value: "short", label: "짧은 순" },
   { value: "long", label: "긴 순" },
+  { value: "no", label: "번호 순" },
+  { value: "name", label: "가나다 순" },
+  { value: "rating", label: "별점 순" },
 ] as const;
+
+/** 별점 표시: 평균 4.46 → "4.5", 후기가 없으면 "" (카드에서 숨김) */
+export function formatRating(avg: number | null | undefined, count: number | undefined): string {
+  if (avg === null || avg === undefined || !count) return "";
+  return `${avg.toFixed(1)} (${count})`;
+}
 
 export const DIFFICULTIES: Difficulty[] = ["쉬움", "보통", "어려움"];
 

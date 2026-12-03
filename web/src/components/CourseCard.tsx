@@ -1,7 +1,15 @@
 // 코스 카드 한 장. 목록과 "같은 오름의 다른 코스"에서 같이 씁니다.
 import Link from "next/link";
-import { Clock, MapPin, TrendingUp } from "lucide-react";
-import { accessTone, difficultyTone, formatAway, formatDistance, kindLabel, showAccessOnCard } from "@/lib/course";
+import { Clock, MapPin, Star, TrendingUp } from "lucide-react";
+import {
+  accessTone,
+  difficultyTone,
+  formatAway,
+  formatDistance,
+  formatRating,
+  kindLabel,
+  showAccessOnCard,
+} from "@/lib/course";
 import type { CourseSummary } from "@/lib/types";
 import { CourseArt } from "./CourseArt";
 import { CourseMarkBadges } from "./CourseMarkBadges";
@@ -33,6 +41,7 @@ export function AccessBadge({ value }: { value: string }) {
 
 export function CourseCard({ course, index, myPosition = false, highlight = false, note }: Props) {
   const away = note ?? (course.away_m !== null ? `출발점까지 ${formatAway(course.away_m, myPosition)}` : "");
+  const rating = formatRating(course.rating_avg, course.review_count);
   return (
     <article
       aria-current={highlight ? "true" : undefined}
@@ -76,6 +85,14 @@ export function CourseCard({ course, index, myPosition = false, highlight = fals
               </dt>
               <dd>{course.ascent_m}m</dd>
             </div>
+            {rating && (
+              <div className="flex items-center gap-1 font-semibold text-ink">
+                <dt>
+                  <Star size={14} className="fill-accent text-accent" aria-label="별점 (후기 수)" />
+                </dt>
+                <dd>{rating}</dd>
+              </div>
+            )}
           </dl>
           {away && (
             <p className="flex items-center gap-1 text-xs text-muted">

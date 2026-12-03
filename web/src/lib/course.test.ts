@@ -20,6 +20,8 @@ import {
   pickedFirst,
   cleanSearch,
   parseFilters,
+  formatRating,
+  SORTS,
   mapFitKey,
   courseNo,
   profileChart,
@@ -291,5 +293,20 @@ describe("코스 길 범위 (고르거나 검색했을 때 확대)", () => {
       [33.5, 126.6],
     ]);
     expect(ROUTE_MAX_ZOOM).toBe(15); // 앱 routeMaxZoom 과 같음
+  });
+});
+
+describe("정렬·별점", () => {
+  it("번호 순·가나다 순·별점 순을 고를 수 있고 주소 값으로 받음", () => {
+    expect(SORTS.map((s) => s.value)).toEqual(["near", "easy", "short", "long", "no", "name", "rating"]);
+    expect(parseFilters({ sort: "rating" }).sort).toBe("rating");
+    expect(parseFilters({ sort: "name" }).sort).toBe("name");
+  });
+
+  it("별점은 소수 한 자리 + 후기 수, 후기가 없으면 빈 글", () => {
+    expect(formatRating(4.46, 3)).toBe("4.5 (3)");
+    expect(formatRating(5, 1)).toBe("5.0 (1)");
+    expect(formatRating(null, 0)).toBe("");
+    expect(formatRating(undefined, undefined)).toBe("");
   });
 });

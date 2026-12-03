@@ -1,17 +1,21 @@
 // 코스 찾기 (첫 화면): 인사 → 거리·난이도 칩, 정렬, 내 위치 → [코스 목록 | 지도] (CourseExplorer)
 // 서버 컴포넌트라서 Next 서버가 api 를 불러 목록을 만든 뒤 보냅니다. 필터는 주소의 쿼리에 있습니다.
+// 즐겨찾기(♥)는 쿠키(FAV_COOKIE)로 받아 서버에 넘겨, 고른 정렬을 지킨 채 맨 위에 둡니다.
+import { cookies } from "next/headers";
 import { CourseExplorer } from "@/components/CourseExplorer";
 import { FilterBar } from "@/components/FilterBar";
 import { ErrorState } from "@/components/States";
 import { getCourse, getCourses } from "@/lib/api";
 import { BRAND } from "@/lib/brand";
 import { DEFAULT_POSITION, LIST_SIZE, parseFilters, pickedFirst, summaryOf } from "@/lib/course";
+import { FAV_COOKIE, parseFavCookie } from "@/lib/courseMarks";
 import type { CourseList, CourseSummary } from "@/lib/types";
 
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 
 export default async function HomePage({ searchParams }: Props) {
   const filters = parseFilters(await searchParams);
+  const fav = parseFavCookie((await cookies()).get(FAV_COOKIE)?.value);
   const center = { lat: filters.lat, lng: filters.lng, label: filters.myPosition ? "내 위치" : DEFAULT_POSITION.label };
 
   let data: CourseList | null = null;
@@ -25,7 +29,7 @@ export default async function HomePage({ searchParams }: Props) {
       const near = await getCourses({ lat: one.start_lat, lng: one.start_lng, sort: "near" }, LIST_SIZE + 1);
       data = { ...near, items: pickedFirst(picked, near.items), total: near.total };
     } else {
-      data = await getCourses(filters, filters.size);
+      data = await getCourses({ ...filters, fav }, filters.size);
     }
   } catch (e) {
     error = e instanceof Error ? e.message : "알 수 없는 문제가 생겼어요.";
