@@ -8,6 +8,7 @@ import { useEffect } from "react";
 import { useCourseMarks } from "@/hooks/useCourseMarks";
 import { myCoursesHref } from "@/lib/courseMarks";
 import type { CourseSummary } from "@/lib/types";
+import { Challenges } from "./Challenges";
 import { CourseCard } from "./CourseCard";
 import { Empty } from "./States";
 
@@ -37,6 +38,8 @@ export function MyCourses({ courses, hasIds }: { courses: CourseSummary[]; hasId
         <h1 className="text-2xl font-extrabold">내 코스</h1>
         <p className="text-sm text-muted">즐겨찾기와 완주한 코스는 이 기기(브라우저)에만 저장돼요.</p>
       </header>
+      {/* 완주한 코스를 아직 받아 오는 중이면 "0개 받음"으로 잘못 보이지 않게 숨김 */}
+      {!missing && <Challenges ran={pick(marks.ran)} />}
       {groups.map((g) => (
         <section key={g.key} aria-label={g.title} className="space-y-3">
           <h2 className="flex items-center gap-1.5 font-bold">
