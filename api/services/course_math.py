@@ -79,11 +79,17 @@ def climb_stats(profile: list[list[float]]) -> tuple[int, float]:
 
 
 def difficulty(distance: float, ascent: float, max_grade: float) -> str:
-    """난이도: 1km 마다 얼마나 오르는지가 기준. 아주 가파른 곳(12% 이상)이 있으면 적어도 '보통'."""
+    """난이도: 1km 마다 얼마나 오르는지가 기준 (22m↑ 보통, 35m↑ 어려움).
+
+    오름 코스는 대부분 조금씩 오르내려서, 예전 기준(12m · 30m)으로는 쉬움이 8% 뿐이라 입문자가 고를 게 없었음.
+    → 쉬움 > 보통 > 어려움 순으로 많도록(약 44% · 36% · 20%) 다시 정함.
+    가장 가파른 곳(max_grade)은 16m 격자 높이 자료라 실제보다 크게 나오기 쉬워,
+    40% 넘는 아주 가파른 곳(계단 등)이 있을 때만 '쉬움'을 '보통'으로 올림.
+    """
     per_km = ascent / max(distance / 1000, 0.1)
-    if per_km >= 30:
+    if per_km >= 35:
         return "어려움"
-    if per_km >= 12 or max_grade >= 12:
+    if per_km >= 22 or max_grade >= 40:
         return "보통"
     return "쉬움"
 

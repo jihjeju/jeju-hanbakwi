@@ -48,9 +48,11 @@ def test_climb_stats_counts_only_uphill_and_skips_tiny_segments():
 
 def test_difficulty_rules():
     assert difficulty(5000, 30, 5) == "쉬움"
-    assert difficulty(5000, 30, 13) == "보통"   # 가파른 곳이 있으면
-    assert difficulty(5000, 70, 5) == "보통"    # 14 m/km
-    assert difficulty(5000, 160, 5) == "어려움"  # 32 m/km
+    assert difficulty(5000, 100, 30) == "쉬움"   # 20 m/km, 30% 비탈은 높이 자료 과대 추정일 수 있어 그대로
+    assert difficulty(5000, 30, 40) == "보통"   # 40% 넘는 아주 가파른 곳이 있으면
+    assert difficulty(5000, 110, 5) == "보통"   # 22 m/km
+    assert difficulty(5000, 170, 5) == "보통"   # 34 m/km
+    assert difficulty(5000, 175, 5) == "어려움"  # 35 m/km
 
 
 def test_minutes_kcal_and_bands():
