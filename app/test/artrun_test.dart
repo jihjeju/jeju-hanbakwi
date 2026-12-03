@@ -8,6 +8,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:jeju_hanbakwi/api/api_client.dart';
 import 'package:jeju_hanbakwi/app_scope.dart';
+import 'package:jeju_hanbakwi/auth/auth_service.dart';
 import 'package:jeju_hanbakwi/controllers/artrun_controller.dart';
 import 'package:jeju_hanbakwi/controllers/course_marks_controller.dart';
 import 'package:jeju_hanbakwi/controllers/profile_controller.dart';
@@ -115,6 +116,7 @@ void main() {
         history: MemorySearchHistoryStore(),
         marks: CourseMarksController(store: MemoryCourseMarksStore()),
         profile: ProfileController(store: MemoryProfileStore()),
+        auth: AuthService.disabled(),
         locateFn: here,
         child: MaterialApp(theme: buildTheme(), home: const ArtrunScreen()),
       ),

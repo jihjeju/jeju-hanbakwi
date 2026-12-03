@@ -6,6 +6,7 @@ import 'package:jeju_hanbakwi/app.dart';
 import 'package:jeju_hanbakwi/models/course.dart';
 import 'package:jeju_hanbakwi/screens/course_detail_screen.dart';
 import 'package:jeju_hanbakwi/app_scope.dart';
+import 'package:jeju_hanbakwi/auth/auth_service.dart';
 import 'package:jeju_hanbakwi/search_history.dart';
 import 'package:jeju_hanbakwi/controllers/course_marks_controller.dart';
 import 'package:jeju_hanbakwi/controllers/profile_controller.dart';
@@ -106,6 +107,7 @@ void main() {
         history: MemorySearchHistoryStore(),
         marks: CourseMarksController(store: MemoryCourseMarksStore()),
         profile: ProfileController(store: MemoryProfileStore()),
+        auth: AuthService.disabled(),
         child: MaterialApp(theme: buildTheme(), home: const CourseDetailScreen(courseId: 1)),
       ),
     );
@@ -124,7 +126,7 @@ void main() {
     wideView(tester);
     await tester.pumpWidget(
       AppScope(api: FakeApi(), history: MemorySearchHistoryStore(), marks: CourseMarksController(store: MemoryCourseMarksStore()),
-        profile: ProfileController(store: MemoryProfileStore()), child: MaterialApp(theme: buildTheme(), home: const CourseDetailScreen(courseId: 404))),
+        profile: ProfileController(store: MemoryProfileStore()), auth: AuthService.disabled(), child: MaterialApp(theme: buildTheme(), home: const CourseDetailScreen(courseId: 404))),
     );
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));

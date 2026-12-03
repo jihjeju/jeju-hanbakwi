@@ -9,7 +9,9 @@ import 'safe_notifier.dart';
 /// 코스 찾기 화면의 상태: 거리 칩 · 난이도 · 정렬 · 검색어 · 개수("더 보기") · 지도에서 고른 코스 · 목록.
 /// 웹의 첫 화면(app/page.tsx + useCourseFilters)과 같은 규칙입니다. 위젯을 쓰지 않아 화면 없이 테스트합니다.
 class CoursesController extends ChangeNotifier with SafeNotifier {
-  CoursesController({required this.api, SearchHistoryStore? history}) : history = history ?? MemorySearchHistoryStore();
+  CoursesController({required this.api, SearchHistoryStore? history, List<int> fav = const []})
+    : history = history ?? MemorySearchHistoryStore(),
+      fav = List.unmodifiable(fav);
 
   final ApiClient api;
 
@@ -22,6 +24,9 @@ class CoursesController extends ChangeNotifier with SafeNotifier {
   String sort = 'near';
   String q = '';
   int size = listSize;
+
+  /// 즐겨찾기(♥)한 코스 번호. 서버에 `fav=` 로 넘기면 고른 정렬을 지킨 채 맨 위에 둡니다.
+  List<int> fav;
 
   /// 지도에서 고른 코스. 있으면 목록 = 고른 코스 + 전체 코스 중 그 출발점에서 가까운 10개(조건과 상관없이)
   CourseSummary? picked;
@@ -94,6 +99,15 @@ class CoursesController extends ChangeNotifier with SafeNotifier {
   Future<void> setDifficulty(String value) => _change(() => difficulty = difficulty == value ? '' : value);
   Future<void> setSort(String value) => _change(() => sort = value);
 
+  /// 즐겨찾기가 바뀌면 목록을 다시 받아 ♥ 코스를 맨 위로. 보던 개수("더 보기")와 지도 확대는 그대로 둡니다.
+  /// 지도에서 코스를 고른 동안에는 "가까운 10개" 목록이라 값만 바꿔 두고, "원래 목록으로" 때 반영됩니다.
+  Future<void> setFav(List<int> ids) async {
+    if (listEquals(ids, fav)) return;
+    fav = List.unmodifiable(ids);
+    if (picked != null) return;
+    await reload();
+  }
+
   /// 거리·난이도를 한 번에 (내 맞춤 추천 칩)
   Future<void> applyFilters({required String band, required String difficulty}) => _change(() {
     this.band = band;
@@ -158,7 +172,7 @@ class CoursesController extends ChangeNotifier with SafeNotifier {
   Future<void> _fetchList({required bool keepItems, bool refitMap = false}) async {
     final id = ++_requestId;
     try {
-      final page = await api.getCourses(band: band, difficulty: difficulty, sort: sort, lat: lat, lng: lng, q: q, size: size);
+      final page = await api.getCourses(band: band, difficulty: difficulty, sort: sort, lat: lat, lng: lng, q: q, size: size, fav: fav);
       if (isDisposed || id != _requestId) return;
       items = page.items;
       total = page.total;

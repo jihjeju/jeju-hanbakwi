@@ -22,3 +22,11 @@ class Coach {
   static const String keyHelp =
       '무료 3번을 다 쓰면 본인 키로 계속 물어볼 수 있어요. 키는 이 휴대폰에만 저장되고, 질문할 때만 서버로 보내며 서버에는 저장하지 않아요. 키는 Google AI Studio 에서 만들 수 있어요.';
 }
+
+/// 로그인 문구 (구글 로그인은 후기 쓴 사람을 확인하는 데만 씀)
+class LoginText {
+  static const String google = '로그인하고 후기 쓰기';
+  static const String notConfigured = '로그인 설정이 아직 없어요. 후기는 읽을 수 있어요.';
+  static const String devLogin = '로컬 테스트 로그인';
+  static const String openFailed = '로그인 창을 열지 못했어요. 잠시 후 다시 시도해 주세요.';
+}

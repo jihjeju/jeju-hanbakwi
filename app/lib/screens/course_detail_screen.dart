@@ -17,12 +17,13 @@ import '../widgets/course_card.dart';
 import '../widgets/elevation_chart.dart';
 import '../widgets/course_actions.dart';
 import '../widgets/course_shape.dart';
+import '../widgets/reviews_section.dart';
 import '../widgets/route_map.dart';
 import '../widgets/state_views.dart';
 
 /// 코스 상세 (웹 /courses/[id] 와 같은 내용):
 /// 종류·난이도 → 이름 → 지나는 오름 → 코스 그림(사진은 쓰지 않음) → 숫자 6칸 →
-/// 지도(경사도 색 · 1km · 방향 화살표) ↔ 높이 그래프 → 길 안내 버튼 → 같은 오름의 다른 코스 → 출처
+/// 지도(경사도 색 · 1km · 방향 화살표) ↔ 높이 그래프 → 길 안내 버튼 → 별점 후기 → 같은 오름의 다른 코스 → 출처
 class CourseDetailScreen extends StatefulWidget {
   const CourseDetailScreen({super.key, required this.courseId});
   final int courseId;
@@ -204,6 +205,9 @@ class _Body extends StatelessWidget {
           '예상 시간·칼로리는 내 페이스·몸무게로 계산해요(오른쪽 위 프로필에서 바꿀 수 있어요). 기본은 1km 6분 30초 + 오르막 20m 마다 1분, 65kg.',
           style: TextStyle(fontSize: 12, color: AppColors.muted),
         ),
+        const SizedBox(height: 24),
+        // 별점 후기 (목록은 누구나, 쓰기는 로그인한 사람만)
+        ReviewsSection(courseId: course.id),
         if (c.others.isNotEmpty) ...[
           const SizedBox(height: 24),
           const Text('같은 오름의 다른 코스', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),

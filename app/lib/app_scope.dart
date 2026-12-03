@@ -8,6 +8,7 @@ import 'dart:typed_data';
 import 'package:share_plus/share_plus.dart';
 
 import 'api/api_client.dart';
+import 'auth/auth_service.dart';
 import 'controllers/course_marks_controller.dart';
 import 'controllers/profile_controller.dart';
 import 'locate.dart';
@@ -22,6 +23,7 @@ class AppScope extends InheritedWidget {
     required this.history,
     required this.marks,
     required this.profile,
+    required this.auth,
     this.shareFn,
     this.shareFileFn,
     this.locateFn,
@@ -38,6 +40,9 @@ class AppScope extends InheritedWidget {
 
   /// 내 정보(몸무게·페이스 등 — 예상 시간·칼로리·맞춤 추천)
   final ProfileController profile;
+
+  /// 구글 로그인 상태 (후기 쓰기에 필요). 설정이 없으면 로그인 없이 동작
+  final AuthService auth;
 
   /// 파일 공유(GPX 내보내기). 없으면 휴대폰 공유창에 파일을 넘김. 테스트에서는 기록만 하는 가짜를 넣음
   final Future<void> Function(String fileName, String content)? shareFileFn;
@@ -73,6 +78,7 @@ class AppScope extends InheritedWidget {
       history != oldWidget.history ||
       marks != oldWidget.marks ||
       profile != oldWidget.profile ||
+      auth != oldWidget.auth ||
       shareFn != oldWidget.shareFn ||
       shareFileFn != oldWidget.shareFileFn ||
       locateFn != oldWidget.locateFn;

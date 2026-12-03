@@ -21,6 +21,9 @@ const sorts = [
   (value: 'easy', label: '완만한 순'),
   (value: 'short', label: '짧은 순'),
   (value: 'long', label: '긴 순'),
+  (value: 'no', label: '번호 순'),
+  (value: 'name', label: '가나다 순'),
+  (value: 'rating', label: '별점 순'),
 ];
 
 const difficulties = ['쉬움', '보통', '어려움'];
@@ -109,3 +112,25 @@ String artScoreLabel(int score) => score >= 80 ? '또렷해요' : (score >= 65 ?
 
 /// GPX 파일·화면에 쓰는 코스 이름
 String artrunName(String shapeName, String zoneName, int rank) => '아트런 $shapeName · $zoneName $rank안';
+
+// ---- 별점 후기 (0~5, 0.5 단위 — 서버 /courses/{id}/reviews 와 같은 규칙) ----
+
+/// 아무 숫자를 별점 값으로: 0.5 단위로 반올림하고 0~5 안으로 (서버가 0.5 단위가 아니면 422 를 내므로 보내기 전에 맞춤)
+double roundRating(num v) => ((v * 2).round() / 2).clamp(0, 5).toDouble();
+
+/// 별 다섯 개를 그릴 때 각 별이 얼마나 찰지: 1(꽉) · 0.5(반) · 0(빈). 4.5 → [1,1,1,1,0.5]
+/// 평균(4.2 등)도 0.5 단위로 반올림해서 그림 (4.2 → 4, 4.3 → 4.5)
+List<double> starFills(num rating) {
+  final r = roundRating(rating);
+  return [for (var i = 0; i < 5; i++) (r - i).clamp(0, 1).toDouble()];
+}
+
+/// 별을 눌러 고른 값: i번째 별(0부터)의 왼쪽 반을 누르면 i+0.5, 오른쪽 반이면 i+1
+double ratingFromTap(int star, {required bool leftHalf}) => roundRating(star + (leftHalf ? 0.5 : 1));
+
+/// 4.5 → "4.5", 4 → "4.0" (별점은 늘 소수 한 자리로)
+String formatRatingValue(num v) => v.toStringAsFixed(1);
+
+/// 카드·상세 머리의 평균 별점: "★4.5 (3)". 후기가 없으면 빈 글(화면은 숨김)
+String formatRatingSummary(double? avg, int count) =>
+    (count <= 0 || avg == null) ? '' : '★${formatRatingValue(avg)} ($count)';

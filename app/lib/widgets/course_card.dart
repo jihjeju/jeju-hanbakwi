@@ -9,6 +9,7 @@ import '../profile.dart';
 import '../theme.dart';
 import 'course_actions.dart';
 import 'course_shape.dart';
+import 'rating_stars.dart';
 
 /// 난이도 배지 (쉬움 초록 · 보통 노랑 · 어려움 주황빨강)
 class DifficultyBadge extends StatelessWidget {
@@ -128,6 +129,8 @@ class CourseCard extends StatelessWidget {
                           ),
                         ),
                         _Stat(icon: Icons.trending_up, text: '${course.ascentM}m'),
+                        // 후기 평균 별점 "★4.5 (3)" — 후기가 없으면 숨김
+                        if (course.reviewCount > 0) RatingSummary(avg: course.ratingAvg, count: course.reviewCount),
                       ],
                     ),
                     if (away.isNotEmpty) ...[

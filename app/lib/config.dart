@@ -10,6 +10,17 @@ class Config {
 
   /// 공유하기에 넣을 웹 주소 (카카오톡에서 누르면 웹의 코스 상세가 열림). env.json 의 WEB_URL 로 바꿀 수 있음
   static const String webUrl = String.fromEnvironment('WEB_URL', defaultValue: 'https://jeju-oreum-web-six.vercel.app');
+
+  /// 구글 로그인(Supabase)에 쓰는 공개 주소·공개 키. 둘 다 env.json 에만 적습니다(코드·git 에 적지 않음).
+  static const String supabaseUrl = String.fromEnvironment('SUPABASE_URL');
+  static const String supabaseAnonKey = String.fromEnvironment('SUPABASE_ANON_KEY');
+
+  /// 로그인 설정이 채워져 있는지. false 면 로그인 버튼 대신 "로그인 설정이 아직 없어요" 안내
+  static bool get hasSupabase => supabaseUrl.isNotEmpty && supabaseAnonKey.isNotEmpty;
+
+  /// 로컬 확인용 가짜 로그인 토큰(로컬 api 가 받아 주는 값). 있을 때만 "로컬 테스트 로그인" 버튼이 보임.
+  /// 배포용 env.json 에는 넣지 않습니다.
+  static const String devLoginToken = String.fromEnvironment('DEV_LOGIN_TOKEN');
 }
 
 /// 에뮬레이터 안에서 "내 PC" 를 가리키는 특별한 주소. 에뮬레이터 밖(크롬 등)에서는 닿지 않습니다.

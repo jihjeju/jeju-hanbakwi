@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 
 import 'api/api_client.dart';
 import 'app.dart';
+import 'auth/auth_service.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -13,9 +14,12 @@ Future<void> main() async {
   // 글꼴이 늦게 오면 첫 화면의 칩·버튼 너비가 잘못 계산되어 글자가 잘립니다(웹 실행에서 발생).
   await _loadFonts();
 
-  // 서버 주소는 env.json 의 API_URL (config.dart). 로그인이 없는 서비스라 토큰은 붙이지 않습니다.
-  // 처음 켰을 때는 인사 화면(로그인 준비 중 · 비회원으로 시작 → 내 정보)을 한 번 보여 줍니다.
-  runApp(JejuApp(api: ApiClient(), askWelcome: true));
+  // 구글 로그인(후기 쓰기용) 준비. env.json 에 Supabase 설정이 없으면 로그인 없이 켜집니다.
+  final auth = await createAuthService();
+
+  // 서버 주소는 env.json 의 API_URL (config.dart). 로그인 토큰은 후기 쓰기·지우기 요청에만 붙입니다.
+  // 처음 켰을 때는 인사 화면(비회원으로 시작 → 내 정보)을 한 번 보여 줍니다.
+  runApp(JejuApp(api: ApiClient(), auth: auth, askWelcome: true));
 }
 
 Future<void> _loadFonts() async {

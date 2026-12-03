@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:jeju_hanbakwi/api/api_client.dart';
 import 'package:jeju_hanbakwi/app_scope.dart';
+import 'package:jeju_hanbakwi/auth/auth_service.dart';
 import 'package:jeju_hanbakwi/brand.dart';
 import 'package:jeju_hanbakwi/chat_access.dart';
 import 'package:jeju_hanbakwi/controllers/chat_controller.dart';
@@ -208,6 +209,7 @@ void main() {
         history: MemorySearchHistoryStore(),
         marks: CourseMarksController(store: MemoryCourseMarksStore()),
         profile: ProfileController(store: MemoryProfileStore()),
+        auth: AuthService.disabled(),
         child: MaterialApp(theme: buildTheme(), home: ChatScreen(access: access ?? MemoryChatAccessStore())),
       ),
     );

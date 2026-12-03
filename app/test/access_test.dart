@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jeju_hanbakwi/app_scope.dart';
+import 'package:jeju_hanbakwi/auth/auth_service.dart';
 import 'package:jeju_hanbakwi/controllers/course_marks_controller.dart';
 import 'package:jeju_hanbakwi/controllers/profile_controller.dart';
 import 'package:jeju_hanbakwi/course_marks.dart';
@@ -48,6 +49,7 @@ void main() {
     history: MemorySearchHistoryStore(),
     marks: CourseMarksController(store: MemoryCourseMarksStore()),
     profile: ProfileController(store: MemoryProfileStore()),
+    auth: AuthService.disabled(),
     child: MaterialApp(theme: buildTheme(), home: home),
   );
 

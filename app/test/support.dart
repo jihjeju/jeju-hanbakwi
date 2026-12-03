@@ -2,6 +2,7 @@ import 'package:jeju_hanbakwi/api/api_client.dart';
 import 'package:jeju_hanbakwi/models/artrun.dart';
 import 'package:jeju_hanbakwi/models/chat.dart';
 import 'package:jeju_hanbakwi/models/course.dart';
+import 'package:jeju_hanbakwi/models/review.dart';
 
 /// 테스트에서 쓰는 코스 JSON (docs/api.md 의 Course 모양). withPath 면 상세(길·높이 포함).
 Map<String, dynamic> courseJson({
@@ -89,14 +90,17 @@ class FakeApi extends ApiClient {
     int? oreumId,
     int size = 10,
     List<int> ids = const [],
+    List<int> fav = const [],
   }) async {
-    calls.add({'band': band, 'difficulty': difficulty, 'sort': sort, 'lat': lat, 'lng': lng, 'q': q, 'oreumId': oreumId, 'size': size, 'ids': ids});
+    calls.add({'band': band, 'difficulty': difficulty, 'sort': sort, 'lat': lat, 'lng': lng, 'q': q, 'oreumId': oreumId, 'size': size, 'ids': ids, 'fav': fav});
     if (fail) throw const ApiException('서버에 연결할 수 없어요. 잠시 후 다시 시도해 주세요.');
     if (ids.isNotEmpty) {
       final found = courses.where((c) => ids.contains(c.id)).toList();
       return CourseList(items: found, total: found.length, source: '길 © OpenStreetMap 기여자 (ODbL)');
     }
-    return CourseList(items: courses.take(size).toList(), total: total ?? courses.length, source: '길 © OpenStreetMap 기여자 (ODbL)');
+    // 서버처럼 즐겨찾기를 맨 위에 (두 묶음 안에서는 원래 순서 유지)
+    final ordered = [...courses.where((c) => fav.contains(c.id)), ...courses.where((c) => !fav.contains(c.id))];
+    return CourseList(items: ordered.take(size).toList(), total: total ?? courses.length, source: '길 © OpenStreetMap 기여자 (ODbL)');
   }
 
   @override
@@ -182,6 +186,47 @@ class FakeApi extends ApiClient {
       'source': '길 © OpenStreetMap',
     });
   }
+
+  // ---- 코스 별점 후기: 남의 후기 [otherReviews] + 토큰 [validToken] 사용자의 내 후기 [myReview] ----
+  List<Review> otherReviews = [];
+  Review? myReview;
+  String validToken = 'local-dev-token';
+  final List<Map<String, Object?>> reviewCalls = [];
+
+  @override
+  Future<ReviewList> getReviews(int courseId, {String? token, int size = 20}) async {
+    reviewCalls.add({'get': courseId, 'token': token});
+    if (fail) throw const ApiException('서버에 연결할 수 없어요. 잠시 후 다시 시도해 주세요.');
+    final me = token == validToken ? myReview : null;
+    final all = [?myReview, ...otherReviews];
+    final avg = all.isEmpty ? null : (all.fold<double>(0, (a, r) => a + r.rating) / all.length * 10).round() / 10;
+    return ReviewList(
+      items: [for (final r in all) r == myReview ? _copy(r, mine: me != null) : r],
+      total: all.length,
+      ratingAvg: avg,
+      reviewCount: all.length,
+      mine: me == null ? null : _copy(me, mine: true),
+    );
+  }
+
+  @override
+  Future<Review> putMyReview(int courseId, {required String token, required double rating, String body = '', String nickname = ''}) async {
+    reviewCalls.add({'put': courseId, 'token': token, 'rating': rating, 'body': body, 'nickname': nickname});
+    if (token != validToken) throw const ApiException('로그인이 필요해요.', statusCode: 401);
+    myReview = Review(id: 99, courseId: courseId, nickname: nickname.isEmpty ? '러너' : nickname, rating: rating, body: body,
+        createdAt: '2026-12-03T09:00:00+00:00', updatedAt: '2026-12-03T09:00:00+00:00', mine: true);
+    return myReview!;
+  }
+
+  @override
+  Future<void> deleteMyReview(int courseId, {required String token}) async {
+    reviewCalls.add({'delete': courseId, 'token': token});
+    if (token != validToken) throw const ApiException('로그인이 필요해요.', statusCode: 401);
+    myReview = null;
+  }
+
+  Review _copy(Review r, {required bool mine}) => Review(id: r.id, courseId: r.courseId, nickname: r.nickname, rating: r.rating,
+      body: r.body, createdAt: r.createdAt, updatedAt: r.updatedAt, mine: mine);
 }
 
 const artShapesJson = [

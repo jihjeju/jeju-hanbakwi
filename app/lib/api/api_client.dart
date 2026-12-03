@@ -10,6 +10,7 @@ import '../format.dart';
 import '../models/artrun.dart';
 import '../models/chat.dart';
 import '../models/course.dart';
+import '../models/review.dart';
 
 /// 서버가 돌려준 오류(또는 서버에 닿지 못한 상황)를 한국어 메시지로 담습니다.
 class ApiException implements Exception {
@@ -46,6 +47,7 @@ class ApiClient {
     int? oreumId,
     int size = 10,
     List<int> ids = const [], // 내 코스: 이 번호의 코스만
+    List<int> fav = const [], // 즐겨찾기(♥) 코스 — 서버가 고른 정렬을 지킨 채 맨 위에 둠
   }) async {
     // 비어 있는 조건은 아예 보내지 않습니다.
     final query = <String, String>{
@@ -56,6 +58,7 @@ class ApiClient {
       if (q.trim().isNotEmpty) 'q': q.trim(),
       if (oreumId != null) 'oreum_id': '$oreumId',
       if (ids.isNotEmpty) 'ids': ids.join(','),
+      if (fav.isNotEmpty) 'fav': fav.take(200).join(','), // 서버가 200개까지 받음
       // 목록·지도·추천은 출입 금지 코스를 빼고 받음. 내 코스(ids)는 표시한 코스를 그대로 보여 줌
       if (ids.isEmpty) 'access': listAccess.join(','),
       'size': '$size',
@@ -65,6 +68,29 @@ class ApiClient {
 
   /// 코스 한 곳(길·높이 포함) `GET /courses/{id}`
   Future<Course> getCourse(int id) async => Course.fromJson(await _get('/courses/$id') as Map<String, dynamic>);
+
+  // ---- 코스 별점 후기 (쓰기·지우기는 로그인 토큰 필요) ----
+
+  /// 후기 목록 `GET /courses/{id}/reviews`. 토큰을 주면 내 후기(mine)도 받음 (틀린 토큰이어도 401 없이 mine 만 null)
+  Future<ReviewList> getReviews(int courseId, {String? token, int size = 20}) async {
+    final json = await _send('GET', '/courses/$courseId/reviews', query: {'size': '$size'}, headers: _auth(token));
+    return ReviewList.fromJson(json as Map<String, dynamic>);
+  }
+
+  /// 내 후기 쓰기·고치기 `PUT /courses/{id}/reviews/mine` (한 코스에 한 사람 하나 — 다시 쓰면 고쳐짐)
+  Future<Review> putMyReview(int courseId, {required String token, required double rating, String body = '', String nickname = ''}) async {
+    final json = await _send('PUT', '/courses/$courseId/reviews/mine',
+        body: {'rating': rating, 'body': body.trim(), 'nickname': nickname.trim()}, headers: _auth(token));
+    return Review.fromJson(json as Map<String, dynamic>);
+  }
+
+  /// 내 후기 지우기 `DELETE /courses/{id}/reviews/mine` (없어도 204)
+  Future<void> deleteMyReview(int courseId, {required String token}) =>
+      _send('DELETE', '/courses/$courseId/reviews/mine', headers: _auth(token));
+
+  /// 로그인 토큰은 요청 헤더에만 싣습니다(주소·본문에 넣지 않음).
+  Map<String, String> _auth(String? token) =>
+      (token == null || token.isEmpty) ? const {} : {'Authorization': 'Bearer $token'};
 
   /// 러닝 코스가 지나는 오름 이름들 `GET /oreums?has_course=true` — 검색 칸 추천용
   Future<List<String>> getOreumNames() async {

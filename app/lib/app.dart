@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 
 import 'api/api_client.dart';
+import 'auth/auth_service.dart';
 import 'app_scope.dart';
 import 'brand.dart';
 import 'controllers/course_marks_controller.dart';
@@ -16,8 +17,11 @@ import 'theme.dart';
 
 /// 앱의 뿌리. api·저장소·공유를 밖에서 받으므로 테스트에서 가짜를 넣을 수 있습니다.
 class JejuApp extends StatefulWidget {
-  const JejuApp({super.key, required this.api, this.history, this.marksStore, this.profileStore, this.shareFn, this.shareFileFn, this.locateFn, this.askWelcome = false});
+  const JejuApp({super.key, required this.api, this.history, this.marksStore, this.profileStore, this.shareFn, this.shareFileFn, this.locateFn, this.auth, this.askWelcome = false});
   final ApiClient api;
+
+  /// 로그인 상태 (없으면 로그인 없는 상태 — 테스트 기본)
+  final AuthService? auth;
 
   /// 없으면 휴대폰에 저장(shared_preferences)
   final SearchHistoryStore? history;
@@ -49,6 +53,7 @@ class _JejuAppState extends State<JejuApp> {
   // 즐겨찾기·완주한 코스는 앱 전체가 하나를 함께 씀 — 앱을 켤 때 저장해 둔 표시를 불러옴
   late final CourseMarksController _marks = CourseMarksController(store: widget.marksStore ?? PrefsCourseMarksStore())..load();
   // 내 정보도 앱 전체가 하나를 함께 씀 — 켤 때 저장해 둔 값과 "처음 인사를 봤는지"를 불러옴
+  late final AuthService _auth = widget.auth ?? AuthService.disabled();
   late final ProfileController _profile = ProfileController(store: widget.profileStore ?? PrefsProfileStore())..load();
 
   @override
@@ -65,6 +70,7 @@ class _JejuAppState extends State<JejuApp> {
       history: _history,
       marks: _marks,
       profile: _profile,
+      auth: _auth,
       shareFn: widget.shareFn,
       shareFileFn: widget.shareFileFn,
       locateFn: widget.locateFn,

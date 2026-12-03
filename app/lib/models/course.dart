@@ -54,6 +54,8 @@ class CourseSummary {
   final List<Pt> shape; // 그 코스의 실제 길을 48점 안팎으로 줄인 것 [경도, 위도]
   final String access; // 출입 상태: 출입 금지 · 사유지 주의 · 일부 통제 · 확인됨 · 확인 안 됨
   final List<AccessNote> accessNotes; // 그렇게 정한 근거
+  final double? ratingAvg; // 후기 별점 평균(소수 한 자리). 후기가 없으면 null
+  final int reviewCount; // 후기 수
 
   const CourseSummary({
     required this.id,
@@ -78,6 +80,8 @@ class CourseSummary {
     this.shape = const [],
     this.access = '확인 안 됨',
     this.accessNotes = const [],
+    this.ratingAvg,
+    this.reviewCount = 0,
   });
 
   factory CourseSummary.fromJson(Map<String, dynamic> j) => CourseSummary(
@@ -104,6 +108,9 @@ class CourseSummary {
     // 서버가 옛 모양(access 없음)으로 답해도 깨지지 않게 기본값
     access: j['access'] as String? ?? '확인 안 됨',
     accessNotes: [for (final n in (j['access_notes'] as List? ?? const [])) AccessNote.fromJson(n as Map<String, dynamic>)],
+    // 옛 서버(후기 기능 전)는 이 칸이 없음 → 후기 없음으로
+    ratingAvg: (j['rating_avg'] as num?)?.toDouble(),
+    reviewCount: j['review_count'] as int? ?? 0,
   );
 
   /// 중심 오름 이름 (사진 설명에 씀)
@@ -139,6 +146,8 @@ class Course extends CourseSummary {
         shape: s.shape,
         access: s.access,
         accessNotes: s.accessNotes,
+        ratingAvg: s.ratingAvg,
+        reviewCount: s.reviewCount,
       );
 
   factory Course.fromJson(Map<String, dynamic> j) =>

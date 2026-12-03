@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../app_scope.dart';
 import '../profile.dart';
 import '../brand.dart';
+import '../controllers/course_marks_controller.dart';
 import '../controllers/courses_controller.dart';
 import '../format.dart';
 import '../models/course.dart';
@@ -34,11 +35,21 @@ class _CoursesScreenState extends State<CoursesScreen> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _c ??= CoursesController(api: AppScope.of(context).api, history: AppScope.of(context).history)..start();
+    if (_c == null) {
+      final scope = AppScope.of(context);
+      _marks = scope.marks..addListener(_onMarks);
+      _c = CoursesController(api: scope.api, history: scope.history, fav: scope.marks.fav)..start();
+    }
   }
+
+  CourseMarksController? _marks;
+
+  /// ♥ 를 누르면(이 화면이든 상세든) 목록을 다시 받아 즐겨찾기를 맨 위로
+  void _onMarks() => _c?.setFav(_marks!.fav);
 
   @override
   void dispose() {
+    _marks?.removeListener(_onMarks);
     _c?.dispose();
     super.dispose();
   }

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jeju_hanbakwi/app.dart';
 import 'package:jeju_hanbakwi/app_scope.dart';
+import 'package:jeju_hanbakwi/auth/auth_service.dart';
 import 'package:jeju_hanbakwi/controllers/course_marks_controller.dart';
 import 'package:jeju_hanbakwi/controllers/profile_controller.dart';
 import 'package:jeju_hanbakwi/profile.dart';
@@ -74,6 +75,7 @@ void main() {
         history: MemorySearchHistoryStore(),
         marks: marks,
         profile: ProfileController(store: MemoryProfileStore()),
+        auth: AuthService.disabled(),
         shareFn: (text, subject) async => shared.add(text),
         child: MaterialApp(theme: buildTheme(), home: const CourseDetailScreen(courseId: 1)),
       ),
