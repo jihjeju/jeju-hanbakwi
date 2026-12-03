@@ -4,7 +4,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, Navigation } from "lucide-react";
-import { CourseCard, DifficultyBadge } from "@/components/CourseCard";
+import { AccessInfo } from "@/components/AccessInfo";
+import { AccessBadge, CourseCard, DifficultyBadge } from "@/components/CourseCard";
 import { CourseRouteView } from "@/components/CourseRouteView";
 import { CourseArt } from "@/components/CourseArt";
 import { CourseActions } from "@/components/CourseActions";
@@ -69,6 +70,7 @@ export default async function CoursePage({ params }: Props) {
           <div className="flex items-center gap-2 text-sm text-muted">
             <span>{kindLabel(course.kind)}</span>
             <DifficultyBadge value={course.difficulty} />
+            {course.access && <AccessBadge value={course.access} />}
           </div>
           <h1 className="text-2xl font-extrabold md:text-3xl">{course.name}</h1>
           <ul className="flex flex-wrap gap-1.5" aria-label="지나는 오름">
@@ -90,6 +92,9 @@ export default async function CoursePage({ params }: Props) {
           className="aspect-[4/3] w-full rounded-card"
         />
       </div>
+
+      {/* 달려도 되는지: 자연휴식년제·사유지 등 근거와 출처 (근거가 없으면 "확인 안 됨") */}
+      <AccessInfo access={course.access} notes={course.access_notes} />
 
       <dl className="grid grid-cols-3 gap-2 md:grid-cols-6">
         {stats.map((s) => (

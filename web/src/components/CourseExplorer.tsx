@@ -90,7 +90,11 @@ export function CourseExplorer({ courses, total, source, center, filters, picked
             {pending ? "불러오는 중..." : `더 보기 (${Math.min(LIST_SIZE, total - courses.length)}개 더)`}
           </button>
         )}
-        <p className="pt-2 text-xs text-muted">{source}</p>
+        <p className="pt-2 text-xs text-muted">
+          자연휴식년제로 출입 금지인 코스는 뺐어요. 코스는 지도 자료로 자동으로 만들어 대부분 아직 실제로 확인하지 않았으니
+          현장 안내판을 따라 주세요.
+        </p>
+        <p className="text-xs text-muted">{source}</p>
       </section>
     </div>
   );

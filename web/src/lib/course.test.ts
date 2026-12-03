@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
+  ACCESS_HELP,
+  accessTone,
+  isLink,
+  LIST_ACCESS,
+  showAccessOnCard,
   DEFAULT_POSITION,
   difficultyTone,
   directionsUrl,
@@ -250,5 +255,26 @@ describe("검색어", () => {
   it("주소의 q 를 필터로", () => {
     expect(parseFilters({ q: " 다랑쉬 " }).q).toBe("다랑쉬");
     expect(parseFilters({ q: ["a", "b"] }).q).toBe(""); // 같은 이름이 두 번이면 무시
+  });
+});
+
+describe("출입 상태", () => {
+  it("목록은 출입 금지만 빼고 부름", () => {
+    expect(LIST_ACCESS).not.toContain("출입 금지");
+    expect(LIST_ACCESS).toHaveLength(4);
+  });
+  it("배지 색 · 카드에는 알릴 것만 · 모든 상태에 설명", () => {
+    expect(accessTone("출입 금지")).toBe("closed");
+    expect(accessTone("사유지 주의")).toBe("caution");
+    expect(accessTone("일부 통제")).toBe("caution");
+    expect(accessTone("확인됨")).toBe("ok");
+    expect(accessTone("확인 안 됨")).toBe("unknown");
+    expect(showAccessOnCard("확인 안 됨")).toBe(false);
+    expect(showAccessOnCard("사유지 주의")).toBe(true);
+    expect(Object.keys(ACCESS_HELP)).toHaveLength(5);
+  });
+  it("출처가 주소일 때만 링크", () => {
+    expect(isLink("https://www.khan.co.kr/article/1")).toBe(true);
+    expect(isLink("OpenStreetMap")).toBe(false);
   });
 });

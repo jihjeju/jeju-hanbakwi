@@ -1,12 +1,12 @@
 // 코스 카드 한 장. 목록과 "같은 오름의 다른 코스"에서 같이 씁니다.
 import Link from "next/link";
 import { Clock, MapPin, TrendingUp } from "lucide-react";
-import { difficultyTone, formatAway, formatDistance, kindLabel } from "@/lib/course";
+import { accessTone, difficultyTone, formatAway, formatDistance, kindLabel, showAccessOnCard } from "@/lib/course";
 import type { CourseSummary } from "@/lib/types";
 import { CourseArt } from "./CourseArt";
 import { CourseMarkBadges } from "./CourseMarkBadges";
 import { PersonalMinutes } from "./PersonalStats";
-import { card, difficultyBadge } from "./ui";
+import { accessBadge, card, difficultyBadge } from "./ui";
 
 type Props = {
   course: CourseSummary;
@@ -21,6 +21,13 @@ export function DifficultyBadge({ value }: { value: string }) {
     <span className={`rounded-pill px-2.5 py-0.5 text-xs font-bold ${difficultyBadge[difficultyTone(value)]}`}>
       {value}
     </span>
+  );
+}
+
+/** 출입 상태 배지 (출입 금지 · 사유지 주의 · 일부 통제 · 확인됨 · 확인 안 됨) */
+export function AccessBadge({ value }: { value: string }) {
+  return (
+    <span className={`rounded-pill px-2.5 py-0.5 text-xs font-bold ${accessBadge[accessTone(value)]}`}>{value}</span>
   );
 }
 
@@ -44,6 +51,8 @@ export function CourseCard({ course, index, myPosition = false, highlight = fals
           <div className="flex items-center gap-2 text-xs text-muted">
             <span>{kindLabel(course.kind)}</span>
             <DifficultyBadge value={course.difficulty} />
+            {/* 서버가 옛 모양(access 없음)으로 답해도 깨지지 않게 */}
+            {course.access && showAccessOnCard(course.access) && <AccessBadge value={course.access} />}
             <CourseMarkBadges id={course.id} />
           </div>
           <h3 className="truncate font-bold">{course.name}</h3>

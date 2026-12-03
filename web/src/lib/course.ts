@@ -1,6 +1,6 @@
 // 러닝 코스 화면에서 쓰는 순수 함수(같은 입력 → 같은 출력). 화면 없이 테스트합니다(course.test.ts).
 
-import type { Course, CourseSummary, Difficulty, ViaOreum } from "./types";
+import type { Access, Course, CourseSummary, Difficulty, ViaOreum } from "./types";
 
 /** 거리 칩. value 는 서버 /courses 의 band 값과 같습니다. */
 export const BANDS = [
@@ -122,6 +122,38 @@ export function formatAway(m: number | null, myPosition: boolean): string {
 
 export function kindLabel(kind: string): string {
   return kind === "link" ? "오름 잇기" : "오름 둘레";
+}
+
+/**
+ * 목록·지도·추천에 부르는 출입 상태: "출입 금지"(자연휴식년제 등)만 뺍니다. 서버 /courses?access=
+ * 확인된 코스가 아직 적어서 "확인됨"만 보여 주면 목록이 비기 때문에, 나머지는 배지로 알립니다.
+ */
+export const LIST_ACCESS: Access[] = ["사유지 주의", "일부 통제", "확인됨", "확인 안 됨"];
+
+/** 출입 상태 → 배지 색 이름 (components/ui.ts accessBadge) */
+export function accessTone(a: string): "closed" | "caution" | "ok" | "unknown" {
+  if (a === "출입 금지") return "closed";
+  if (a === "사유지 주의" || a === "일부 통제") return "caution";
+  return a === "확인됨" ? "ok" : "unknown";
+}
+
+/** 카드에는 알릴 것이 있을 때만 배지 (대부분인 "확인 안 됨"까지 붙이면 배지가 눈에 안 띔) */
+export function showAccessOnCard(a: string): boolean {
+  return a !== "확인 안 됨";
+}
+
+/** 상세 화면의 출입 상태 설명 */
+export const ACCESS_HELP: Record<Access, string> = {
+  "출입 금지": "자연휴식년제 등으로 지금은 들어갈 수 없는 오름을 지나요. 목록과 추천에서는 뺐어요.",
+  "사유지 주의": "땅 주인이 출입을 막았거나 '출입 금지·사유'로 표시된 길을 지나요. 현장 안내판을 꼭 확인하세요.",
+  "일부 통제": "지나는 오름의 정상부 등 일부가 닫혀 있어요. 둘레 길은 대개 지날 수 있지만 통제 구역에는 들어가지 마세요.",
+  "확인됨": "근거를 보고 달릴 수 있다고 확인한 코스예요. 그래도 현장 안내를 따라 주세요.",
+  "확인 안 됨": "지도 자료로 자동으로 만든 코스라 아직 실제로 확인하지 않았어요. 막힌 길이 있으면 현장 안내를 따라 주세요.",
+};
+
+/** 근거 출처를 링크로 걸 수 있는가 (OSM 근거는 주소가 아니라 "OpenStreetMap") */
+export function isLink(source: string): boolean {
+  return /^https?:\/\//.test(source);
 }
 
 /** 난이도 → globals.css 의 색 토큰 이름 (easy · normal · hard) */

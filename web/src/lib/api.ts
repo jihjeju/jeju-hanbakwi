@@ -3,7 +3,7 @@
 // 이 함수들은 Next 서버(서버 컴포넌트)에서 실행됩니다. 브라우저가 아니라 Next 서버가 api 를 부르므로
 // api 의 CORS 허용 목록에 이 사이트 주소를 넣지 않아도 됩니다.
 
-import { LIST_SIZE, type CourseFilters } from "./course";
+import { LIST_ACCESS, LIST_SIZE, type CourseFilters } from "./course";
 import { buildQuery } from "./format";
 import type { Course, CourseList, CourseSummary } from "./types";
 
@@ -37,7 +37,7 @@ async function getJson<T>(path: string, revalidateSeconds: number): Promise<T> {
   return (await res.json()) as T;
 }
 
-/** 코스 목록 (거리 칩·난이도·정렬·기준 위치) */
+/** 코스 목록 (거리 칩·난이도·정렬·기준 위치). 출입 금지 코스는 빼고 받습니다(LIST_ACCESS). */
 export function getCourses(f: Partial<CourseFilters> & { oreum_id?: number }, size = LIST_SIZE): Promise<CourseList> {
   const query = buildQuery({
     band: f.band,
@@ -47,6 +47,7 @@ export function getCourses(f: Partial<CourseFilters> & { oreum_id?: number }, si
     lng: f.lng,
     oreum_id: f.oreum_id,
     q: f.q,
+    access: LIST_ACCESS.join(","),
     size,
   });
   return getJson<CourseList>(`/courses${query}`, 600);

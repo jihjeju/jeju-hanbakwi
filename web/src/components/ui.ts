@@ -23,3 +23,11 @@ export const difficultyBadge = {
   normal: "bg-normal/15 text-normal-ink",
   hard: "bg-hard/10 text-hard",
 } as const;
+
+/** 출입 상태 배지 색 (lib/course.ts accessTone 의 결과별) */
+export const accessBadge = {
+  closed: "bg-hard text-white",
+  caution: "bg-normal/15 text-normal-ink",
+  ok: "bg-primary-soft text-primary",
+  unknown: "border border-line bg-sand text-muted",
+} as const;
