@@ -1,13 +1,11 @@
-// 달리기 중 휴대폰 기능: 음성 안내 · 진동 · 화면 꺼짐 방지.
+// 달리기 중 휴대폰 기능: 음성 안내 · 진동. (화면은 켜 두지 않음 — 화면을 꺼도 locate.dart 의 deviceTrack 이 계속 기록하므로 배터리를 아낌)
 // 컨트롤러는 RunDevice 모양만 알고, 실제 휴대폰 기능은 DeviceRunDevice 한 곳에 둡니다(테스트에서는 기록만 하는 가짜).
 import 'package:flutter/services.dart';
 import 'package:flutter_tts/flutter_tts.dart';
-import 'package:wakelock_plus/wakelock_plus.dart';
 
 abstract class RunDevice {
   Future<void> speak(String text);
   Future<void> vibrate();
-  Future<void> keepScreenOn(bool on);
 }
 
 /// 실제 휴대폰. 기능이 안 되는 휴대폰(음성 엔진 없음 등)이어도 달리기 기록은 계속되도록 실패는 조용히 넘어갑니다.
@@ -35,13 +33,6 @@ class DeviceRunDevice implements RunDevice {
         await HapticFeedback.vibrate();
         await Future<void>.delayed(const Duration(milliseconds: 250));
       }
-    } catch (_) {}
-  }
-
-  @override
-  Future<void> keepScreenOn(bool on) async {
-    try {
-      await (on ? WakelockPlus.enable() : WakelockPlus.disable());
     } catch (_) {}
   }
 }

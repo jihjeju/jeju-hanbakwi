@@ -1,6 +1,7 @@
 // Flutter 3.47+ 는 material.dart 사용 중단을 알립니다. 지도(flutter_map)가 아직 이것을 써서 함께 둡니다.
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../app_scope.dart';
 import '../controllers/run_controller.dart';
@@ -8,6 +9,7 @@ import '../locate.dart';
 import '../models/course.dart';
 import '../run.dart';
 import '../run_device.dart';
+import '../format.dart' show directionsUrl, formatDistance;
 import '../theme.dart';
 import '../widgets/run_map.dart';
 
@@ -165,7 +167,7 @@ class _Running extends StatelessWidget {
                 ],
                 const SizedBox(height: 8),
                 Text(
-                  '화면을 켜 둔 동안만 기록해요(앱을 내리거나 화면을 끄면 멈춰요). 달리는 동안 화면이 꺼지지 않아요. '
+                  '화면을 끄거나 앱을 내려도 계속 기록해요(알림 줄에 "달리기 기록 중"이 보여요). 휴대폰은 주머니에 넣고 달리세요. '
                   '1km 마다 음성으로 알려 주고, 코스에서 50m 넘게 벗어나면 진동으로 알려요.',
                   textAlign: TextAlign.center,
                   style: TextStyle(fontSize: 11, color: AppColors.muted),
@@ -196,6 +198,40 @@ class _Controls extends StatelessWidget {
             const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)),
             const SizedBox(width: 10),
             const Expanded(child: Text('GPS 를 잡는 중이에요...', style: TextStyle(fontWeight: FontWeight.w700))),
+            TextButton(onPressed: c.finish, child: const Text('취소')),
+          ],
+        );
+      case RunPhase.away:
+        // 출발점에서 멀 때: 길 안내 · 여기서 시작 · 취소. 걸어가서 가까워지면 문구가 "출발점에 왔어요"로 바뀜
+        final m = c.awayM ?? 0;
+        final near = m <= startNearM;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              near ? '출발점에 왔어요. 달리기 시작을 눌러 주세요.' : '출발점까지 ${formatDistance(m)} 떨어져 있어요.\n출발점에서 시작해야 거리와 완주가 맞게 기록돼요.',
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                if (!near) ...[
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      style: outline,
+                      onPressed: () => launchUrl(Uri.parse(directionsUrl(c.course.name, c.course.startLat, c.course.startLng)), mode: LaunchMode.externalApplication),
+                      icon: const Icon(Icons.navigation),
+                      label: const Text('출발점 길 안내'),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                ],
+                Expanded(
+                  child: FilledButton.icon(style: big, onPressed: c.startHere, icon: const Icon(Icons.directions_run), label: Text(near ? '달리기 시작' : '여기서 시작')),
+                ),
+              ],
+            ),
             TextButton(onPressed: c.finish, child: const Text('취소')),
           ],
         );

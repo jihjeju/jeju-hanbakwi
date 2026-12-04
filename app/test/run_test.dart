@@ -22,18 +22,15 @@ import 'package:jeju_hanbakwi/theme.dart';
 
 import 'support.dart';
 
-/// 음성·진동·화면 켜 둠을 기록만 하는 가짜 휴대폰
+/// 음성·진동을 기록만 하는 가짜 휴대폰
 class FakeDevice implements RunDevice {
   final said = <String>[];
   int vibrations = 0;
-  bool screenOn = false;
 
   @override
   Future<void> speak(String text) async => said.add(text);
   @override
   Future<void> vibrate() async => vibrations++;
-  @override
-  Future<void> keepScreenOn(bool on) async => screenOn = on;
 }
 
 const lng0 = 126.35, lat0 = 33.36;
@@ -135,7 +132,6 @@ void main() {
       expect(c.phase, RunPhase.starting);
       await moveTo(lng0, lat0);
       expect(c.phase, RunPhase.running);
-      expect(device.screenOn, isTrue);
       for (var i = 1; i <= 40; i++) {
         await moveTo(lng0, lat0 + step * i);
       }
@@ -154,7 +150,6 @@ void main() {
       expect(c.phase, RunPhase.finished);
       expect(c.completed, isTrue);
       expect(completedIds, [7]);
-      expect(device.screenOn, isFalse);
     });
 
     test('코스에서 연속으로 벗어나면 진동·음성, 돌아오면 닫힘. 덜 달리고 끝내면 완주 아님', () async {
@@ -220,6 +215,34 @@ void main() {
       expect(c.gpsWarning, isNull);
       expect(c.distance, 0);
     });
+
+    test('출발점에서 멀면 기록하지 않고 거리를 알려 줌 → 출발점에 오면 그때부터, 여기서 시작도 가능', () async {
+      c.startRun();
+      await moveTo(lng0, lat0 - step * 10); // 출발점 남쪽 556m
+      expect(c.phase, RunPhase.away);
+      expect(c.awayM, closeTo(556, 5));
+      expect(device.said, contains('출발점에서 떨어져 있어요'));
+      await moveTo(lng0, lat0 - step * 8);
+      expect(c.distance, 0); // 다가오는 길은 재지 않음
+      expect(c.elapsed, Duration.zero);
+      await moveTo(lng0, lat0 - step * 2); // 111m: 가까워짐
+      expect(c.phase, RunPhase.away);
+      expect(isFarFromStart(c.me!, testCourse().path.first), isFalse);
+      c.startHere();
+      expect(c.phase, RunPhase.running);
+      expect(c.awayM, isNull);
+      await moveTo(lng0, lat0 - step);
+      expect(c.distance, closeTo(55.6, 1)); // 시작을 누른 자리부터
+    });
+
+    test('출발점에서 먼 채로 취소하면 준비 상태로', () async {
+      c.startRun();
+      await moveTo(lng0, lat0 - step * 10);
+      c.finish();
+      expect(c.phase, RunPhase.ready);
+      expect(c.awayM, isNull);
+      expect(completedIds, isEmpty);
+    });
   });
 
   group('화면', () {
@@ -248,7 +271,7 @@ void main() {
       final marks = CourseMarksController(store: MemoryCourseMarksStore());
       await tester.pumpWidget(wrap(RunScreen(course: testCourse(), track: () => gps.stream, device: device), marks));
       expect(find.text('GPS 를 잡는 중이에요...'), findsOneWidget);
-      expect(find.textContaining('화면을 켜 둔 동안만 기록해요'), findsOneWidget);
+      expect(find.textContaining('화면을 끄거나 앱을 내려도 계속 기록해요'), findsOneWidget);
 
       var t = DateTime.now();
       Future<void> at(double lng, double lat) async {
@@ -279,6 +302,21 @@ void main() {
       expect(find.text('달리기 기록'), findsOneWidget);
       expect(find.textContaining('이번엔 완주로 치지 않았어요'), findsOneWidget); // 거의 안 달림
       expect(marks.isRan(7), isFalse);
+      unawaited(gps.close());
+    });
+
+    testWidgets('출발점에서 멀면 거리 · 길 안내 · 여기서 시작 · 취소를 보여 줌', (tester) async {
+      final gps = StreamController<Fix>();
+      final marks = CourseMarksController(store: MemoryCourseMarksStore());
+      await tester.pumpWidget(wrap(RunScreen(course: testCourse(), track: () => gps.stream, device: FakeDevice()), marks));
+      gps.add((at: <double>[lng0, lat0 - step * 10], time: DateTime.now()));
+      await tester.pump();
+      expect(find.textContaining('출발점까지 556m 떨어져 있어요'), findsOneWidget);
+      expect(find.text('출발점 길 안내'), findsOneWidget);
+      expect(find.text('취소'), findsOneWidget);
+      await tester.tap(find.text('여기서 시작'));
+      await tester.pump();
+      expect(find.text('일시정지'), findsOneWidget);
       unawaited(gps.close());
     });
 

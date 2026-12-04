@@ -19,6 +19,10 @@ const int backOnCourseAfter = 2;
 const double finishRatio = 0.9;
 const double finishNearStartM = 100;
 
+/// "달리기 시작" 때 출발점에서 이보다 멀면 바로 기록하지 않고 출발점 안내를 먼저 보여 줌
+/// (집에서 누르면 그 자리부터 기록돼 완주 판정도 맞지 않았음). GPS 오차·주차장 거리를 생각해 넉넉히 300m
+const double startNearM = 300;
+
 /// GPS 잡음 거르기: 이보다 짧게 움직이면 제자리 흔들림으로 보고 거리에 넣지 않음,
 /// 이보다 빠르면(초속 m) 튄 값으로 보고 버림 (초속 12m = 시속 43km, 사람이 달릴 수 없는 빠르기)
 const double minStepM = 5;
@@ -92,6 +96,9 @@ double? currentPace(List<Split> splits, {double window = 200}) {
 /// 완주 판정: 코스 거리의 90% 이상 달렸고, 끝낸 자리가 출발점 근처인지
 bool isCourseFinished({required double runM, required int courseM, required Pt? last, required Pt start}) =>
     courseM > 0 && runM >= courseM * finishRatio && last != null && distanceM(last, start) <= finishNearStartM;
+
+/// 출발점에서 먼지 (시작 전 안내용)
+bool isFarFromStart(Pt here, Pt start) => distanceM(here, start) > startNearM;
 
 /// 화면용 시간: 6:20 · 1:02:03
 String formatClock(Duration d) {

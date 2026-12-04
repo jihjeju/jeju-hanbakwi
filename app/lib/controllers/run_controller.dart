@@ -9,8 +9,8 @@ import '../run.dart';
 import '../run_device.dart';
 import 'safe_notifier.dart';
 
-/// 달리기 단계: 준비 → GPS 잡는 중 → 달리는 중 ⇄ 일시정지 → 끝
-enum RunPhase { ready, starting, running, paused, finished }
+/// 달리기 단계: 준비 → GPS 잡는 중 → (출발점에서 멀면: 출발점 안내) → 달리는 중 ⇄ 일시정지 → 끝
+enum RunPhase { ready, starting, away, running, paused, finished }
 
 /// 달리기 기록 상태. 위치 흐름(track)·음성/진동(device)·시계(now)를 밖에서 받아 가짜로 바꿔 시험할 수 있게 했습니다.
 /// 계산은 run.dart 의 순수 함수가 하고, 여기서는 위치가 올 때마다 그것들을 이어 붙입니다.
@@ -32,6 +32,7 @@ class RunController extends ChangeNotifier with SafeNotifier {
   bool voiceOn = true;
   bool offCourse = false;
   bool completed = false; // 끝낼 때 완주로 판정됐는지
+  double? awayM; // 출발점 안내 중: 출발점까지 거리(m). 걸어가면 줄어듦
 
   double distance = 0; // 달린 거리(m)
   Pt? me; // 지금 내 자리
@@ -96,11 +97,19 @@ class RunController extends ChangeNotifier with SafeNotifier {
     notifyListeners();
   }
 
+  /// 출발점 안내 중 "여기서 시작"(또는 출발점에 와서 "달리기 시작"): 지금 자리부터 기록
+  void startHere() {
+    if (phase != RunPhase.away || me == null) return;
+    _begin();
+    _onFix((at: me!, time: _now()));
+  }
+
   /// 끝내기: 기록을 멈추고 완주인지 판정
   void finish() {
-    if (phase == RunPhase.starting) {
+    if (phase == RunPhase.starting || phase == RunPhase.away) {
       _stop();
       phase = RunPhase.ready;
+      awayM = null;
       notifyListeners();
       return;
     }
@@ -125,13 +134,16 @@ class RunController extends ChangeNotifier with SafeNotifier {
     if (phase == RunPhase.finished || phase == RunPhase.ready) return;
     gpsWarning = null;
     me = fix.at;
-    if (phase == RunPhase.starting) {
-      phase = RunPhase.running;
-      _since = _now();
-      _startTicker();
-      device.keepScreenOn(true);
-      _say('달리기를 시작해요');
+    if (phase == RunPhase.starting && isFarFromStart(fix.at, start)) {
+      phase = RunPhase.away; // 바로 기록하지 않고 출발점 안내부터
+      _say('출발점에서 떨어져 있어요');
     }
+    if (phase == RunPhase.away) {
+      awayM = distanceM(fix.at, start);
+      notifyListeners();
+      return;
+    }
+    if (phase == RunPhase.starting) _begin();
     if (phase == RunPhase.paused) {
       notifyListeners();
       return;
@@ -166,9 +178,18 @@ class RunController extends ChangeNotifier with SafeNotifier {
     }
   }
 
+  /// 시간을 흘리기 시작 (첫 위치가 출발점 근처이거나, 출발점 안내에서 "여기서 시작")
+  void _begin() {
+    phase = RunPhase.running;
+    awayM = null;
+    _since = _now();
+    _startTicker();
+    _say('달리기를 시작해요');
+  }
+
   void _onError(Object e) {
     final msg = e is LocateException ? e.message : '위치를 받지 못했어요.';
-    if (phase == RunPhase.starting) {
+    if (phase == RunPhase.starting || phase == RunPhase.away) {
       _stop();
       phase = RunPhase.ready;
       error = msg;
@@ -195,7 +216,6 @@ class RunController extends ChangeNotifier with SafeNotifier {
     _ticker = null;
     _retry?.cancel();
     _retry = null;
-    device.keepScreenOn(false);
   }
 
   @override
