@@ -32,6 +32,19 @@ export const DIFFICULTIES: Difficulty[] = ["쉬움", "보통", "어려움"];
 /** 코스 찾기 목록·지도에 한 번에 보여 줄 코스 수 */
 export const LIST_SIZE = 10;
 
+/** "내 위치 근처"로 볼 거리(곧은 거리, m). 이보다 멀면 "근처에 코스가 없어요" + 가장 가까운 코스 길 안내 — 앱 nearLimitM 과 같음 */
+export const NEAR_LIMIT_M = 5000;
+
+/**
+ * 내 위치 근처에 코스가 없을 때 가장 가까운 코스, 근처에 있으면 null.
+ * ♥ 코스가 맨 위로 올라올 수 있어 첫 칸이 아니라 목록 전체에서 가장 가까운 것을 고릅니다. 거리(away_m)를 모르면 null.
+ */
+export function nearestIfFar<T extends { away_m: number | null }>(courses: T[], limitM = NEAR_LIMIT_M): T | null {
+  let best: T | null = null;
+  for (const c of courses) if (c.away_m !== null && (best === null || c.away_m < best.away_m!)) best = c;
+  return best && best.away_m! > limitM ? best : null;
+}
+
 /** 위치를 모를 때 기준점: 제주시청 */
 export const DEFAULT_POSITION = { lat: 33.4996, lng: 126.5312, label: "제주시청" };
 

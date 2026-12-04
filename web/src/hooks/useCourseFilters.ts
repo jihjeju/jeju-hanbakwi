@@ -33,7 +33,11 @@ export function useCourseFilters(current: CourseFilters) {
     startTransition(() => router.replace(`/${query}`, { scroll: false }));
   }
 
-  /** 브라우저에 내 위치를 묻고, 받으면 가까운 순으로 다시 찾습니다. 위치는 서버에 저장하지 않습니다. */
+  /**
+   * 브라우저에 내 위치를 묻고, 받으면 내 위치에서 가까운 10개를 첫 화면과 같은 모양으로 다시 찾습니다.
+   * (가까운 순으로 바꾸고 검색어도 지움 — 검색 결과 안에서만 가까운 순이면 "내 근처 코스"가 안 보여서. 거리·난이도 칩은 그대로)
+   * 위치는 서버에 저장하지 않습니다.
+   */
   function locateMe() {
     if (!("geolocation" in navigator)) {
       setLocate("unsupported");
@@ -43,7 +47,7 @@ export function useCourseFilters(current: CourseFilters) {
     navigator.geolocation.getCurrentPosition(
       (pos) => {
         setLocate("idle");
-        go({ lat: pos.coords.latitude, lng: pos.coords.longitude, myPosition: true, sort: "near" });
+        go({ lat: pos.coords.latitude, lng: pos.coords.longitude, myPosition: true, sort: "near", q: "" });
       },
       // 실패 이유(권한 거부 · 위치 못 찾음 · 시간 초과)마다 안내를 다르게 보여 줍니다.
       (err) => setLocate(locateFailure(err.code)),

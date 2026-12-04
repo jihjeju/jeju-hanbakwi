@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   ROUTE_MAX_ZOOM,
+  NEAR_LIMIT_M,
+  nearestIfFar,
   routePoints,
   ACCESS_HELP,
   accessTone,
@@ -308,5 +310,28 @@ describe("정렬·별점", () => {
     expect(formatRating(5, 1)).toBe("5.0 (1)");
     expect(formatRating(null, 0)).toBe("");
     expect(formatRating(undefined, undefined)).toBe("");
+  });
+});
+
+describe("nearestIfFar (내 위치 근처에 코스가 없을 때)", () => {
+  const c = (id: number, away_m: number | null) => ({ id, away_m });
+
+  it("5km 안에 코스가 있으면 null", () => {
+    expect(NEAR_LIMIT_M).toBe(5000);
+    expect(nearestIfFar([c(1, 2500), c(2, 7000)])).toBeNull();
+    expect(nearestIfFar([c(1, 5000)])).toBeNull(); // 딱 5km 는 근처
+  });
+
+  it("모두 5km 넘게 멀면 가장 가까운 코스 (♥ 코스가 맨 위에 있어도 목록 전체에서 고름)", () => {
+    expect(nearestIfFar([c(9, 30000), c(1, 12000), c(2, 15000)])).toEqual(c(1, 12000));
+  });
+
+  it("거리를 모르거나 목록이 비면 null", () => {
+    expect(nearestIfFar([c(1, null)])).toBeNull();
+    expect(nearestIfFar([])).toBeNull();
+  });
+
+  it("기준 거리를 바꿀 수 있음", () => {
+    expect(nearestIfFar([c(1, 2500)], 2000)).toEqual(c(1, 2500));
   });
 });

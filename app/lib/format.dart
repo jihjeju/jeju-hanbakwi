@@ -104,6 +104,24 @@ String cleanSearch(String? text) {
   return t.length > 30 ? t.substring(0, 30) : t;
 }
 
+/// "내 위치 근처"로 볼 거리(곧은 거리, m). 이보다 멀면 "근처에 코스가 없어요" + 가장 가까운 코스 길 안내 — 웹 NEAR_LIMIT_M 과 같음
+const int nearLimitM = 5000;
+
+/// 내 위치 근처에 코스가 없을 때 가장 가까운 코스, 근처에 있으면 null.
+/// ♥ 코스가 맨 위로 올라올 수 있어 첫 칸이 아니라 목록 전체에서 가장 가까운 것을 고릅니다. 거리를 모르면 null.
+T? nearestIfFar<T>(List<T> courses, int? Function(T) awayOf, {int limitM = nearLimitM}) {
+  T? best;
+  int? bestM;
+  for (final c in courses) {
+    final m = awayOf(c);
+    if (m != null && (bestM == null || m < bestM)) {
+      best = c;
+      bestM = m;
+    }
+  }
+  return bestM != null && bestM > limitM ? best : null;
+}
+
 /// 출발점 길 안내(카카오맵). 이름과 좌표만 주소에 넣습니다.
 String directionsUrl(String name, double lat, double lng) =>
     'https://map.kakao.com/link/to/${Uri.encodeComponent('$name 출발점')},$lat,$lng';

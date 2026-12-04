@@ -1,6 +1,7 @@
 // Flutter 3.47+ 는 material.dart 사용 중단을 알립니다. 지도(flutter_map)가 아직 이것을 써서 함께 둡니다.
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../app_scope.dart';
 import '../profile.dart';
@@ -165,6 +166,7 @@ class _CoursesScreenState extends State<CoursesScreen> {
                   const SizedBox(height: 16),
                   _ListHeader(c: c),
                   const SizedBox(height: 8),
+                  if (c.nearestFar != null && !c.loading) _FarNotice(course: c.nearestFar!),
                   if (c.loading && c.items.isEmpty)
                     const SizedBox(height: 160, child: LoadingView(message: '러닝 코스를 불러오는 중이에요...'))
                   else if (c.items.isEmpty)
@@ -403,6 +405,56 @@ class _ListHeader extends StatelessWidget {
             ),
           ),
       ],
+    );
+  }
+}
+
+/// 내 위치 근처(5km 안)에 코스가 없을 때: 안내 + 가장 가까운 코스 출발점까지 길 안내(카카오맵, 코스 상세와 같은 기능)
+class _FarNotice extends StatelessWidget {
+  const _FarNotice({required this.course});
+  final CourseSummary course;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: AppColors.accent.withValues(alpha: 0.1),
+        border: Border.all(color: AppColors.accent.withValues(alpha: 0.4)),
+        borderRadius: BorderRadius.circular(AppRadius.card),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.location_off_outlined, size: 18, color: AppColors.accent),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(MyLocationText.noneNear(nearLimitM ~/ 1000), style: const TextStyle(fontWeight: FontWeight.w700)),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text.rich(
+            TextSpan(
+              style: TextStyle(fontSize: 13, color: AppColors.muted),
+              children: [
+                const TextSpan(text: '${MyLocationText.nearest}: '),
+                TextSpan(text: course.name, style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.ink)),
+                TextSpan(text: ' (${formatDistance(course.awayM!)})'),
+              ],
+            ),
+          ),
+          const SizedBox(height: 8),
+          FilledButton.icon(
+            onPressed: () => launchUrl(Uri.parse(directionsUrl(course.name, course.startLat, course.startLng)), mode: LaunchMode.externalApplication),
+            icon: const Icon(Icons.navigation, size: 18),
+            label: const Text(MyLocationText.directions),
+          ),
+        ],
+      ),
     );
   }
 }

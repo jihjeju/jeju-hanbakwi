@@ -79,20 +79,25 @@ class CoursesController extends ChangeNotifier with SafeNotifier {
 
   bool get canMore => picked == null && total > items.length && size < listMax;
 
+  /// 내 위치 기준인데 가장 가까운 코스도 [nearLimitM] 넘게 멀면 그 코스 (목록 위 "근처에 코스가 없어요" + 길 안내). 아니면 null
+  CourseSummary? get nearestFar => usingMyPosition && picked == null ? nearestIfFar(items, (c) => c.awayM) : null;
+
   /// 화면이 처음 열릴 때 한 번
   /// 처음에는 제주시청 기준. 내 위치는 사용자가 지도의 ◎ 버튼으로 켤 때만 씁니다(웹의 "내 위치" 버튼과 같음).
   Future<void> start() async {
     await Future.wait([_loadNames(), _loadSearches(), reload()]);
   }
 
-  /// 내 위치를 찾아 기준으로 삼고 목록을 다시 받음. 찾은 위치(약 10m 단위)를 돌려주고, 못 찾으면 null.
-  /// 지도 ◎ 버튼이 부름 — 지도는 버튼이 직접 내 위치로 옮기므로 기본은 지도를 다시 맞추지 않음([refitMap]).
-  Future<Position?> locateMe({bool refitMap = false}) {
+  /// 내 위치를 찾아 기준으로 삼고, 처음 화면과 같은 모양(가까운 순 10개)으로 목록을 다시 받음.
+  /// 찾은 위치(약 10m 단위)를 돌려주고, 못 찾으면 null. 지도 ◎ 버튼이 부름.
+  /// 검색어·고른 코스·"더 보기"는 처음으로 돌리고(검색 결과 안에서만 가까운 순이면 "내 근처 코스"가 안 보여서),
+  /// 거리·난이도 칩은 그대로 둡니다. 지도는 내 위치 + 새 번호들이 다 보이게 다시 맞춥니다(mapFitVersion).
+  Future<Position?> locateMe() {
     if (locate == null) return Future.value(null);
-    return _locating ??= _locate(locate!, refitMap).whenComplete(() => _locating = null);
+    return _locating ??= _locate(locate!).whenComplete(() => _locating = null);
   }
 
-  Future<Position?> _locate(LocateFn find, bool refitMap) async {
+  Future<Position?> _locate(LocateFn find) async {
     Position? found;
     try {
       final p = await find();
@@ -113,8 +118,13 @@ class CoursesController extends ChangeNotifier with SafeNotifier {
       locateNote = '내 위치를 찾지 못했어요.';
     }
     notifyListeners();
-    // 지도에서 코스를 고른 동안은 "가까운 10개" 목록이라 그대로 두고, "원래 목록으로" 때 새 기준으로 받음
-    if (found != null && picked == null) await reload(refitMap: refitMap);
+    if (found != null) {
+      sort = 'near';
+      q = '';
+      size = listSize;
+      picked = null;
+      await reload(refitMap: true);
+    }
     return found;
   }
 

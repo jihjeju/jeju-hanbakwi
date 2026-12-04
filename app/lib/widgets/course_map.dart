@@ -365,16 +365,15 @@ class _CourseMapState extends State<CourseMap> with SingleTickerProviderStateMix
     return CameraFit.bounds(bounds: LatLngBounds.fromPoints(points), padding: const EdgeInsets.all(28), maxZoom: 13);
   }
 
-  /// 내 위치 버튼: 찾으면 그 둘레(약 1km 안팎, 확대 14)가 보이게 부드럽게 옮김
+  /// 내 위치 버튼: 찾으면 목록이 내 위치에서 가까운 10개로 바뀌고, 지도는 그 번호들과 내 위치가 다 보이게
+  /// 다시 맞춥니다(컨트롤러가 fitVersion 을 올림 → didUpdateWidget). 여기서 따로 옮기면 그 맞춤을 덮어써서 옮기지 않음.
   bool _locating = false; // 버튼을 눌러 찾는 중이면 도는 표시
 
   Future<void> _locate() async {
     setState(() => _locating = true);
-    final p = await widget.onLocate?.call();
+    await widget.onLocate?.call();
     if (!mounted) return;
     setState(() => _locating = false);
-    if (p == null) return;
-    _animateTo(CameraFit.coordinates(coordinates: [LatLng(p.lat, p.lng)], maxZoom: 14, minZoom: 14));
   }
 
   CameraFit _routeFit(List<CourseSummary> cs) =>

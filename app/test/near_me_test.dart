@@ -6,6 +6,7 @@ import 'package:jeju_hanbakwi/app.dart';
 import 'package:jeju_hanbakwi/controllers/courses_controller.dart';
 import 'package:jeju_hanbakwi/format.dart';
 import 'package:jeju_hanbakwi/locate.dart';
+import 'package:jeju_hanbakwi/models/course.dart';
 import 'package:jeju_hanbakwi/search_history.dart';
 
 import 'support.dart';
@@ -112,5 +113,70 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
     expect(find.text('휴대폰 위치가 꺼져 있어요.'), findsOneWidget);
     expect(find.text('내 위치를 쓸 수 없어 거리는 제주시청 기준이에요.'), findsOneWidget);
+  });
+
+  test('내 위치를 켜면 처음 화면과 같은 모양(가까운 순 10개)으로: 검색·고른 코스·더 보기를 처음으로, 지도도 다시 맞춤', () async {
+    final api = FakeApi(courses: courses, total: 30);
+    final c = CoursesController(api: api, locate: () async => (lat: 33.46, lng: 126.52));
+    await c.start();
+    await c.setSort('long');
+    await c.setBand('5-10');
+    await c.search('새별');
+    await c.pick(courses.first);
+    final fit = c.mapFitVersion;
+    await c.locateMe();
+    expect(c.picked, isNull);
+    expect(c.q, '');
+    expect(c.sort, 'near');
+    expect(c.size, listSize);
+    expect(c.band, '5-10'); // 거리·난이도 칩은 그대로
+    expect(api.calls.last, containsPair('sort', 'near'));
+    expect(api.calls.last, containsPair('q', ''));
+    expect(api.calls.last, containsPair('lat', 33.46));
+    expect(c.mapFitVersion, fit + 1);
+  });
+
+  test('nearestIfFar: 5km 안에 코스가 있으면 null, 모두 멀면 목록 전체에서 가장 가까운 코스', () {
+    int? away(CourseSummary c) => c.awayM;
+    expect(nearLimitM, 5000);
+    expect(nearestIfFar([course(id: 1, away: 2500), course(id: 2, away: 7000)], away), isNull);
+    expect(nearestIfFar([course(id: 1, away: 5000)], away), isNull); // 딱 5km 는 근처
+    expect(nearestIfFar([course(id: 9, away: 30000), course(id: 1, away: 12000)], away)?.id, 1); // ♥ 코스가 맨 위여도
+    expect(nearestIfFar([course(id: 1)], away), isNull); // 거리를 모름
+    expect(nearestIfFar(<CourseSummary>[], away), isNull);
+  });
+
+  test('nearestFar: 내 위치 기준이고 근처에 코스가 없을 때만', () async {
+    final far = [course(id: 1, name: '송악산 둘레 코스', away: 9800), course(id: 2, away: 10500)];
+    final c = CoursesController(api: FakeApi(courses: far), locate: () async => (lat: 33.118, lng: 126.267));
+    await c.start();
+    expect(c.nearestFar, isNull); // 제주시청 기준일 때는 안내하지 않음
+    await c.locateMe();
+    expect(c.nearestFar?.name, '송악산 둘레 코스');
+    await c.pick(far.last);
+    expect(c.nearestFar, isNull); // 지도에서 코스를 고른 동안은 "가까운 10개" 목록이라 안내하지 않음
+
+    final near = CoursesController(api: FakeApi(courses: courses), locate: () async => (lat: 33.46, lng: 126.52));
+    await near.start();
+    await near.locateMe();
+    expect(near.nearestFar, isNull);
+  });
+
+  testWidgets('화면: 내 위치 근처에 코스가 없으면 안내 + 가장 가까운 코스 출발점 길 안내', (tester) async {
+    wideView(tester);
+    await tester.pumpWidget(JejuApp(
+      api: FakeApi(courses: [course(id: 1, name: '송악산 둘레 코스', away: 9800)]),
+      history: MemorySearchHistoryStore(),
+      locateFn: () async => (lat: 33.118, lng: 126.267),
+    ));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.text('내 위치 5km 안에 코스가 없어요'), findsNothing);
+    await tester.tap(find.byTooltip('내 위치로'));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('내 위치 5km 안에 코스가 없어요'), findsOneWidget);
+    expect(find.textContaining('송악산 둘레 코스 (9.8km)', findRichText: true), findsOneWidget);
+    expect(find.widgetWithText(FilledButton, '출발점 길 안내'), findsOneWidget);
   });
 }

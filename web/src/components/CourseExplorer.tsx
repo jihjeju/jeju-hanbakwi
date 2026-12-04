@@ -5,16 +5,17 @@
 //  - 지도 번호를 누르면 그 코스가 맨 위, 그 아래에 모든 코스 중 그 코스 출발점에서 가까운 10개(서버에서 찾음)
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { ChevronDown, RotateCcw } from "lucide-react";
+import { ChevronDown, MapPinOff, Navigation, RotateCcw } from "lucide-react";
 import { useCourseFilters } from "@/hooks/useCourseFilters";
 import { syncFavCookie, useCourseMarks } from "@/hooks/useCourseMarks";
-import { LIST_MAX, LIST_SIZE, formatDistance, mapFitKey, courseNo, type CourseFilters } from "@/lib/course";
+import { LIST_MAX, LIST_SIZE, NEAR_LIMIT_M, directionsUrl, formatDistance, mapFitKey, courseNo, nearestIfFar, type CourseFilters } from "@/lib/course";
+import { MY_LOCATION } from "@/lib/brand";
 import type { CourseSummary } from "@/lib/types";
 import { withGwa } from "@/lib/hangul";
 import { CourseCard } from "./CourseCard";
 import { CourseMap } from "./CourseMap";
 import { Empty } from "./States";
-import { btnOutline } from "./ui";
+import { btnOutline, btnPrimary } from "./ui";
 
 type Props = {
   courses: CourseSummary[];
@@ -28,6 +29,8 @@ type Props = {
 export function CourseExplorer({ courses, total, source, center, filters, picked }: Props) {
   const { go, pending } = useCourseFilters(filters);
   const canMore = !picked && total > courses.length && filters.size < LIST_MAX;
+  // 내 위치 기준인데 가장 가까운 코스도 5km 넘게 멀면: 안내 + 그 코스 출발점까지 길 안내
+  const far = filters.myPosition && !picked ? nearestIfFar(courses) : null;
   const router = useRouter();
   const { marks } = useCourseMarks();
   const favKey = marks.fav.join(",");
@@ -72,6 +75,25 @@ export function CourseExplorer({ courses, total, source, center, filters, picked
           <p className="text-xs text-muted" aria-live="polite">
             지도에서 고른 <b className="text-ink">{picked.name}</b>{withGwa(picked.name).slice(picked.name.length)} 가장 가까운 코스 {LIST_SIZE}개예요. (전체 코스 중)
           </p>
+        )}
+        {far && (
+          <div role="status" className="space-y-2 rounded-card border border-accent/40 bg-accent/10 p-3 text-sm">
+            <p className="flex items-center gap-1.5 font-semibold">
+              <MapPinOff size={16} className="text-accent" aria-hidden="true" />
+              {MY_LOCATION.noneNear(NEAR_LIMIT_M / 1000)}
+            </p>
+            <p className="text-muted">
+              {MY_LOCATION.nearest}: <b className="text-ink">{far.name}</b> ({formatDistance(far.away_m!)})
+            </p>
+            <a
+              href={directionsUrl(far.name, far.start_lat, far.start_lng)}
+              target="_blank"
+              rel="noreferrer"
+              className={`${btnPrimary} w-full sm:w-auto`}
+            >
+              <Navigation size={16} aria-hidden="true" /> {MY_LOCATION.directions}
+            </a>
+          </div>
         )}
         {courses.length === 0 ? (
           <Empty title="조건에 맞는 코스가 없어요" hint="거리나 난이도를 바꿔 보세요." />

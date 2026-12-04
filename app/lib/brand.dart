@@ -74,6 +74,13 @@ class OfflineText {
 }
 
 /// 첫 화면 "오늘 달리기 좋은 코스" 카드 (웹 brand.ts 의 TODAY_PICK 과 같음)
+/// 코스 찾기 "내 위치" — 근처에 코스가 없을 때 안내 (웹 brand.ts MY_LOCATION 과 같음)
+class MyLocationText {
+  static String noneNear(int km) => '내 위치 ${km}km 안에 코스가 없어요';
+  static const String nearest = '가장 가까운 코스';
+  static const String directions = '출발점 길 안내';
+}
+
 class TodayPickText {
   static const String title = '오늘 달리기 좋은 코스';
 }

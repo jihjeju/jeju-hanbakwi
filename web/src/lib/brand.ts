@@ -75,6 +75,13 @@ export const COACH = {
   keyHide: "고급 줄 가리기",
 };
 
+/** 코스 찾기 "내 위치" — 근처에 코스가 없을 때 안내 (앱 brand.dart MyLocationText 와 같음) */
+export const MY_LOCATION = {
+  noneNear: (km: number) => `내 위치 ${km}km 안에 코스가 없어요`,
+  nearest: "가장 가까운 코스",
+  directions: "출발점 길 안내",
+};
+
 /** 첫 화면 "오늘 달리기 좋은 코스" 카드 (서버 GET /courses/today) */
 export const TODAY_PICK = {
   title: "오늘 달리기 좋은 코스",
