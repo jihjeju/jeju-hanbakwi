@@ -9,7 +9,9 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../models/course.dart';
 import '../run_nav.dart';
+import '../config.dart';
 import '../theme.dart';
+import '../vworld.dart';
 import 'course_map.dart' show Epsg3857NoRepeat, jejuCameraConstraint, jejuMinZoom, osmTiles;
 
 LatLng _ll(Pt p) => LatLng(p[1], p[0]);
@@ -20,9 +22,10 @@ const double navZoom = 17;
 /// 달리기 "내비 보기": 자동차 길 안내처럼 지도를 뒤로 눕히고(원근) 달리는 방향이 화면 위로 오게 돌림.
 /// 내 자리는 화면 아래쪽(NavLens.meAt)에 세운 화살표로 그림. 손가락으로 끌면 따라가기를 멈추고 둘러보기([onUserMove]),
 /// 두 손가락으로 벌리고 오므리면 확대·축소. 부모가 [follow] 를 다시 켜면 내 자리로 돌아옴.
+/// 바탕은 브이월드 항공사진 + 길·지명 글자(env.json 의 VWORLD_KEY 가 있을 때), 없거나 사진을 못 받으면 그림 지도(OSM).
 /// flutter_map 에 3D 기울이기가 없어서, 눕힌 만큼 더 큰 지도를 그린 뒤 Transform 으로 눕힙니다(계산은 run_nav.dart).
 class NavRunMap extends StatefulWidget {
-  const NavRunMap({super.key, required this.path, required this.segments, required this.me, this.heading, this.pathIndex = 0, this.follow = true, this.onUserMove});
+  const NavRunMap({super.key, required this.path, required this.segments, required this.me, this.heading, this.pathIndex = 0, this.follow = true, this.onUserMove, this.aerialKey});
 
   final List<Pt> path;
   final List<List<Pt>> segments;
@@ -30,6 +33,7 @@ class NavRunMap extends StatefulWidget {
   final double? heading; // 없으면(아직 움직이지 않음) 북쪽이 위
   final int pathIndex;
   final bool follow;
+  final String? aerialKey; // 브이월드 키 (없으면 Config.vworldKey). 시험에서 키 있음·없음을 바꿔 넣으려고
   final VoidCallback? onUserMove; // 손으로 지도를 옮겼을 때 (끌기를 끝낼 때마다 다시 부름 — 자동 돌아오기 시계를 새로)
 
   @override
@@ -45,6 +49,9 @@ class _NavRunMapState extends State<NavRunMap> with SingleTickerProviderStateMix
   late LatLng _fromC = _ll(widget.me), _toC = _fromC;
   late double _fromH = widget.heading ?? 0, _toH = _fromH; // _toH 는 360 을 넘을 수 있음 (가장 짧게 돌려고 펼친 값)
   double _zoom = navZoom;
+  int _aerialFailures = 0; // 항공사진 타일을 못 받은 횟수
+  bool _aerialLoaded = false; // 항공사진을 한 장이라도 받았는지 (받았으면 가끔 실패해도 그대로)
+  bool get _aerial => useAerial(widget.aerialKey ?? Config.vworldKey, failures: _aerialFailures, loadedOnce: _aerialLoaded);
   bool _free = false; // 손으로 옮겨 둘러보는 중 (내 자리를 따라가지 않음)
   late LatLng _anchor = _fromC; // 둘러보는 중 화면 아래쪽 기준점(pivot)에 보이는 곳
   NavLens? _lens; // 손가락 움직임을 지도 움직임으로 바꿀 때 씀 (마지막으로 그린 칸 크기)
@@ -185,12 +192,12 @@ class _NavRunMapState extends State<NavRunMap> with SingleTickerProviderStateMix
                 bottom: 0,
                 // 출처: 눕힌 지도 안에 두면 함께 누워 읽기 어려워서 밖에 작게
                 child: GestureDetector(
-                  onTap: () => launchUrl(Uri.parse('https://www.openstreetmap.org/copyright'), mode: LaunchMode.externalApplication),
+                  onTap: () => launchUrl(Uri.parse(_aerial ? vworldSite : 'https://www.openstreetmap.org/copyright'), mode: LaunchMode.externalApplication),
                   child: ColoredBox(
                     color: AppColors.surface.withValues(alpha: 0.85),
                     child: Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                      child: Text('© OpenStreetMap 기여자', style: TextStyle(fontSize: 11, color: AppColors.muted)),
+                      child: Text(_aerial ? vworldAttribution : '© OpenStreetMap 기여자', style: TextStyle(fontSize: 11, color: AppColors.muted)),
                     ),
                   ),
                 ),
@@ -224,10 +231,14 @@ class _NavRunMapState extends State<NavRunMap> with SingleTickerProviderStateMix
         interactionOptions: const InteractionOptions(flags: InteractiveFlag.none),
       ),
       children: [
-        osmTiles(),
+        if (_aerial) ..._aerialTiles() else osmTiles(),
         PolylineLayer(
           polylines: [
-            if (passed.length >= 2) Polyline(points: passed, color: AppColors.muted.withValues(alpha: 0.55), strokeWidth: 9, strokeCap: StrokeCap.round),
+            if (passed.length >= 2)
+              // 항공사진 위에선 회색이 묻혀서 흰 반투명 + 어두운 테두리
+              _aerial
+                  ? Polyline(points: passed, color: Colors.white.withValues(alpha: 0.7), strokeWidth: 8, borderColor: Colors.black.withValues(alpha: 0.35), borderStrokeWidth: 2, strokeCap: StrokeCap.round)
+                  : Polyline(points: passed, color: AppColors.muted.withValues(alpha: 0.55), strokeWidth: 9, strokeCap: StrokeCap.round),
             if (left.length >= 2)
               Polyline(points: left, color: AppColors.primary, strokeWidth: 12, borderColor: Colors.white, borderStrokeWidth: 4, strokeCap: StrokeCap.round, strokeJoin: StrokeJoin.round),
             for (final seg in widget.segments)
@@ -273,6 +284,25 @@ class _NavRunMapState extends State<NavRunMap> with SingleTickerProviderStateMix
         ),
       ],
     );
+  }
+  /// 브이월드 항공사진 + 길·지명 글자 층. 사진을 한 장도 못 받고 여러 번 실패하면 그림 지도로 돌아감
+  List<Widget> _aerialTiles() {
+    final key = widget.aerialKey ?? Config.vworldKey;
+    void failed(TileImage tile, Object error, StackTrace? stack) {
+      if (_aerialLoaded || !mounted) return;
+      _aerialFailures++;
+      if (_aerialFailures == aerialGiveUpAfter) WidgetsBinding.instance.addPostFrameCallback((_) => mounted ? setState(() {}) : null);
+    }
+
+    Widget seen(BuildContext context, Widget child, TileImage tile) {
+      if (tile.readyToDisplay && !tile.loadError) _aerialLoaded = true;
+      return child;
+    }
+
+    return [
+      TileLayer(urlTemplate: vworldTileUrl(key, VworldLayer.satellite), maxNativeZoom: vworldMaxZoom, errorTileCallback: failed, tileBuilder: seen),
+      TileLayer(urlTemplate: vworldTileUrl(key, VworldLayer.hybrid), maxNativeZoom: vworldMaxZoom),
+    ];
   }
 }
 

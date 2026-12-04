@@ -22,6 +22,10 @@ class Config {
   /// 로컬 확인용 가짜 로그인 토큰(로컬 api 가 받아 주는 값). 있을 때만 "로컬 테스트 로그인" 버튼이 보임.
   /// 배포용 env.json 에는 넣지 않습니다.
   static const String devLoginToken = String.fromEnvironment('DEV_LOGIN_TOKEN');
+
+  /// 브이월드 항공사진 인증키 (달리기 내비 보기 바탕). 타일 주소에 실려 휴대폰에서 바로 부르는 공개용 키라 앱에 넣지만,
+  /// 값은 env.json 에만 적습니다(코드·git 에 적지 않음). 없으면 그림 지도
+  static const String vworldKey = String.fromEnvironment('VWORLD_KEY');
 }
 
 /// 에뮬레이터 안에서 "내 PC" 를 가리키는 특별한 주소. 에뮬레이터 밖(크롬 등)에서는 닿지 않습니다.
