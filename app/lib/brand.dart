@@ -65,3 +65,8 @@ class OfflineText {
   static const String groupEmpty = '코스 상세에서 "오프라인 저장"을 누르면 여기에 모여요. 인터넷 없이도 열 수 있어요.';
   static String banner(String date) => '오프라인 저장본이에요 ($date 저장)';
 }
+
+/// 첫 화면 "오늘 달리기 좋은 코스" 카드 (웹 brand.ts 의 TODAY_PICK 과 같음)
+class TodayPickText {
+  static const String title = '오늘 달리기 좋은 코스';
+}

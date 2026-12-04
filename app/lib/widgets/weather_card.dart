@@ -1,3 +1,5 @@
+import 'dart:async';
+
 // Flutter 3.47+ 는 material.dart 사용 중단을 알립니다. 지도(flutter_map)가 아직 이것을 써서 함께 둡니다.
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
@@ -7,6 +9,9 @@ import '../controllers/weather_controller.dart';
 import '../models/weather.dart';
 import '../theme.dart';
 import '../weather.dart';
+
+/// 날씨 아이콘 (첫 화면 "오늘 달리기 좋은 코스" 카드도 같이 씀)
+IconData weatherIcon(String icon) => _icons[icon] ?? Icons.cloud_outlined;
 
 const _icons = {
   'sun': Icons.wb_sunny_outlined,
@@ -20,9 +25,15 @@ const _icons = {
 /// 코스 상세의 "오늘 달리기 날씨" (웹 components/CourseWeather.tsx 와 같은 내용):
 /// 출발점의 지금 날씨 · 달리기 판단 배지 · 까닭 한 줄 · 앞으로 6시간. 날씨가 늦어도 코스 화면은 먼저 보입니다.
 class WeatherCard extends StatefulWidget {
-  const WeatherCard({super.key, required this.lat, required this.lng});
+  const WeatherCard({super.key, required this.lat, required this.lng, this.minutes, this.clock = jejuNow});
   final double lat;
   final double lng;
+
+  /// 내 페이스로 계산한 이 코스 예상 시간(분). 있으면 "몇 시 전에 출발하세요" 해 줄을 보여 줌
+  final int? minutes;
+
+  /// 지금 제주 시각 (시험에서 바꿔 넣음)
+  final String Function() clock;
 
   @override
   State<WeatherCard> createState() => _WeatherCardState();
@@ -30,6 +41,13 @@ class WeatherCard extends StatefulWidget {
 
 class _WeatherCardState extends State<WeatherCard> {
   WeatherController? _c;
+  Timer? _tick; // 해 줄이 시각에 따라 바뀌게 1분마다 다시 그림
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.minutes != null) _tick = Timer.periodic(const Duration(minutes: 1), (_) => setState(() {}));
+  }
 
   @override
   void didChangeDependencies() {
@@ -39,6 +57,7 @@ class _WeatherCardState extends State<WeatherCard> {
 
   @override
   void dispose() {
+    _tick?.cancel();
     _c?.dispose();
     super.dispose();
   }
@@ -71,7 +90,7 @@ class _WeatherCardState extends State<WeatherCard> {
                 ],
               )
             else
-              _Body(w: c.weather!),
+              _Body(w: c.weather!, sun: widget.minutes == null ? null : sunLine(c.weather!.sun, widget.minutes!, widget.clock())),
           ],
         ),
       ),
@@ -79,17 +98,34 @@ class _WeatherCardState extends State<WeatherCard> {
   }
 }
 
-class _Body extends StatelessWidget {
-  const _Body({required this.w});
-  final Weather w;
+/// 달리기 판단 배지 (좋음 · 조심 · 쉬어요)
+class RunLevelBadge extends StatelessWidget {
+  const RunLevelBadge({super.key, required this.level, this.small = false});
+  final String level;
+  final bool small;
 
   @override
   Widget build(BuildContext context) {
-    final (bg, fg) = switch (w.level) {
+    final (bg, fg) = switch (level) {
       'good' => (AppColors.primarySoft, AppColors.primary),
       'bad' => (AppColors.hard.withValues(alpha: 0.12), AppColors.hard),
       _ => (AppColors.normal.withValues(alpha: 0.18), AppColors.normalInk),
     };
+    return Container(
+      padding: EdgeInsets.symmetric(horizontal: small ? 8 : 10, vertical: small ? 3 : 5),
+      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(AppRadius.pill)),
+      child: Text(runLevelLabel(level), style: TextStyle(fontSize: small ? 11 : 13, fontWeight: FontWeight.w700, color: fg)),
+    );
+  }
+}
+
+class _Body extends StatelessWidget {
+  const _Body({required this.w, this.sun});
+  final Weather w;
+  final ({String text, bool dark})? sun; // 해 한 줄 (없으면 숨김)
+
+  @override
+  Widget build(BuildContext context) {
     final muted = TextStyle(fontSize: 12, color: AppColors.muted);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -109,11 +145,7 @@ class _Body extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 6),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-              decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(AppRadius.pill)),
-              child: Text(runLevelLabel(w.level), style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: fg)),
-            ),
+            RunLevelBadge(level: w.level),
           ],
         ),
         const SizedBox(height: 8),
@@ -126,6 +158,22 @@ class _Body extends StatelessWidget {
         ),
         const SizedBox(height: 8),
         Text(w.advice, style: const TextStyle(fontSize: 13, height: 1.4)),
+        if (sun != null) ...[
+          const SizedBox(height: 6),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(sun!.dark ? Icons.dark_mode_outlined : Icons.wb_twilight, size: 16, color: sun!.dark ? AppColors.hard : AppColors.ink),
+              const SizedBox(width: 5),
+              Expanded(
+                child: Text(
+                  sun!.text,
+                  style: TextStyle(fontSize: 13, height: 1.4, fontWeight: sun!.dark ? FontWeight.w700 : FontWeight.w400, color: sun!.dark ? AppColors.hard : null),
+                ),
+              ),
+            ],
+          ),
+        ],
         if (w.hours.isNotEmpty) ...[
           const SizedBox(height: 10),
           Row(

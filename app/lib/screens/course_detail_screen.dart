@@ -144,7 +144,7 @@ class _Body extends StatelessWidget {
         AccessInfo(access: course.access, notes: course.accessNotes, onOpen: _launch),
         const SizedBox(height: 12),
         // 오늘 달리기 날씨(출발점): 따로 불러와 늦어도 코스 정보는 먼저 보임
-        WeatherCard(lat: course.startLat, lng: course.startLng),
+        WeatherCard(lat: course.startLat, lng: course.startLng, minutes: personalMinutes(course.distanceM, course.ascentM, me)),
         const SizedBox(height: 12),
         GridView.count(
           crossAxisCount: 3,

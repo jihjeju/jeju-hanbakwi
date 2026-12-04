@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ApiError, postChat } from "./api";
+import { ApiError, getTodayCourses, postChat } from "./api";
 
 const body = { message: "쉬운 코스", history: [] };
 const who = { deviceId: "device-0001" };
@@ -45,5 +45,22 @@ describe("코치에게 묻기 postChat", () => {
     const detail = "무료 3번을 다 썼어요. 본인 Gemini 키를 넣으면 계속 쓸 수 있어요.";
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ detail }, { status: 402 })));
     await expect(postChat(body, who)).rejects.toMatchObject({ status: 402, message: detail });
+  });
+});
+
+describe("오늘 달리기 좋은 코스 getTodayCourses", () => {
+  it("기준 위치를 쿼리로 보내고 답을 그대로", async () => {
+    const reply = { level: "good", reason: "날씨가 좋아", now: {}, items: [], source: "날씨" };
+    const fetchMock = vi.fn().mockResolvedValue(Response.json(reply));
+    vi.stubGlobal("fetch", fetchMock);
+    expect(await getTodayCourses(33.4996, 126.5312)).toEqual(reply);
+    expect(String(fetchMock.mock.calls[0][0])).toMatch(/\/courses\/today\?lat=33\.4996&lng=126\.5312$/);
+  });
+
+  it("날씨를 못 받거나(503) 서버가 꺼져 있으면 null — 카드를 숨김", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("{}", { status: 503 })));
+    expect(await getTodayCourses(33.5, 126.53)).toBeNull();
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("fetch failed")));
+    expect(await getTodayCourses(33.5, 126.53)).toBeNull();
   });
 });

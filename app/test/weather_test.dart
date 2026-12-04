@@ -93,4 +93,45 @@ void main() {
     expect(find.text('조심해서 달리기'), findsOneWidget);
     expect(api.weatherCalls.length, 2);
   });
+
+  group('일출·일몰 한 줄 (웹 weather.test.ts 와 같은 답)', () {
+    const sun = SunTimes(sunrise: '2026-12-03T07:22', sunset: '2026-12-03T17:32');
+
+    test('제주 시각은 기기 시간대와 상관없이 UTC+9', () {
+      expect(jejuNow(DateTime.utc(2026, 12, 3, 6, 20, 45)), '2026-12-03T15:20');
+      expect(jejuNow(DateTime.utc(2026, 12, 3, 15, 30)), '2026-12-04T00:30');
+    });
+
+    test('해 지기 전: 예상 시간을 빼고 출발 시각', () {
+      final line = sunLine(sun, 52, '2026-12-03T14:00')!;
+      expect(line.text, '일몰 17:32 · 이 코스는 예상 시간으로 16:40 전에 출발하세요');
+      expect(line.dark, isFalse);
+    });
+
+    test('늦음 · 해가 짐 · 해 뜨기 전 · 아주 긴 코스 · 자료 없음', () {
+      expect(sunLine(sun, 52, '2026-12-03T16:50')!.text, '일몰 17:32 · 지금 출발하면 해가 진 뒤에 끝나요 — 불빛을 챙기세요');
+      expect(sunLine(sun, 52, '2026-12-03T17:32')!.text, '일몰 17:32 · 해가 졌어요 — 밝은 옷·불빛을 챙기세요');
+      expect(sunLine(sun, 52, '2026-12-04T00:10')!.dark, isTrue);
+      expect(sunLine(sun, 52, '2026-12-03T06:00')!.text, contains('일출 07:22'));
+      expect(sunLine(sun, 700, '2026-12-03T08:00')!.dark, isTrue);
+      expect(sunLine(null, 52, '2026-12-03T14:00'), isNull);
+    });
+
+    test('응답의 sun 읽기: 없거나 모양이 다르면 null', () {
+      expect(Weather.fromJson(weatherJson()).sun?.sunset, '2026-12-03T17:32');
+      expect(Weather.fromJson({...weatherJson(), 'sun': null}).sun, isNull);
+      expect(Weather.fromJson({...weatherJson(), 'sun': {'sunrise': 1}}).sun, isNull);
+      final old = weatherJson()..remove('sun'); // 옛 서버
+      expect(Weather.fromJson(old).sun, isNull);
+    });
+
+    testWidgets('카드: 예상 시간을 주면 해 한 줄, 안 주면 없음', (tester) async {
+      await tester.pumpWidget(scope(FakeApi(), WeatherCard(lat: 33.46, lng: 126.52, minutes: 52, clock: () => '2026-12-03T14:00')));
+      await tester.pumpAndSettle();
+      expect(find.text('일몰 17:32 · 이 코스는 예상 시간으로 16:40 전에 출발하세요'), findsOneWidget);
+      await tester.pumpWidget(scope(FakeApi(), const WeatherCard(lat: 33.46, lng: 126.52)));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('일몰'), findsNothing);
+    });
+  });
 }

@@ -270,9 +270,25 @@ class WeatherHour(BaseModel):
     rain_prob: int | None
 
 
+class SunTimes(BaseModel):
+    sunrise: str                 # 2026-12-03T07:22 (제주 시각)
+    sunset: str
+
+
 class Weather(BaseModel):
     now: WeatherNow
     hours: list[WeatherHour]     # 앞으로 6시간
     level: Literal["good", "caution", "bad"]  # 달리기 좋음 · 조심 · 오늘은 쉬기 권함
     advice: str                  # 그 까닭 한 줄
+    sun: SunTimes | None = None  # 오늘 일출·일몰 (모르면 None)
     source: str                  # 출처 (꼭 보여 줌)
+
+
+class TodayCourses(BaseModel):
+    """첫 화면 "오늘 달리기 좋은 코스" (GET /courses/today)"""
+
+    level: Literal["good", "caution", "bad"]  # 기준 위치 날씨의 달리기 판단
+    reason: str                  # 그 코스들을 고른 까닭 한 줄
+    now: WeatherNow
+    items: list[CourseSummary]   # 3개까지
+    source: str                  # 날씨 출처 (꼭 보여 줌)

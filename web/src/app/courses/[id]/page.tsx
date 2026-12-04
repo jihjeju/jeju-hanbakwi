@@ -101,7 +101,11 @@ export default async function CoursePage({ params }: Props) {
 
       {/* 오늘 달리기 날씨(출발점): 날씨가 늦어도 코스 정보는 먼저 보이게 Suspense 로 따로 */}
       <Suspense fallback={<WeatherLoading />}>
-        <CourseWeather weather={getWeather(course.start_lat, course.start_lng)} />
+        <CourseWeather
+          weather={getWeather(course.start_lat, course.start_lng)}
+          distanceM={course.distance_m}
+          ascentM={course.ascent_m}
+        />
       </Suspense>
 
       <dl className="grid grid-cols-3 gap-2 md:grid-cols-6">

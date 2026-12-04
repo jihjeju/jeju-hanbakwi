@@ -123,4 +123,15 @@ export type WeatherNow = {
 };
 export type WeatherHour = Pick<WeatherNow, "time" | "label" | "icon" | "temp" | "wind_ms" | "rain_prob">;
 export type RunLevel = "good" | "caution" | "bad"; // 달리기 좋음 · 조심 · 오늘은 쉬기 권함
-export type Weather = { now: WeatherNow; hours: WeatherHour[]; level: RunLevel; advice: string; source: string };
+export type SunTimes = { sunrise: string; sunset: string }; // 2026-12-03T17:24 (제주 시각)
+export type Weather = {
+  now: WeatherNow;
+  hours: WeatherHour[];
+  level: RunLevel;
+  advice: string;
+  sun?: SunTimes | null; // 오늘 일출·일몰 (모르면 null)
+  source: string;
+};
+
+/** 첫 화면 "오늘 달리기 좋은 코스" (GET /courses/today) — 기준 위치 날씨로 서버가 고른 3개 */
+export type TodayCourses = { level: RunLevel; reason: string; now: WeatherNow; items: CourseSummary[]; source: string };

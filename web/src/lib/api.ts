@@ -16,6 +16,7 @@ import type {
   Review,
   ReviewInput,
   ReviewList,
+  TodayCourses,
   Weather,
 } from "./types";
 
@@ -53,6 +54,15 @@ async function getJson<T>(path: string, revalidateSeconds: number, timeoutMs = 1
 export async function getWeather(lat: number, lng: number): Promise<Weather | null> {
   try {
     return await getJson<Weather>(`/weather${buildQuery({ lat, lng })}`, 600, 8_000);
+  } catch {
+    return null;
+  }
+}
+
+/** 오늘 달리기 좋은 코스(기준 위치 날씨로 서버가 고른 3개). 날씨처럼 10분 기억, 실패하면 null — 첫 화면은 카드를 숨김 */
+export async function getTodayCourses(lat: number, lng: number): Promise<TodayCourses | null> {
+  try {
+    return await getJson<TodayCourses>(`/courses/today${buildQuery({ lat, lng })}`, 600, 8_000);
   } catch {
     return null;
   }

@@ -4,11 +4,12 @@
 import { Cloud, CloudFog, CloudLightning, CloudRain, Droplets, Snowflake, Sun, Wind, type LucideIcon } from "lucide-react";
 import type { Weather, WeatherIcon } from "@/lib/types";
 import { RUN_LEVEL, formatRain, formatTemp, formatWind, hourLabel } from "@/lib/weather";
+import { SunsetLine } from "./SunsetLine";
 import { card } from "./ui";
 
-const ICON: Record<WeatherIcon, LucideIcon> = { sun: Sun, cloud: Cloud, rain: CloudRain, snow: Snowflake, fog: CloudFog, storm: CloudLightning };
+export const ICON: Record<WeatherIcon, LucideIcon> = { sun: Sun, cloud: Cloud, rain: CloudRain, snow: Snowflake, fog: CloudFog, storm: CloudLightning };
 // 판단 배지 색 (클래스 이름을 통째로 적어야 Tailwind 가 CSS 를 만듦)
-const TONE = { primary: "bg-primary-soft text-primary", normal: "bg-normal/15 text-normal-ink", hard: "bg-hard/10 text-hard" };
+export const TONE = { primary: "bg-primary-soft text-primary", normal: "bg-normal/15 text-normal-ink", hard: "bg-hard/10 text-hard" };
 
 function Shell({ children }: { children: React.ReactNode }) {
   return (
@@ -27,7 +28,9 @@ export function WeatherLoading() {
   );
 }
 
-export async function CourseWeather({ weather }: { weather: Promise<Weather | null> }) {
+type Props = { weather: Promise<Weather | null>; distanceM: number; ascentM: number };
+
+export async function CourseWeather({ weather, distanceM, ascentM }: Props) {
   const w = await weather;
   if (!w) {
     return (
@@ -61,6 +64,8 @@ export async function CourseWeather({ weather }: { weather: Promise<Weather | nu
         <span className={`ml-auto rounded-pill px-3 py-1 text-sm font-bold ${TONE[level.tone]}`}>{level.label}</span>
       </div>
       <p className="text-sm">{w.advice}</p>
+      {/* 해 지기 전에 끝나려면 몇 시까지 출발해야 하는지 (내 페이스 · 브라우저 시각) */}
+      <SunsetLine sun={w.sun} distanceM={distanceM} ascentM={ascentM} />
       {w.hours.length > 0 && (
         <ol aria-label="앞으로 6시간" className="grid grid-cols-6 gap-1 text-center text-xs">
           {w.hours.map((h) => {

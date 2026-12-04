@@ -1,11 +1,13 @@
-// 코스 찾기 (첫 화면): 인사 → 거리·난이도 칩, 정렬, 내 위치 → [코스 목록 | 지도] (CourseExplorer)
+// 코스 찾기 (첫 화면): 인사 → 오늘 달리기 좋은 코스(날씨로 고른 3개) → 거리·난이도 칩, 정렬, 내 위치 → [코스 목록 | 지도] (CourseExplorer)
 // 서버 컴포넌트라서 Next 서버가 api 를 불러 목록을 만든 뒤 보냅니다. 필터는 주소의 쿼리에 있습니다.
 // 즐겨찾기(♥)는 쿠키(FAV_COOKIE)로 받아 서버에 넘겨, 고른 정렬을 지킨 채 맨 위에 둡니다.
 import { cookies } from "next/headers";
+import { Suspense } from "react";
 import { CourseExplorer } from "@/components/CourseExplorer";
 import { FilterBar } from "@/components/FilterBar";
 import { ErrorState } from "@/components/States";
-import { getCourse, getCourses } from "@/lib/api";
+import { TodayPick } from "@/components/TodayPick";
+import { getCourse, getCourses, getTodayCourses } from "@/lib/api";
 import { BRAND } from "@/lib/brand";
 import { DEFAULT_POSITION, LIST_SIZE, parseFilters, pickedFirst, summaryOf } from "@/lib/course";
 import { FAV_COOKIE, parseFavCookie } from "@/lib/courseMarks";
@@ -41,6 +43,13 @@ export default async function HomePage({ searchParams }: Props) {
         <h1 className="text-2xl font-extrabold md:text-3xl">{BRAND.greeting}</h1>
         <p className="text-sm text-muted">{BRAND.tagline} — 실제 걷는 길을 따라 출발점으로 돌아오는 한 바퀴 코스예요.</p>
       </section>
+
+      {/* 검색·지도에서 고른 코스를 볼 때는 목록에 집중하게 숨김. 날씨가 늦거나 없으면 아무것도 안 보임 */}
+      {!filters.q && !filters.pick && (
+        <Suspense fallback={null}>
+          <TodayPick today={getTodayCourses(filters.lat, filters.lng)} myPosition={filters.myPosition} />
+        </Suspense>
+      )}
 
       <FilterBar filters={filters} />
 
