@@ -43,6 +43,9 @@ class Coach {
   static const String ruleHelp = 'AI 를 쓸 수 없어 조건으로만 고른 답이에요.';
   // 본인 키 칸은 대부분 쓸 일이 없어 "고급" 으로 작게 (무료를 다 쓰면 크게 열림)
   static const String keyAdvanced = '고급: 무료를 다 쓰면 내 Gemini 키로 계속 묻기';
+  // 평소엔 위 글도 가리고 열쇠 단추만 (누르면 글이 나옴)
+  static const String keyButton = '내 Gemini 키 (고급)';
+  static const String keyHide = '고급 줄 가리기';
   static const String keyHelp =
       '무료 3번을 다 쓰면 본인 키로 계속 물어볼 수 있어요. 키는 이 휴대폰에만 저장되고, 질문할 때만 서버로 보내며 서버에는 저장하지 않아요. 키는 Google AI Studio 에서 만들 수 있어요.';
 }

@@ -29,6 +29,7 @@ class _ChatScreenState extends State<ChatScreen> {
   ChatController? _c;
   final _input = TextEditingController();
   final _keyInput = TextEditingController();
+  bool _showKeyLine = false; // 작은 열쇠 단추를 눌러 "고급" 줄을 꺼냈는지
   final _scroll = ScrollController();
 
   @override
@@ -229,14 +230,32 @@ class _ChatScreenState extends State<ChatScreen> {
   /// 본인 Gemini 키 칸: 키는 이 휴대폰에만 저장, 화면에는 앞·뒤 4자만.
   /// 무료를 다 쓰면 열린 채로 다시 그리도록 needKey 를 key 로 줍니다.
   /// 키가 필요 없을 때(무료가 남고 키도 없음)는 카드 대신 작은 "고급" 줄로: 일반 사용자는 Gemini 키가 뭔지 몰라서.
+  /// 그 줄도 평소엔 가리고 작은 열쇠 단추만 둡니다 — 누르면 줄이 나옴.
   Widget _keyPanel(ChatController c) {
     final big = c.needKey || c.ownKey.isNotEmpty;
+    if (!big && !_showKeyLine) {
+      return Align(
+        alignment: Alignment.centerLeft,
+        child: IconButton(
+          tooltip: Coach.keyButton,
+          icon: Icon(Icons.key, size: 18, color: AppColors.muted),
+          onPressed: () => setState(() => _showKeyLine = true),
+        ),
+      );
+    }
     final tile = ExpansionTile(
       key: ValueKey('key-panel-${c.needKey}'),
       initiallyExpanded: c.needKey,
       shape: const Border(),
       collapsedShape: const Border(),
-      leading: Icon(Icons.key, size: big ? 20 : 16, color: big ? AppColors.primary : AppColors.muted),
+      // 작은 줄에서는 열쇠를 한 번 더 누르면 줄을 다시 가림
+      leading: big
+          ? Icon(Icons.key, size: 20, color: AppColors.primary)
+          : IconButton(
+              tooltip: Coach.keyHide,
+              icon: Icon(Icons.key, size: 18, color: AppColors.muted),
+              onPressed: () => setState(() => _showKeyLine = false),
+            ),
       title: Text(
         c.ownKey.isNotEmpty ? '내 Gemini 키 쓰는 중 (${maskKey(c.ownKey)})' : (big ? '내 Gemini 키 넣기' : Coach.keyAdvanced),
         style: big ? const TextStyle(fontSize: 14, fontWeight: FontWeight.w600) : TextStyle(fontSize: 12, color: AppColors.muted),

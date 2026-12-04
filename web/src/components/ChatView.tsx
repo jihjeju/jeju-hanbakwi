@@ -50,12 +50,43 @@ function BotAnswer({ message }: { message: Extract<ChatMessage, { role: "bot" }>
 /** 본인 Gemini 키 칸: 키는 이 브라우저에만 저장, 화면에는 앞·뒤 4자만 */
 function KeyPanel({ ownKey, saveKey, open }: { ownKey: string; saveKey: (k: string) => void; open: boolean }) {
   const [draft, setDraft] = useState("");
+  const [showLine, setShowLine] = useState(false); // 작은 열쇠 단추를 눌러 "고급" 줄을 꺼냈는지
   const bad = draft.trim() !== "" && !isGeminiKey(draft);
+  // 키가 필요 없을 때는 "고급" 줄도 가리고 열쇠 단추만 — 누르면 줄이 나옴
+  if (!open && !ownKey && !showLine) {
+    return (
+      <button
+        type="button"
+        onClick={() => setShowLine(true)}
+        aria-label={COACH.keyButton}
+        title={COACH.keyButton}
+        className="flex size-11 items-center justify-center rounded-pill text-muted hover:bg-primary-soft hover:text-primary"
+      >
+        <KeyRound size={16} aria-hidden="true" />
+      </button>
+    );
+  }
   return (
     // 키가 필요 없을 때(무료가 남고 키도 없음)는 카드 대신 작은 "고급" 줄로: 일반 사용자는 Gemini 키가 뭔지 몰라서
     <details open={open || undefined} className={open || ownKey ? `${card} p-4 text-sm` : "group px-1 text-sm"}>
       <summary className={`flex min-h-11 cursor-pointer items-center gap-2 ${open || ownKey ? "font-semibold" : "text-xs text-muted"}`}>
-        <KeyRound size={open || ownKey ? 16 : 14} className={open || ownKey ? "text-primary" : ""} aria-hidden="true" />
+        {open || ownKey ? (
+          <KeyRound size={16} className="text-primary" aria-hidden="true" />
+        ) : (
+          // 작은 줄에서는 열쇠를 한 번 더 누르면 줄을 다시 가림 (줄 펼치기는 막음)
+          <button
+            type="button"
+            onClick={(e) => {
+              e.preventDefault();
+              setShowLine(false);
+            }}
+            aria-label={COACH.keyHide}
+            title={COACH.keyHide}
+            className="-ml-3 flex size-11 shrink-0 items-center justify-center rounded-pill hover:bg-primary-soft hover:text-primary"
+          >
+            <KeyRound size={16} aria-hidden="true" />
+          </button>
+        )}
         {ownKey ? `내 Gemini 키 쓰는 중 (${maskKey(ownKey)})` : open ? "내 Gemini 키 넣기" : COACH.keyAdvanced}
       </summary>
       <div className="mt-3 space-y-2">

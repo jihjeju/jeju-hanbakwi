@@ -70,6 +70,9 @@ export const COACH = {
   ruleHelp: "AI 를 쓸 수 없어 조건으로만 고른 답이에요.",
   // 본인 키 칸은 대부분 쓸 일이 없어 "고급" 으로 작게 (무료를 다 쓰면 크게 열림)
   keyAdvanced: "고급: 무료를 다 쓰면 내 Gemini 키로 계속 묻기",
+  // 평소엔 위 글도 가리고 열쇠 단추만 (누르면 글이 나옴)
+  keyButton: "내 Gemini 키 (고급)",
+  keyHide: "고급 줄 가리기",
 };
 
 /** 첫 화면 "오늘 달리기 좋은 코스" 카드 (서버 GET /courses/today) */
