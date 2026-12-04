@@ -18,6 +18,7 @@ import '../widgets/course_card.dart';
 import '../widgets/elevation_chart.dart';
 import '../widgets/course_actions.dart';
 import '../widgets/course_shape.dart';
+import '../widgets/offline_save.dart';
 import '../widgets/reviews_section.dart';
 import '../widgets/route_map.dart';
 import '../widgets/state_views.dart';
@@ -39,7 +40,8 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _c ??= CourseDetailController(api: AppScope.of(context).api, courseId: widget.courseId)..load();
+    final scope = AppScope.of(context);
+    _c ??= CourseDetailController(api: scope.api, courseId: widget.courseId, offline: scope.offline)..load();
   }
 
   @override
@@ -91,6 +93,8 @@ class _Body extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
       children: [
+        // 인터넷이 안 돼 저장본으로 열었음을 맨 위에 알림
+        if (c.offlineSavedAt != null) ...[OfflineBanner(savedAt: c.offlineSavedAt!), const SizedBox(height: 10)],
         Row(
           children: [
             Text(kindLabel(course.kind), style: TextStyle(fontSize: 13, color: AppColors.muted)),
@@ -105,6 +109,9 @@ class _Body extends StatelessWidget {
         const SizedBox(height: 10),
         // ♥ 즐겨찾기 · ✓ 완주 · 공유하기 (이 휴대폰에 저장, 공유는 휴대폰 공유창)
         CourseActions(course: course),
+        const SizedBox(height: 10),
+        // 오프라인 저장(코스 + 둘레 지도 타일) — 오름 안처럼 통신이 약한 곳에서 보려고
+        OfflineSaveCard(courseId: course.id),
         const SizedBox(height: 10),
         Wrap(
           spacing: 6,

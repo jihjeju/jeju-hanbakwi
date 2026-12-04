@@ -5,6 +5,7 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart' hide Path; // 그리기용 Path(dart:ui)와 이름이 겹쳐서
 import 'package:url_launcher/url_launcher.dart';
 
+import '../app_scope.dart';
 import '../format.dart';
 import '../locate.dart';
 import '../models/course.dart';
@@ -23,13 +24,28 @@ class Epsg3857NoRepeat extends Epsg3857 {
 
 /// OpenStreetMap 타일 (키 필요 없음). 목록 지도와 상세 지도가 같이 씁니다.
 /// 그림 지도처럼 보이게 타일마다 색을 파스텔로 바꿉니다(theme.dart 의 illustTileMatrix).
-TileLayer osmTiles() => TileLayer(
+/// [saved] 를 주면 오프라인 저장한 타일을 먼저 쓰고, 없는 타일만 네트워크에서 받습니다.
+TileLayer osmTiles({SavedTile? saved}) => TileLayer(
   urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+  tileProvider: saved == null ? null : SavedFirstTileProvider(saved),
   // OSM 타일 서버는 앱을 알아볼 수 있는 이름을 요구합니다.
   userAgentPackageName: 'com.goldmagnet.jejuhanbakwi',
   // 어두운 화면이면 바탕을 뒤집어 어둡게(darkTileMatrix)
   tileBuilder: (context, tile, _) => ColorFiltered(colorFilter: ColorFilter.matrix(AppColors.isDark ? darkTileMatrix : illustTileMatrix), child: tile),
 );
+
+/// 저장한 타일 찾기: 있으면 그림, 없으면 null (OfflineController.savedTile)
+typedef SavedTile = ImageProvider? Function(int z, int x, int y);
+
+/// 저장한 타일 → 없으면 네트워크. TileLayer 가 사라질 때 이 객체도 닫으므로 지도를 그릴 때마다 새로 만듭니다.
+class SavedFirstTileProvider extends NetworkTileProvider {
+  SavedFirstTileProvider(this.saved);
+  final SavedTile saved;
+
+  @override
+  ImageProvider getImageWithCancelLoadingSupport(TileCoordinates coordinates, TileLayer options, Future<void> cancelLoading) =>
+      saved(coordinates.z, coordinates.x, coordinates.y) ?? super.getImageWithCancelLoadingSupport(coordinates, options, cancelLoading);
+}
 
 /// 가장 많이 줄였을 때의 확대 정도. 9 면 휴대폰 폭 지도에도 제주도가 한 번에 다 들어옵니다(더 줄이면 세계가 보여서 막음).
 /// 웹 lib/mapStyle.ts 의 JEJU_MIN_ZOOM 과 같은 값.
@@ -398,7 +414,7 @@ class _CourseMapState extends State<CourseMap> with SingleTickerProviderStateMix
         interactionOptions: const InteractionOptions(flags: InteractiveFlag.all & ~InteractiveFlag.rotate),
       ),
       children: [
-        osmTiles(),
+        osmTiles(saved: AppScope.maybeOf(context)?.offline?.savedTile),
         if (route.length > 1)
           PolylineLayer(
             polylines: [

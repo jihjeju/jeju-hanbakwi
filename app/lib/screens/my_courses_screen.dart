@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 
 import '../app_scope.dart';
+import '../brand.dart';
 import '../controllers/my_courses_controller.dart';
 import '../format.dart';
 import '../models/course.dart';
@@ -29,7 +30,7 @@ class _MyCoursesScreenState extends State<MyCoursesScreen> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     final scope = AppScope.of(context);
-    _c ??= MyCoursesController(api: scope.api, marks: scope.marks)..load();
+    _c ??= MyCoursesController(api: scope.api, marks: scope.marks, offline: scope.offline)..load();
   }
 
   @override
@@ -49,15 +50,21 @@ class _MyCoursesScreenState extends State<MyCoursesScreen> {
       appBar: AppBar(title: const Text('내 코스'), actions: const [HomeButton(), ProfileButton()]),
       body: SafeArea(
         child: ListenableBuilder(
-          listenable: c,
+          listenable: Listenable.merge([c, ?AppScope.of(context).offline]),
           builder: (context, _) {
-            if (c.error != null && c.favItems.isEmpty && c.ranItems.isEmpty) {
+            final hasOffline = AppScope.of(context).offline != null;
+            if (c.error != null && c.favItems.isEmpty && c.ranItems.isEmpty && c.savedItems.isEmpty) {
               return ErrorView(message: c.error!, onRetry: c.load);
             }
             return ListView(
               padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
               children: [
                 Text('즐겨찾기와 완주한 코스는 이 휴대폰에만 저장돼요.', style: TextStyle(fontSize: 13, color: AppColors.muted)),
+                // 서버에 못 닿았어도 저장본이 있으면 화면은 그대로 두고 한 줄로 알림
+                if (c.error != null) ...[
+                  const SizedBox(height: 6),
+                  Text('${c.error} 오프라인 저장한 코스는 열 수 있어요.', style: TextStyle(fontSize: 13, color: AppColors.hard)),
+                ],
                 const SizedBox(height: 16),
                 // 완주한 코스를 아직 받아 오는 중이면 "0개 받음"으로 잘못 보이지 않게 숨김
                 if (!c.loading || c.ranItems.length == c.marks.ran.length) ...[
@@ -81,6 +88,17 @@ class _MyCoursesScreenState extends State<MyCoursesScreen> {
                   empty: '끝까지 달린 코스는 코스 상세에서 ✓ 를 눌러 보세요.',
                   onOpen: _open,
                 ),
+                if (hasOffline) ...[
+                  const SizedBox(height: 24),
+                  _Group(
+                    icon: const Icon(Icons.download_done, color: AppColors.primary, size: 20),
+                    title: OfflineText.group,
+                    items: c.savedItems,
+                    loading: false,
+                    empty: OfflineText.groupEmpty,
+                    onOpen: _open,
+                  ),
+                ],
               ],
             );
           },

@@ -109,7 +109,8 @@ class _ReviewsSectionState extends State<ReviewsSection> {
             if (c.loading && c.items.isEmpty)
               const SizedBox(height: 80, child: LoadingView())
             else if (c.error != null)
-              SizedBox(height: 180, child: ErrorView(message: c.error!, onRetry: c.load))
+              // 높이를 못 박으면 안내가 두 줄일 때 넘쳐서(인터넷 없이 저장본을 열 때 자주 보임) 최소 높이만
+              ConstrainedBox(constraints: const BoxConstraints(minHeight: 180), child: ErrorView(message: c.error!, onRetry: c.load))
             else if (c.items.where((r) => !r.mine).isEmpty)
               Text(mine == null ? '첫 후기를 남겨 주세요.' : '다른 사람의 후기는 아직 없어요.', style: TextStyle(fontSize: 13, color: AppColors.muted))
             else

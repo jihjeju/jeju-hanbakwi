@@ -50,3 +50,18 @@ class LoginText {
   static const String devLogin = '로컬 테스트 로그인';
   static const String openFailed = '로그인 창을 열지 못했어요. 잠시 후 다시 시도해 주세요.';
 }
+
+/// 오프라인 저장 문구 (오름 안은 통신이 약해 코스와 둘레 지도를 미리 받아 둠)
+class OfflineText {
+  static const String save = '오프라인 저장';
+  static const String saved = '저장됨';
+  static const String remove = '지우기';
+  static const String resave = '다시 저장';
+  static const String retry = '다시 시도';
+  static const String hint = '오름 안은 통신이 약해요. 코스와 둘레 지도를 이 휴대폰에 받아 두면 인터넷 없이 볼 수 있어요.';
+  static const String saving = '코스와 지도를 받는 중';
+  static const String stale = '저장한 지 30일이 지났어요. 길·출입 안내가 바뀌었을 수 있어요.';
+  static const String group = '오프라인 저장한 코스';
+  static const String groupEmpty = '코스 상세에서 "오프라인 저장"을 누르면 여기에 모여요. 인터넷 없이도 열 수 있어요.';
+  static String banner(String date) => '오프라인 저장본이에요 ($date 저장)';
+}

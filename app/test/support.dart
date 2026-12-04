@@ -115,6 +115,17 @@ class FakeApi extends ApiClient {
     return Course.fromJson(courseJson(id: id, withPath: true, access: detailAccess, accessNotes: notes));
   }
 
+  /// 오프라인 저장이 받는 코스 상세 응답 그대로 (getCourse 와 같은 내용)
+  final List<int> courseJsonCalls = [];
+
+  @override
+  Future<Map<String, dynamic>> getCourseJson(int id) async {
+    courseJsonCalls.add(id);
+    if (fail) throw const ApiException('서버에 연결할 수 없어요. 잠시 후 다시 시도해 주세요.');
+    if (id == 404) throw const ApiException('코스를 찾을 수 없습니다.', statusCode: 404);
+    return courseJson(id: id, withPath: true, access: detailAccess);
+  }
+
   @override
   Future<List<String>> getOreumNames() async => names;
 

@@ -10,6 +10,7 @@ import 'package:share_plus/share_plus.dart';
 import 'api/api_client.dart';
 import 'auth/auth_service.dart';
 import 'controllers/course_marks_controller.dart';
+import 'controllers/offline_controller.dart';
 import 'controllers/profile_controller.dart';
 import 'controllers/theme_controller.dart';
 import 'locate.dart';
@@ -26,6 +27,7 @@ class AppScope extends InheritedWidget {
     required this.profile,
     required this.auth,
     this.theme,
+    this.offline,
     this.shareFn,
     this.shareFileFn,
     this.locateFn,
@@ -48,6 +50,9 @@ class AppScope extends InheritedWidget {
 
   /// 다크 모드 (해·달 스위치). 없으면 스위치를 숨김(화면 하나만 띄우는 테스트)
   final ThemeController? theme;
+
+  /// 오프라인 저장한 코스·지도 타일. 없으면 저장 버튼을 숨김(화면 하나만 띄우는 테스트)
+  final OfflineController? offline;
 
   /// 파일 공유(GPX 내보내기). 없으면 휴대폰 공유창에 파일을 넘김. 테스트에서는 기록만 하는 가짜를 넣음
   final Future<void> Function(String fileName, String content)? shareFileFn;
@@ -77,6 +82,9 @@ class AppScope extends InheritedWidget {
     return scope!;
   }
 
+  /// 위에 AppScope 가 없을 수도 있는 곳(지도 위젯만 띄우는 테스트)에서 씀
+  static AppScope? maybeOf(BuildContext context) => context.dependOnInheritedWidgetOfExactType<AppScope>();
+
   @override
   bool updateShouldNotify(AppScope oldWidget) =>
       api != oldWidget.api ||
@@ -85,6 +93,7 @@ class AppScope extends InheritedWidget {
       profile != oldWidget.profile ||
       auth != oldWidget.auth ||
       theme != oldWidget.theme ||
+      offline != oldWidget.offline ||
       shareFn != oldWidget.shareFn ||
       shareFileFn != oldWidget.shareFileFn ||
       locateFn != oldWidget.locateFn;
