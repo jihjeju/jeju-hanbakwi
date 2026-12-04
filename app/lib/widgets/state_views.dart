@@ -3,8 +3,9 @@
 import 'package:flutter/material.dart';
 
 import '../theme.dart';
+import 'runner_loader.dart';
 
-/// 불러오는 중.
+/// 불러오는 중 (제자리에서 뛰는 초록 사람).
 class LoadingView extends StatelessWidget {
   const LoadingView({super.key, this.message});
   final String? message;
@@ -15,7 +16,7 @@ class LoadingView extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const CircularProgressIndicator(),
+          const RunnerLoader(),
           if (message != null) ...[
             const SizedBox(height: 16),
             Text(message!, style: TextStyle(color: AppColors.muted)),

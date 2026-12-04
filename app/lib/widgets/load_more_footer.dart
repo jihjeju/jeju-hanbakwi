@@ -2,6 +2,8 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
+import 'runner_loader.dart';
+
 /// 목록 맨 아래의 "더 보기" 자리. 탐색 · 찜한 곳 · 저장한 일정이 같은 모양을 씁니다.
 /// 더 받을 것이 없으면 아무것도 그리지 않습니다.
 class LoadMoreFooter extends StatelessWidget {
@@ -18,7 +20,7 @@ class LoadMoreFooter extends StatelessWidget {
       padding: const EdgeInsets.all(24),
       child: Center(
         child: loadingMore
-            ? const CircularProgressIndicator()
+            ? const RunnerLoader(size: 40)
             : OutlinedButton(onPressed: onPressed, child: const Text('더 보기')),
       ),
     );

@@ -1,12 +1,13 @@
 // 로딩 · 빈 결과 · 오류 — 모든 화면이 같은 모양으로 상태를 보여 주도록 모았습니다.
 import Link from "next/link";
-import { CloudOff, Loader2, SearchX, type LucideIcon } from "lucide-react";
+import { CloudOff, SearchX, type LucideIcon } from "lucide-react";
+import { RunnerLoader } from "./RunnerLoader";
 import { btnOutline } from "./ui";
 
 export function Loading({ text = "불러오는 중이에요..." }: { text?: string }) {
   return (
-    <div role="status" className="flex items-center justify-center gap-2 py-16 text-muted">
-      <Loader2 className="animate-spin" size={20} aria-hidden="true" />
+    <div role="status" className="flex flex-col items-center justify-center gap-3 py-16 text-muted">
+      <RunnerLoader />
       {text}
     </div>
   );

@@ -300,3 +300,29 @@ body {
   background: var(--color-ink);
   color: var(--color-surface);
 }
+
+/*
+  불러오는 중 뛰는 사람 (components/RunnerLoader.tsx). 한 걸음(왼발·오른발) 0.7초, 각도는 앱 runner_pose.dart 와 같음.
+  각도: 아래로 곧게에서 시계 방향(+) = 뒤(왼쪽), − = 앞(오른쪽). 반 걸음(0.35초)마다 앞뒤를 오가고, b 쪽은 거꾸로.
+*/
+.runner * { transform-box: view-box; }
+.runner-thigh { transform-origin: 29px 37px; animation: runner-thigh 0.35s ease-in-out infinite alternate; }
+.runner-shin { transform-origin: 29px 49px; animation: runner-shin 0.35s ease-in-out infinite alternate; }
+.runner-arm { transform-origin: 35px 21px; animation: runner-arm 0.35s ease-in-out infinite alternate; }
+.runner-b { animation-direction: alternate-reverse; }
+.runner-body { animation: runner-bob 0.35s ease-in-out infinite; }
+.runner-ground {
+  stroke: var(--color-line);
+  stroke-width: 3;
+  stroke-dasharray: 6 6;
+  animation: runner-ground 0.35s linear infinite;
+}
+@keyframes runner-thigh { from { transform: rotate(35deg); } to { transform: rotate(-35deg); } }
+@keyframes runner-shin { from { transform: rotate(60deg); } to { transform: rotate(10deg); } } /* 뒤에선 많이 접고 앞에선 폄 */
+@keyframes runner-arm { from { transform: rotate(-30deg); } to { transform: rotate(30deg); } } /* 같은 쪽 다리와 반대로 */
+@keyframes runner-bob { 0%, 100% { transform: translateY(-2px); } 50% { transform: translateY(0); } } /* 다리가 벌어질 때 뜸 */
+@keyframes runner-ground { to { stroke-dashoffset: 12; } }
+/* 기기에서 "움직임 줄이기"를 켰으면 멈춘 자세로 */
+@media (prefers-reduced-motion: reduce) {
+  .runner * { animation: none !important; }
+}
