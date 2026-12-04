@@ -19,6 +19,8 @@ import 'package:jeju_hanbakwi/screens/course_detail_screen.dart';
 import 'package:jeju_hanbakwi/screens/run_screen.dart';
 import 'package:jeju_hanbakwi/search_history.dart';
 import 'package:jeju_hanbakwi/theme.dart';
+import 'package:jeju_hanbakwi/widgets/nav_run_map.dart';
+import 'package:jeju_hanbakwi/widgets/run_map.dart';
 
 import 'support.dart';
 
@@ -243,6 +245,46 @@ void main() {
       expect(c.awayM, isNull);
       expect(completedIds, isEmpty);
     });
+
+    test('내비 보기: 달리는 방향을 따라가고, 멈추면 마지막 방향 그대로', () async {
+      c.startRun();
+      await moveTo(lng0, lat0);
+      expect(c.heading, isNull); // 아직 움직이지 않음
+      for (var i = 1; i <= 3; i++) {
+        await moveTo(lng0, lat0 + step * i);
+      }
+      expect(c.heading, closeTo(0, 0.5)); // 북쪽
+      await moveTo(lng0 + 0.0006, lat0 + step * 3); // 동쪽으로 약 56m
+      expect(c.heading, closeTo(90, 1));
+      // 서서 GPS 만 몇 m 흔들림 → 방향 그대로
+      await moveTo(lng0 + 0.00062, lat0 + step * 3);
+      await moveTo(lng0 + 0.00059, lat0 + step * 3 + 0.00002);
+      expect(c.heading, closeTo(90, 1));
+    });
+
+    test('코스 진행: 반환점을 밟으면 돌아오는 구간으로', () async {
+      c.startRun();
+      for (var i = 0; i <= 25; i++) {
+        await moveTo(lng0, lat0 + step * i);
+      }
+      expect(c.pathIndex, 1);
+      for (var i = 26; i <= 40; i++) {
+        await moveTo(lng0, lat0 + step * i);
+      }
+      await moveTo(lng0, lat0 + step * 39);
+      expect(c.pathIndex, 2);
+    });
+
+    test('보기 바꾸기: 처음엔 내비 보기, 누르면 평면 ↔ 내비', () {
+      var told = 0;
+      c.addListener(() => told++);
+      expect(c.navView, isTrue);
+      c.toggleView();
+      expect(c.navView, isFalse);
+      c.toggleView();
+      expect(c.navView, isTrue);
+      expect(told, 2);
+    });
   });
 
   group('화면', () {
@@ -302,6 +344,26 @@ void main() {
       expect(find.text('달리기 기록'), findsOneWidget);
       expect(find.textContaining('이번엔 완주로 치지 않았어요'), findsOneWidget); // 거의 안 달림
       expect(marks.isRan(7), isFalse);
+      unawaited(gps.close());
+    });
+
+    testWidgets('달리는 중 내비 보기 ↔ 평면 보기 단추 (일시정지 · 끝내기는 그대로)', (tester) async {
+      final gps = StreamController<Fix>();
+      final marks = CourseMarksController(store: MemoryCourseMarksStore());
+      await tester.pumpWidget(wrap(RunScreen(course: testCourse(), track: () => gps.stream, device: FakeDevice()), marks));
+      expect(find.byType(NavRunMap), findsNothing); // 위치를 잡기 전엔 평면
+      gps.add((at: <double>[lng0, lat0], time: DateTime.now()));
+      await tester.pump();
+      expect(find.byType(NavRunMap), findsOneWidget);
+      expect(find.text('일시정지'), findsOneWidget);
+      expect(find.text('끝내기'), findsOneWidget);
+      await tester.tap(find.text('평면 보기'));
+      await tester.pump();
+      expect(find.byType(NavRunMap), findsNothing);
+      expect(find.byType(RunMap), findsOneWidget);
+      await tester.tap(find.text('내비 보기'));
+      await tester.pump();
+      expect(find.byType(NavRunMap), findsOneWidget);
       unawaited(gps.close());
     });
 

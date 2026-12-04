@@ -6,6 +6,7 @@ import '../locate.dart';
 import '../models/course.dart';
 import '../route.dart';
 import '../run.dart';
+import '../run_nav.dart';
 import '../run_device.dart';
 import 'safe_notifier.dart';
 
@@ -33,12 +34,16 @@ class RunController extends ChangeNotifier with SafeNotifier {
   bool offCourse = false;
   bool completed = false; // 끝낼 때 완주로 판정됐는지
   double? awayM; // 출발점 안내 중: 출발점까지 거리(m). 걸어가면 줄어듦
+  bool navView = true; // 내비 보기(달리는 방향이 위로, 지도를 눕힘) ↔ 평면 보기
+  double? heading; // 달리는 방향(°, 북 0). 멈춰 있으면 마지막 방향 그대로
+  int pathIndex = 0; // 코스에서 지금 몇 번째 구간인지 (지나온 길 · 남은 길 나누기)
 
   double distance = 0; // 달린 거리(m)
   Pt? me; // 지금 내 자리
   final List<List<Pt>> segments = []; // 내가 달린 선 (일시정지마다 끊김)
   final List<Split> _splits = [];
   final OffCourseWatch _watch = OffCourseWatch();
+  final List<Pt> _recent = []; // 방향을 셀 최근 위치들 (튄 값도 섞이지만 headingMinM 로 걸러짐)
 
   StreamSubscription<Fix>? _sub;
   Timer? _ticker;
@@ -125,6 +130,12 @@ class RunController extends ChangeNotifier with SafeNotifier {
     notifyListeners();
   }
 
+  /// 내비 보기 ↔ 평면 보기
+  void toggleView() {
+    navView = !navView;
+    notifyListeners();
+  }
+
   void toggleVoice() {
     voiceOn = !voiceOn;
     notifyListeners();
@@ -134,6 +145,9 @@ class RunController extends ChangeNotifier with SafeNotifier {
     if (phase == RunPhase.finished || phase == RunPhase.ready) return;
     gpsWarning = null;
     me = fix.at;
+    _recent.add(fix.at);
+    if (_recent.length > headingKeep) _recent.removeAt(0);
+    heading = nextHeading(_recent, heading);
     if (phase == RunPhase.starting && isFarFromStart(fix.at, start)) {
       phase = RunPhase.away; // 바로 기록하지 않고 출발점 안내부터
       _say('출발점에서 떨어져 있어요');
@@ -163,6 +177,7 @@ class RunController extends ChangeNotifier with SafeNotifier {
         _say(kmAnnouncement(km, elapsed, avgPace));
       }
     }
+    pathIndex = progressIndex(course.path, fix.at, pathIndex);
     _checkCourse(fix.at);
     notifyListeners();
   }

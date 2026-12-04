@@ -11,6 +11,7 @@ import '../run.dart';
 import '../run_device.dart';
 import '../format.dart' show directionsUrl, formatDistance;
 import '../theme.dart';
+import '../widgets/nav_run_map.dart';
 import '../widgets/run_map.dart';
 
 /// 달리기 기록 화면: 지도(코스 선 + 내가 달린 선) · 거리 · 시간 · 페이스 · 일시정지/끝내기 → 끝내면 요약.
@@ -113,7 +114,10 @@ class _Running extends StatelessWidget {
           child: Stack(
             children: [
               Positioned.fill(
-                child: RunMap(path: c.course.path, segments: c.segments, me: c.me, follow: follow, onUserMove: () => setFollow(false)),
+                // 내비 보기는 내 자리가 잡힌 뒤부터 (그 전엔 어디를 향할지 몰라 코스 전체를 평면으로)
+                child: c.navView && c.me != null
+                    ? NavRunMap(path: c.course.path, segments: c.segments, me: c.me!, heading: c.heading, pathIndex: c.pathIndex)
+                    : RunMap(path: c.course.path, segments: c.segments, me: c.me, follow: follow, onUserMove: () => setFollow(false)),
               ),
               Positioned(
                 left: 12,
@@ -130,7 +134,19 @@ class _Running extends StatelessWidget {
                   ],
                 ),
               ),
-              if (!follow && c.me != null)
+              Positioned(
+                left: 12,
+                bottom: 12,
+                child: FilledButton.tonalIcon(
+                  onPressed: () {
+                    c.toggleView();
+                    setFollow(true); // 평면으로 바꾸면 내 자리부터 보이게
+                  },
+                  icon: Icon(c.navView ? Icons.map_outlined : Icons.navigation),
+                  label: Text(c.navView ? '평면 보기' : '내비 보기'),
+                ),
+              ),
+              if (!c.navView && !follow && c.me != null)
                 Positioned(
                   right: 12,
                   bottom: 12,
