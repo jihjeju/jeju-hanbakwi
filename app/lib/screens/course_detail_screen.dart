@@ -5,6 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../app_scope.dart';
 import '../controllers/course_detail_controller.dart';
+import '../controllers/nearby_controller.dart';
 import '../format.dart';
 import '../profile.dart';
 import '../gpx.dart';
@@ -16,6 +17,7 @@ import '../widgets/access_info.dart';
 import '../widgets/weather_card.dart';
 import '../widgets/course_card.dart';
 import '../widgets/elevation_chart.dart';
+import '../widgets/nearby_card.dart';
 import '../widgets/course_actions.dart';
 import '../widgets/course_shape.dart';
 import '../widgets/reviews_section.dart';
@@ -24,7 +26,7 @@ import '../widgets/state_views.dart';
 
 /// 코스 상세 (웹 /courses/[id] 와 같은 내용):
 /// 종류·난이도 → 이름 → 지나는 오름 → 코스 그림(사진은 쓰지 않음) → 숫자 6칸 →
-/// 지도(경사도 색 · 1km · 방향 화살표) ↔ 높이 그래프 → 길 안내 버튼 → 별점 후기 → 같은 오름의 다른 코스 → 출처
+/// 지도(경사도 색 · 1km · 방향 화살표 · 근처 시설 표지) ↔ 높이 그래프 → 길 안내 버튼 → 출발점 근처 → 별점 후기 → 같은 오름의 다른 코스 → 출처
 class CourseDetailScreen extends StatefulWidget {
   const CourseDetailScreen({super.key, required this.courseId});
   final int courseId;
@@ -35,6 +37,10 @@ class CourseDetailScreen extends StatefulWidget {
 
 class _CourseDetailScreenState extends State<CourseDetailScreen> {
   CourseDetailController? _c;
+  NearbyController? _nearby; // 출발점 근처: 코스를 받은 뒤 한 번 만들어 목록 칸과 지도가 함께 봄
+
+  NearbyController _nearbyFor(Course course) =>
+      _nearby ??= NearbyController(api: AppScope.of(context).api, lat: course.startLat, lng: course.startLng)..load();
 
   @override
   void didChangeDependencies() {
@@ -45,6 +51,7 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
   @override
   void dispose() {
     _c?.dispose();
+    _nearby?.dispose();
     super.dispose();
   }
 
@@ -63,7 +70,7 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
                   ? (c.notFound
                       ? const EmptyView(message: '찾는 코스가 없어요\n주소가 바뀌었거나 없어진 코스예요.')
                       : ErrorView(message: c.error ?? '코스를 불러오지 못했어요', onRetry: c.load))
-                  : CenteredBody(maxWidth: 760, child: _Body(c: c, course: course)),
+                  : CenteredBody(maxWidth: 760, child: _Body(c: c, course: course, nearby: _nearbyFor(course))),
         );
       },
     );
@@ -71,9 +78,10 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
 }
 
 class _Body extends StatelessWidget {
-  const _Body({required this.c, required this.course});
+  const _Body({required this.c, required this.course, required this.nearby});
   final CourseDetailController c;
   final Course course;
+  final NearbyController nearby;
 
   @override
   Widget build(BuildContext context) {
@@ -161,7 +169,13 @@ class _Body extends StatelessWidget {
         const SizedBox(height: 16),
         ClipRRect(
           borderRadius: BorderRadius.circular(AppRadius.card),
-          child: SizedBox(height: 320, child: RouteMap(path: course.path, profile: course.profile, hoverAt: hoverAt)),
+          child: SizedBox(
+            height: 320,
+            child: ListenableBuilder(
+              listenable: nearby,
+              builder: (context, _) => RouteMap(path: course.path, profile: course.profile, hoverAt: hoverAt, places: nearby.places),
+            ),
+          ),
         ),
         const SizedBox(height: 8),
         const _Legend(),
@@ -204,6 +218,9 @@ class _Body extends StatelessWidget {
             ),
           ],
         ),
+        const SizedBox(height: 12),
+        // 출발점 근처 주차장 · 화장실 · 버스 정류장 (따로 불러와 늦어도 코스는 먼저 보임)
+        NearbyCard(controller: nearby),
         const SizedBox(height: 10),
         Text(
           '예상 시간·칼로리는 내 페이스·몸무게로 계산해요(오른쪽 위 프로필에서 바꿀 수 있어요). 기본은 1km 6분 30초 + 오르막 20m 마다 1분, 65kg.',

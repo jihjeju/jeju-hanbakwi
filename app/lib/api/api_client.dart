@@ -10,6 +10,7 @@ import '../format.dart';
 import '../models/artrun.dart';
 import '../models/chat.dart';
 import '../models/course.dart';
+import '../models/nearby.dart';
 import '../models/weather.dart';
 import '../models/review.dart';
 
@@ -102,6 +103,10 @@ class ApiClient {
   /// 오늘 달리기 날씨(코스 출발점) `GET /weather` — 지금 · 앞으로 6시간 · 달리기 판단
   Future<Weather> getWeather(double lat, double lng) async =>
       Weather.fromJson(await _get('/weather', query: {'lat': '$lat', 'lng': '$lng'}) as Map<String, dynamic>);
+
+  /// 출발점 근처 주차장 · 화장실 · 버스 정류장 `GET /nearby` (1km 안, 가까운 순)
+  Future<Nearby> getNearby(double lat, double lng) async =>
+      Nearby.fromJson(await _get('/nearby', query: {'lat': '$lat', 'lng': '$lng'}) as Map<String, dynamic>);
 
   /// 아트런 도형·구역 목록 `GET /artrun/shapes`
   Future<ArtShapes> getArtShapes() async => ArtShapes.fromJson(await _get('/artrun/shapes') as Map<String, dynamic>);

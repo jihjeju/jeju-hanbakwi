@@ -7,20 +7,24 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart' hide Path; // 그리기용 Path(dart:ui)와 이름이 겹쳐서
 
 import '../models/course.dart';
+import '../models/nearby.dart';
+import '../nearby.dart';
 import '../route.dart';
 import '../theme.dart';
+import 'nearby_card.dart' show NearbyPin;
 import 'course_map.dart' show Epsg3857NoRepeat, fitWhenSized, jejuCameraConstraint, jejuMinZoom, osmAttribution, osmTiles;
 
 LatLng _ll(Pt p) => LatLng(p[1], p[0]);
 
 /// 코스 상세 지도: 길을 경사도 색으로, 1km 표지, 500m 마다 진행 방향 화살표, 출발점,
-/// 높이 그래프에서 가리킨 지점([hoverAt]). 계산은 route.dart(웹 route.ts 와 같음).
+/// 높이 그래프에서 가리킨 지점([hoverAt]), 출발점 근처 주차장·화장실·정류장 작은 표지([places]). 계산은 route.dart(웹 route.ts 와 같음).
 class RouteMap extends StatefulWidget {
-  const RouteMap({super.key, required this.path, required this.profile, this.hoverAt});
+  const RouteMap({super.key, required this.path, required this.profile, this.hoverAt, this.places = const []});
 
   final List<Pt> path;
   final List<Pt> profile;
   final Pt? hoverAt;
+  final List<NearbyPlace> places;
 
   @override
   State<RouteMap> createState() => _RouteMapState();
@@ -78,6 +82,21 @@ class _RouteMapState extends State<RouteMap> {
                 color: toneColor(seg.tone),
                 strokeWidth: 6,
                 strokeCap: StrokeCap.round,
+              ),
+          ],
+        ),
+        // 출발점 근처 시설: 길·표지보다 아래 층에 두어 코스를 가리지 않게. 길게 누르면 이름·거리
+        MarkerLayer(
+          markers: [
+            for (final p in widget.places)
+              Marker(
+                point: LatLng(p.lat, p.lng),
+                width: 20,
+                height: 20,
+                child: Tooltip(
+                  message: '${nearbyKindLabel(p.kind)} ${p.name} · ${formatNearbyDistance(p.distanceM)}',
+                  child: NearbyPin(kind: p.kind),
+                ),
               ),
           ],
         ),

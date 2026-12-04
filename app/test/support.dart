@@ -2,6 +2,7 @@ import 'package:jeju_hanbakwi/api/api_client.dart';
 import 'package:jeju_hanbakwi/models/artrun.dart';
 import 'package:jeju_hanbakwi/models/chat.dart';
 import 'package:jeju_hanbakwi/models/course.dart';
+import 'package:jeju_hanbakwi/models/nearby.dart';
 import 'package:jeju_hanbakwi/models/weather.dart';
 import 'package:jeju_hanbakwi/models/review.dart';
 
@@ -117,6 +118,18 @@ class FakeApi extends ApiClient {
 
   @override
   Future<List<String>> getOreumNames() async => names;
+
+  // ---- 출발점 근처: nearbyFail 이면 서버 오류, nearbyEmpty 면 빈 목록, 아니면 nearbyJson 모양 ----
+  bool nearbyFail = false;
+  bool nearbyEmpty = false;
+  final List<(double, double)> nearbyCalls = [];
+
+  @override
+  Future<Nearby> getNearby(double lat, double lng) async {
+    nearbyCalls.add((lat, lng));
+    if (fail || nearbyFail) throw const ApiException('서버에 연결할 수 없어요.', statusCode: 503);
+    return Nearby.fromJson(nearbyJson(empty: nearbyEmpty));
+  }
 
   // ---- 오늘 달리기 날씨: weatherFail 이면 서버 오류, 아니면 weatherJson 모양 ----
   bool weatherFail = false;
@@ -255,6 +268,19 @@ Map<String, Object?> artCandJson(int rank) => {
   'minutes': 39, 'kcal': 400, 'start_lat': 33.5, 'start_lng': 126.5,
   'path': [[126.5, 33.5], [126.51, 33.5], [126.51, 33.51], [126.5, 33.5]],
   'target': [[126.5, 33.5], [126.51, 33.5], [126.51, 33.51], [126.5, 33.5]],
+};
+
+/// 테스트용 출발점 근처 (docs/api.md 의 GET /nearby 모양)
+Map<String, dynamic> nearbyJson({bool empty = false}) => {
+  'items': empty
+      ? []
+      : [
+          {'kind': 'parking', 'name': '새별오름 주차장', 'lat': 33.366, 'lng': 126.357, 'distance_m': 85},
+          {'kind': 'toilet', 'name': '화장실', 'lat': 33.3662, 'lng': 126.3575, 'distance_m': 120},
+          {'kind': 'bus_stop', 'name': '새별오름', 'lat': 33.3671, 'lng': 126.3602, 'distance_m': 1000},
+        ],
+  'radius_m': 1000,
+  'source': '© OpenStreetMap 기여자 (ODbL)',
 };
 
 /// 테스트용 날씨 (docs/api.md 의 GET /weather 모양)
