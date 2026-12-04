@@ -149,7 +149,8 @@ export default async function CoursePage({ params }: Props) {
       {others.length > 0 && (
         <section className="space-y-3" aria-label="같은 오름의 다른 코스">
           <h2 className="font-bold">같은 오름의 다른 코스</h2>
-          <div className="grid gap-3 md:grid-cols-2">
+          {/* grid-cols-1: 긴 코스 이름 카드가 휴대폰 폭을 넘지 않게 (넘으면 휴대폰이 화면을 줄여 아래 탭 줄이 밀려남) */}
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
             {others.map((c) => (
               <CourseCard key={c.id} course={c} />
             ))}

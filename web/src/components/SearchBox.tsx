@@ -55,7 +55,7 @@ function SearchForm({ initial, names, history }: { initial: string; names: strin
         e.preventDefault();
         go(s.chosen);
       }}
-      className="relative"
+      className="relative w-full"
     >
       <label htmlFor="site-search" className="sr-only">
         코스·오름 이름으로 검색
@@ -82,7 +82,7 @@ function SearchForm({ initial, names, history }: { initial: string; names: strin
         aria-controls={LIST_ID}
         aria-autocomplete="list"
         aria-activedescendant={s.active >= 0 ? `${LIST_ID}-${s.active}` : undefined}
-        className="h-9 w-24 rounded-pill border border-line bg-sand pl-3 pr-8 text-sm shadow-[inset_0_1px_3px_rgb(0_0_0_/_0.12)] placeholder:text-muted/50 focus:bg-surface sm:w-44"
+        className="h-9 w-full rounded-pill border border-line bg-sand pl-3 pr-8 text-sm shadow-[inset_0_1px_3px_rgb(0_0_0_/_0.12)] placeholder:text-muted/50 focus:bg-surface md:w-44"
       />
       <button
         type="submit"

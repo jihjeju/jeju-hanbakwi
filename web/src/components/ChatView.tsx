@@ -165,7 +165,7 @@ export function ChatView() {
       <KeyPanel ownKey={ownKey} saveKey={saveKey} open={needKey} />
 
       <form
-        className="sticky bottom-0 flex flex-wrap gap-2 border-t border-line bg-sand py-3"
+        className="sticky bottom-[var(--bottom-nav)] flex flex-wrap gap-2 border-t border-line bg-sand py-3"
         onSubmit={(e) => {
           e.preventDefault();
           submit(text);
