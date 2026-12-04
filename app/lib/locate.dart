@@ -5,6 +5,8 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:geolocator/geolocator.dart' as geo;
 
+import 'run.dart' show Fix;
+
 typedef Position = ({double lat, double lng});
 typedef LocateFn = Future<Position> Function();
 
@@ -21,19 +23,22 @@ class LocateException implements Exception {
 Position roundPosition(double lat, double lng) =>
     (lat: (lat * 1e4).roundToDouble() / 1e4, lng: (lng * 1e4).roundToDouble() / 1e4);
 
-/// 휴대폰 위치 읽기: 위치 켜짐 확인 → 권한 묻기 → 한 번 읽기. 못 읽으면 이유를 담은 LocateException.
-Future<Position> deviceLocate() async {
+/// 위치 켜짐 확인 → 권한 묻기. 안 되면 이유를 담은 LocateException ([deniedMessage] 는 권한을 거절했을 때 보일 말)
+Future<void> _ensureLocation(String deniedMessage) async {
   if (!await geo.Geolocator.isLocationServiceEnabled()) {
     throw const LocateException('휴대폰 위치가 꺼져 있어요. 설정에서 위치를 켠 뒤 다시 눌러 주세요.');
   }
   var permission = await geo.Geolocator.checkPermission();
   if (permission == geo.LocationPermission.denied) permission = await geo.Geolocator.requestPermission();
-  if (permission == geo.LocationPermission.denied) {
-    throw const LocateException('위치 권한을 허용해야 내 위치에서 출발하는 코스를 만들 수 있어요.');
-  }
+  if (permission == geo.LocationPermission.denied) throw LocateException(deniedMessage);
   if (permission == geo.LocationPermission.deniedForever) {
     throw const LocateException('위치 권한이 꺼져 있어요. 휴대폰 설정 > 앱 > 제주오름 > 권한에서 위치를 허용해 주세요.');
   }
+}
+
+/// 휴대폰 위치 읽기: 위치 켜짐 확인 → 권한 묻기 → 한 번 읽기. 못 읽으면 이유를 담은 LocateException.
+Future<Position> deviceLocate() async {
+  await _ensureLocation('위치 권한을 허용해야 내 위치에서 출발하는 코스를 만들 수 있어요.');
   try {
     // 안드로이드는 휴대폰 기본 위치(GPS)로 읽음 — 구글 위치 서비스를 거치면 "위치 정확도" 동의 창이 따로 뜸
     final settings = defaultTargetPlatform == TargetPlatform.android
@@ -45,5 +50,25 @@ Future<Position> deviceLocate() async {
     throw const LocateException('위치를 찾는 데 너무 오래 걸렸어요. 잠시 뒤 다시 눌러 주세요.');
   } catch (_) {
     throw const LocateException('이 휴대폰에서 위치를 찾지 못했어요.');
+  }
+}
+
+/// 달리기 중 위치를 계속 받는 함수 모양 (테스트에서는 가짜 흐름을 넣음)
+typedef TrackFn = Stream<Fix> Function();
+
+/// 휴대폰 위치를 계속 받기 (달리기 기록). 화면을 켜 둔 동안만 받습니다 — 백그라운드 추적은 하지 않음.
+/// 권한이 없거나 위치가 꺼지면 흐름에 LocateException 을 흘려보냄.
+Stream<Fix> deviceTrack() async* {
+  await _ensureLocation('위치 권한을 허용해야 달린 거리를 잴 수 있어요.');
+  // 5m 움직일 때마다 받음. 안드로이드는 휴대폰 기본 위치(GPS)로 (이유는 deviceLocate 와 같음)
+  final settings = defaultTargetPlatform == TargetPlatform.android
+      ? geo.AndroidSettings(accuracy: geo.LocationAccuracy.best, distanceFilter: 5, forceLocationManager: true)
+      : const geo.LocationSettings(accuracy: geo.LocationAccuracy.best, distanceFilter: 5);
+  try {
+    await for (final p in geo.Geolocator.getPositionStream(locationSettings: settings)) {
+      yield (at: <double>[p.longitude, p.latitude], time: DateTime.now());
+    }
+  } on geo.LocationServiceDisabledException {
+    throw const LocateException('휴대폰 위치(GPS)가 꺼졌어요. 위치를 켜면 다시 기록해요.');
   }
 }

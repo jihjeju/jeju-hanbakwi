@@ -21,6 +21,7 @@ import '../widgets/course_shape.dart';
 import '../widgets/reviews_section.dart';
 import '../widgets/route_map.dart';
 import '../widgets/state_views.dart';
+import 'run_screen.dart';
 
 /// 코스 상세 (웹 /courses/[id] 와 같은 내용):
 /// 종류·난이도 → 이름 → 지나는 오름 → 코스 그림(사진은 쓰지 않음) → 숫자 6칸 →
@@ -105,6 +106,14 @@ class _Body extends StatelessWidget {
         const SizedBox(height: 10),
         // ♥ 즐겨찾기 · ✓ 완주 · 공유하기 (이 휴대폰에 저장, 공유는 휴대폰 공유창)
         CourseActions(course: course),
+        const SizedBox(height: 10),
+        // 달리기 기록: GPS 로 거리·시간·페이스, 1km 음성 안내, 코스 이탈 알림, 완주하면 ✓ 자동
+        FilledButton.icon(
+          style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+          onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => RunScreen(course: course))),
+          icon: const Icon(Icons.directions_run),
+          label: const Text('달리기 시작'),
+        ),
         const SizedBox(height: 10),
         Wrap(
           spacing: 6,
