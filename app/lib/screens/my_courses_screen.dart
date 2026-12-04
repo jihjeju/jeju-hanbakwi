@@ -71,18 +71,7 @@ class _MyCoursesScreenState extends State<MyCoursesScreen> {
                   Text('${c.error} 오프라인 저장한 코스는 열 수 있어요.', style: TextStyle(fontSize: 13, color: AppColors.hard)),
                 ],
                 const SizedBox(height: 16),
-                // 완주한 코스를 아직 받아 오는 중이면 "0개 받음"으로 잘못 보이지 않게 숨김
-                if (!c.loading || c.ranItems.length == c.marks.ran.length) ...[
-                  Challenges(ran: c.ranItems),
-                  const SizedBox(height: 24),
-                ],
-                OreumStamps(
-                  controller: _stamps!,
-                  ran: c.ranItems,
-                  coursesLoading: c.loading && c.ranItems.length != c.marks.ran.length,
-                  onOpen: _open,
-                ),
-                const SizedBox(height: 24),
+                // 내 목록(즐겨찾기·완주·저장)을 먼저: 처음 쓰는 사람에게 0 투성이 배지부터 보이지 않게. 배지·도장은 그 아래
                 _Group(
                   icon: Icon(Icons.favorite, color: AppColors.hard, size: 20),
                   title: '즐겨찾기',
@@ -111,6 +100,18 @@ class _MyCoursesScreenState extends State<MyCoursesScreen> {
                     onOpen: _open,
                   ),
                 ],
+                const SizedBox(height: 24),
+                // 완주한 코스를 아직 받아 오는 중이면 "0개 받음"으로 잘못 보이지 않게 숨김
+                if (!c.loading || c.ranItems.length == c.marks.ran.length) ...[
+                  Challenges(ran: c.ranItems),
+                  const SizedBox(height: 16),
+                ],
+                OreumStamps(
+                  controller: _stamps!,
+                  ran: c.ranItems,
+                  coursesLoading: c.loading && c.ranItems.length != c.marks.ran.length,
+                  onOpen: _open,
+                ),
               ],
             );
           },

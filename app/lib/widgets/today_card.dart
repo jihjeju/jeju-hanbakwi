@@ -40,15 +40,28 @@ class TodayCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                // 제목·날씨는 Wrap: 글자를 크게 쓰면 한 줄에 안 들어가서 날씨가 다음 줄로 내려감
                 Row(
                   children: [
-                    const Text(TodayPickText.title, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
-                    const SizedBox(width: 8),
-                    Icon(weatherIcon(t.now.icon), size: 16, color: AppColors.primary, semanticLabel: t.now.label),
-                    const SizedBox(width: 3),
                     Expanded(
-                      child: Text('${t.now.label} ${formatTemp(t.now.temp)}', style: muted, maxLines: 1, overflow: TextOverflow.ellipsis),
+                      child: Wrap(
+                        spacing: 8,
+                        runSpacing: 2,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          const Text(TodayPickText.title, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(weatherIcon(t.now.icon), size: 16, color: AppColors.primary, semanticLabel: t.now.label),
+                              const SizedBox(width: 3),
+                              Text('${t.now.label} ${formatTemp(t.now.temp)}', style: muted),
+                            ],
+                          ),
+                        ],
+                      ),
                     ),
+                    const SizedBox(width: 6),
                     RunLevelBadge(level: t.level, small: true),
                   ],
                 ),
@@ -67,7 +80,8 @@ class TodayCard extends StatelessWidget {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text(course.name, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600), maxLines: 1, overflow: TextOverflow.ellipsis),
+                                // 두 줄까지: 글자를 크게 쓰면 한 줄로는 코스 이름이 "…" 로 잘렸음
+                                Text(course.name, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600), maxLines: 2, overflow: TextOverflow.ellipsis),
                                 Text(
                                   [
                                     formatDistance(course.distanceM),
@@ -75,7 +89,7 @@ class TodayCard extends StatelessWidget {
                                     if (course.awayM != null) formatAway(course.awayM, from: awayFrom),
                                   ].join(' · '),
                                   style: muted,
-                                  maxLines: 1,
+                                  maxLines: 2,
                                   overflow: TextOverflow.ellipsis,
                                 ),
                               ],

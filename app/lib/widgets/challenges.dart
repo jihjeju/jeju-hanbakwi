@@ -7,35 +7,57 @@ import '../models/course.dart';
 import '../theme.dart';
 
 /// 내 코스 맨 위 "완주 도전" (웹 components/Challenges.tsx 와 같은 모양): 받은 배지는 지도 왕관과 같은 노랑, 아직은 진행 막대.
-class Challenges extends StatelessWidget {
+/// 배지 9칸은 접어 두고 "n / 9개 받음" 한 줄만 보여 줍니다(처음 쓰는 사람에게 0 투성이로 보이지 않게). 누르면 펼침.
+class Challenges extends StatefulWidget {
   const Challenges({super.key, required this.ran});
   final List<CourseSummary> ran;
 
   @override
+  State<Challenges> createState() => _ChallengesState();
+}
+
+class _ChallengesState extends State<Challenges> {
+  bool _open = false;
+
+  @override
   Widget build(BuildContext context) {
-    final list = challenges(ran);
+    final list = challenges(widget.ran);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          children: [
-            const Icon(Icons.workspace_premium, color: AppColors.normal, size: 20),
-            const SizedBox(width: 6),
-            const Text('완주 도전', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
-            const SizedBox(width: 6),
-            Text('${doneCount(list)} / ${list.length}개 받음', style: TextStyle(fontSize: 13, color: AppColors.muted)),
-          ],
+        Semantics(
+          button: true,
+          expanded: _open,
+          child: InkWell(
+            onTap: () => setState(() => _open = !_open),
+            borderRadius: BorderRadius.circular(AppRadius.card),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 48), // 손가락으로 누르기 좋게
+              child: Row(
+                children: [
+                  const Icon(Icons.workspace_premium, color: AppColors.normal, size: 20),
+                  const SizedBox(width: 6),
+                  const Text('완주 도전', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                  const SizedBox(width: 6),
+                  Expanded(child: Text('${doneCount(list)} / ${list.length}개 받음', style: TextStyle(fontSize: 13, color: AppColors.muted))),
+                  Icon(_open ? Icons.expand_less : Icons.expand_more, color: AppColors.muted),
+                ],
+              ),
+            ),
+          ),
         ),
-        const SizedBox(height: 8),
-        GridView.count(
-          crossAxisCount: 2,
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(), // 바깥 목록과 함께 스크롤
-          mainAxisSpacing: 8,
-          crossAxisSpacing: 8,
-          childAspectRatio: 1.75,
-          children: [for (final c in list) _Badge(c)],
-        ),
+        if (_open) ...[
+          const SizedBox(height: 8),
+          GridView.count(
+            crossAxisCount: 2,
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(), // 바깥 목록과 함께 스크롤
+            mainAxisSpacing: 8,
+            crossAxisSpacing: 8,
+            childAspectRatio: 1.75,
+            children: [for (final c in list) _Badge(c)],
+          ),
+        ],
       ],
     );
   }

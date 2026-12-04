@@ -47,10 +47,13 @@ void main() {
     });
   });
 
-  testWidgets('완주 도전 화면: 받은 개수와 배지 9개, 진행 글', (tester) async {
+  testWidgets('완주 도전 화면: 처음엔 받은 개수 한 줄, 누르면 배지 9개와 진행 글', (tester) async {
     await tester.pumpWidget(MaterialApp(home: Scaffold(body: SingleChildScrollView(child: Challenges(ran: [run(1, kind: 'link')])))));
     expect(find.text('완주 도전'), findsOneWidget);
     expect(find.text('2 / 9개 받음'), findsOneWidget); // 첫 완주 · 오름 잇기
+    expect(find.text('어려움 정복'), findsNothing); // 처음엔 한 줄로 접혀 있음
+    await tester.tap(find.text('완주 도전'));
+    await tester.pump();
     expect(find.text('어려움 정복'), findsOneWidget);
     expect(find.text('5 / 10km'), findsOneWidget);
     expect(tester.takeException(), isNull); // 칸이 넘치지 않음

@@ -48,7 +48,7 @@ export function CourseExplorer({ courses, total, source, center, filters, picked
           fitKey={mapFitKey(filters)}
           fitToRoutes={Boolean(filters.q)} // 검색하면 찾은 코스 길이 크게 보이게
           onPick={(id) => go({ pick: id })}
-          className="h-[42vh] min-h-64 md:sticky md:top-20 md:h-[calc(100vh-7rem)]"
+          className="h-[34vh] min-h-56 md:sticky md:top-20 md:h-[calc(100vh-7rem)]"
         />
       </div>
 

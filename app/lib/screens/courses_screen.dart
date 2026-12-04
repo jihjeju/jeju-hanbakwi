@@ -118,14 +118,18 @@ class _CoursesScreenState extends State<CoursesScreen> {
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
               children: [
                 Text(Brand.greeting, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
-                const SizedBox(height: 4),
-                Text('${Brand.tagline} — ${Brand.intro}', style: TextStyle(fontSize: 13, color: AppColors.muted)),
-                // 검색·지도에서 고른 코스를 볼 때는 목록에 집중하게 숨김. 날씨를 못 받으면 아무것도 안 보임
-                if (c.q.isEmpty && c.picked == null) TodayCard(c: _today!, awayFrom: c.base.label, onOpen: _open),
+                // 소개 문장은 넓은 화면에서만: 휴대폰에서는 목록이 너무 아래로 밀려서 (기준 안내 탭에 같은 설명이 있음)
+                if (MediaQuery.sizeOf(context).width >= 600) ...[
+                  const SizedBox(height: 4),
+                  Text('${Brand.tagline} — ${Brand.intro}', style: TextStyle(fontSize: 13, color: AppColors.muted)),
+                ],
                 const SizedBox(height: 12),
+                // 검색칸이 맨 위 (웹은 위쪽 줄에 검색이 있어서 같은 순서로)
                 SearchField(names: c.oreumNames, initial: c.q, onSearch: c.search),
                 if (c.searches.isNotEmpty) _RecentSearches(c: c),
                 if (c.q.isNotEmpty) _SearchBanner(q: c.q, onClear: () => c.search('')),
+                // 검색·지도에서 고른 코스를 볼 때는 목록에 집중하게 숨김. 날씨를 못 받으면 아무것도 안 보임
+                if (c.q.isEmpty && c.picked == null) TodayCard(c: _today!, awayFrom: c.base.label, onOpen: _open),
                 const SizedBox(height: 12),
                 _Filters(c: c),
                 const SizedBox(height: 12),
@@ -138,7 +142,7 @@ class _CoursesScreenState extends State<CoursesScreen> {
                     key: const ValueKey('course-map'),
                     borderRadius: BorderRadius.circular(AppRadius.card),
                     child: SizedBox(
-                      height: 300,
+                      height: 260, // 목록이 첫 화면에 조금이라도 보이게 낮춤
                       // 목록이 처음 올 때 한 번 만들고, 그 뒤로는 번호만 바뀝니다. 조건을 바꾸면 새 번호에 맞춰 다시 잡음.
                       child: c.items.isEmpty && c.loading
                           ? ColoredBox(color: AppColors.primarySoft, child: LoadingView())

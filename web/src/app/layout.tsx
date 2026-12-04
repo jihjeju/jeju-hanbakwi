@@ -44,7 +44,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <main className="mx-auto w-full max-w-6xl px-4 pb-[calc(3rem+var(--bottom-nav))] pt-5">{children}</main>
           {/* 휴대폰(md 미만) 아래쪽 탭 줄. 본문 뒤에 두어 같은 z 의 지도 버튼보다 위에 그려짐 */}
           <BottomNav />
-          {/* 처음 들어왔을 때 한 번: 로그인(준비 중) 또는 비회원으로 시작 → 내 정보 입력 */}
+          {/* 처음 들어왔을 때 한 번: 인사 + 내 정보 입력 (한 창) */}
           <WelcomeDialog />
           {/* 인터넷이 끊겼을 때 안내 화면 · 홈 화면 설치 (배포 화면에서만) */}
           <ServiceWorker />

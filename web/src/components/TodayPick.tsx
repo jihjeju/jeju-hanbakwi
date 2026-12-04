@@ -34,7 +34,7 @@ export async function TodayPick({ today, myPosition }: Props) {
           <li key={c.id}>
             <Link href={`/courses/${c.id}`} className="flex items-center gap-2 py-2 hover:text-primary">
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm font-semibold">{c.name}</span>
+                <span className="line-clamp-2 block text-sm font-semibold">{c.name}</span>
                 <span className="block text-xs text-muted">
                   {formatDistance(c.distance_m)} · 오르막 {c.ascent_m}m
                   {c.away_m !== null && ` · ${formatAway(c.away_m, myPosition)}`}

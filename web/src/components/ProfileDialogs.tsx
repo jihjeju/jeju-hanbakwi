@@ -1,7 +1,7 @@
 "use client";
 
 // 오른쪽 위 동그란 프로필 버튼(누르면 말풍선 메뉴 → 프로필 수정 창)과, 처음 들어왔을 때 한 번 뜨는 인사 창.
-// 인사 창: ① 로그인(구글 — 아직 준비 중) 또는 비회원으로 시작 ② 내 정보 입력(건너뛸 수 있음).
+// 인사 창: 인사 + 내 정보 입력을 한 창에서(건너뛸 수 있음).
 // 내 정보는 이 브라우저에만 저장(hooks/useProfile).
 import { X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -11,7 +11,6 @@ import { PROFILE_MENU } from "@/lib/brand";
 import { JejuAvatar } from "./JejuAvatar";
 import { ProfileForm } from "./ProfileForm";
 import { ProfileMenu } from "./ProfileMenu";
-import { btnOutline, btnPrimary } from "./ui";
 
 /** 화면 가운데 창 (바깥을 누르거나 Esc 로 닫힘).
  *  위쪽 줄(헤더)은 흐림 효과(backdrop-blur) 때문에 그 안의 fixed 가 헤더 안에 갇혀서, 창은 body 에 바로 그립니다(createPortal). */
@@ -128,34 +127,23 @@ export function ProfileButton() {
   );
 }
 
-/** 처음 들어왔을 때 한 번: 로그인 또는 비회원으로 시작 → 내 정보 입력 */
+/** 처음 들어왔을 때 한 번: 인사 + 내 정보 입력을 한 창에서 (건너뛰거나 바깥을 눌러 닫아도 다시 안 뜸).
+ *  예전에는 "로그인/비회원" 창 다음에 정보 창이 또 떠서 창이 두 번이었고, 눌리지 않는 구글 버튼이 보였음 */
 export function WelcomeDialog() {
   const { profile, welcomed, save, markWelcomed } = useProfile();
-  const [step, setStep] = useState<"start" | "profile">("start");
   if (welcomed) return null;
   return (
-    <Dialog title={step === "start" ? "제주오름에 오신 걸 환영해요" : "나에게 맞춰 계산할게요"}>
-      {step === "start" ? (
-        <div className="space-y-3">
-          <p className="text-sm text-muted">몸무게와 페이스를 알려 주시면 코스마다 내 예상 시간과 칼로리를 보여 드려요.</p>
-          <button type="button" disabled className={`${btnOutline} w-full cursor-not-allowed opacity-60`} title="준비 중이에요">
-            Google 로 계속하기 <span className="text-xs">(준비 중)</span>
-          </button>
-          <button type="button" onClick={() => setStep("profile")} className={`${btnPrimary} w-full`}>
-            비회원으로 시작
-          </button>
-        </div>
-      ) : (
-        <ProfileForm
-          initial={profile}
-          saveLabel="저장하고 시작"
-          onSave={(p) => {
-            save(p);
-            markWelcomed();
-          }}
-          onSkip={markWelcomed}
-        />
-      )}
+    <Dialog title="제주오름에 오신 걸 환영해요" onClose={markWelcomed}>
+      <p className="mb-4 text-sm text-muted">몸무게와 페이스를 알려 주시면 코스마다 내 예상 시간과 칼로리를 보여 드려요. 나중에 오른쪽 위 프로필에서 바꿀 수 있어요.</p>
+      <ProfileForm
+        initial={profile}
+        saveLabel="저장하고 시작"
+        onSave={(p) => {
+          save(p);
+          markWelcomed();
+        }}
+        onSkip={markWelcomed}
+      />
     </Dialog>
   );
 }

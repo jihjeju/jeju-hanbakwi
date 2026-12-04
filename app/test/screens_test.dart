@@ -48,6 +48,14 @@ void main() {
     expect(api.calls.last, containsPair('size', 20));
   });
 
+  testWidgets('코스 찾기: 검색칸이 오늘 추천 카드보다 위 (웹과 같은 순서)', (tester) async {
+    final api = FakeApi(courses: [course()])..todayItems = [course(id: 7, name: '오늘 코스')];
+    await pumpApp(tester, api);
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.text('오늘 달리기 좋은 코스'), findsOneWidget);
+    expect(tester.getTopLeft(find.byType(TextField)).dy, lessThan(tester.getTopLeft(find.text('오늘 달리기 좋은 코스')).dy));
+  });
+
   testWidgets('코스 찾기: 서버가 꺼져 있으면 안내와 다시 시도', (tester) async {
     await pumpApp(tester, FakeApi(fail: true));
     expect(find.textContaining('서버에 연결할 수 없어요'), findsOneWidget);
@@ -103,6 +111,16 @@ void main() {
     await tester.pump();
     expect(tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex, 1);
     expect(find.text('즐겨찾기와 완주한 코스는 이 휴대폰에만 저장돼요.'), findsOneWidget);
+  });
+
+  testWidgets('내 코스: 즐겨찾기 목록이 맨 위, 완주 도전은 그 아래 한 줄로 접힘', (tester) async {
+    await pumpApp(tester, FakeApi(courses: [course()]));
+    await tester.tap(find.text('내 코스').last);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(tester.getTopLeft(find.text('즐겨찾기').first).dy, lessThan(tester.getTopLeft(find.text('완주 도전')).dy));
+    expect(find.text('0 / 9개 받음'), findsOneWidget);
+    expect(find.text('어려움 정복'), findsNothing);
   });
 
   testWidgets('기준 안내 탭', (tester) async {

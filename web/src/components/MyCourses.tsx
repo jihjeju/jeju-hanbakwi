@@ -45,9 +45,7 @@ export function MyCourses({ courses, hasIds, points }: Props) {
         <h1 className="text-2xl font-extrabold">내 코스</h1>
         <p className="text-sm text-muted">즐겨찾기와 완주한 코스는 이 기기(브라우저)에만 저장돼요.</p>
       </header>
-      {/* 완주한 코스를 아직 받아 오는 중이면 "0개 받음"으로 잘못 보이지 않게 숨김 */}
-      {!missing && <Challenges ran={pick(marks.ran)} />}
-      <OreumStamps ran={pick(marks.ran)} points={points} loading={missing} retryHref={href} />
+      {/* 내 목록(즐겨찾기·완주)을 먼저: 처음 쓰는 사람에게 0 투성이 배지부터 보이지 않게. 배지·도장은 그 아래 */}
       {groups.map((g) => (
         <section key={g.key} aria-label={g.title} className="space-y-3">
           <h2 className="flex items-center gap-1.5 font-bold">
@@ -66,6 +64,9 @@ export function MyCourses({ courses, hasIds, points }: Props) {
           )}
         </section>
       ))}
+      {/* 완주한 코스를 아직 받아 오는 중이면 "0개 받음"으로 잘못 보이지 않게 숨김 */}
+      {!missing && <Challenges ran={pick(marks.ran)} />}
+      <OreumStamps ran={pick(marks.ran)} points={points} loading={missing} retryHref={href} />
     </div>
   );
 }

@@ -1,6 +1,7 @@
 // Flutter 3.47+ 는 material.dart 사용 중단을 알립니다. 지도(flutter_map)가 아직 이것을 써서 함께 둡니다.
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jeju_hanbakwi/app_scope.dart';
 import 'package:jeju_hanbakwi/auth/auth_service.dart';
@@ -88,6 +89,23 @@ void main() {
     expect(tester.takeException(), isNull);
     await tester.tap(find.text('금오름 둘레 코스'));
     expect(opened?.id, 5);
+  });
+
+  testWidgets('카드: 글자를 크게(130%) 써도 긴 코스 이름이 두 줄로 다 보임', (tester) async {
+    tester.view.physicalSize = const Size(360 * 3, 900 * 3);
+    tester.view.devicePixelRatio = 3;
+    tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    const long = '가삿기 · 민 · 남좃은 잇기 코스';
+    final api = FakeApi()..todayItems = [course(id: 1, name: long, away: 2800)];
+    final c = TodayController(api: api);
+    await tester.pumpWidget(scope(api, TodayCard(c: c, awayFrom: '제주시청', onOpen: (_) {})));
+    await c.load(33.4996, 126.5312);
+    await tester.pumpAndSettle();
+    final name = tester.renderObject<RenderParagraph>(find.text(long));
+    expect(name.didExceedMaxLines, isFalse); // "…" 로 잘리지 않음
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('카드: 날씨를 못 받으면 숨김', (tester) async {

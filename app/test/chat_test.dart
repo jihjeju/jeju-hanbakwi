@@ -243,6 +243,15 @@ void main() {
     expect(find.text('다시 보내기'), findsOneWidget);
   });
 
+  testWidgets('화면: 무료가 남아 있으면 키 칸은 작은 "고급" 줄로 접혀 있음', (tester) async {
+    final api = FakeApi()..chatUsage = const ChatUsage(freeLeft: 3);
+    await pumpScreen(tester, api, access: MemoryChatAccessStore());
+    await tester.pump();
+    expect(find.text(Coach.keyAdvanced), findsOneWidget);
+    expect(find.text('내 Gemini 키 넣기'), findsNothing);
+    expect(find.text(Coach.keyHelp), findsNothing); // 접혀 있음
+  });
+
   testWidgets('화면: 남은 무료 횟수 → 다 쓰면 키 칸이 열림 → 키 저장(가려 보임) → 키 지우기', (tester) async {
     final api = FakeApi()..chatUsage = const ChatUsage(freeLeft: 0);
     final store = MemoryChatAccessStore();

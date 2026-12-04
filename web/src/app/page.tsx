@@ -41,7 +41,8 @@ export default async function HomePage({ searchParams }: Props) {
     <div className="space-y-5">
       <section className="space-y-1 pt-1">
         <h1 className="text-2xl font-extrabold md:text-3xl">{BRAND.greeting}</h1>
-        <p className="text-sm text-muted">{BRAND.tagline} — 실제 걷는 길을 따라 출발점으로 돌아오는 한 바퀴 코스예요.</p>
+        {/* 소개 문장은 넓은 화면에서만: 휴대폰에서는 목록이 너무 아래로 밀려서 */}
+        <p className="hidden text-sm text-muted sm:block">{BRAND.tagline} — 실제 걷는 길을 따라 출발점으로 돌아오는 한 바퀴 코스예요.</p>
       </section>
 
       {/* 검색·지도에서 고른 코스를 볼 때는 목록에 집중하게 숨김. 날씨가 늦거나 없으면 아무것도 안 보임 */}

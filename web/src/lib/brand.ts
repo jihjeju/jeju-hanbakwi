@@ -65,6 +65,8 @@ export const COACH = {
   ],
   ruleBadge: "간단 추천",
   ruleHelp: "AI 를 쓸 수 없어 조건으로만 고른 답이에요.",
+  // 본인 키 칸은 대부분 쓸 일이 없어 "고급" 으로 작게 (무료를 다 쓰면 크게 열림)
+  keyAdvanced: "고급: 무료를 다 쓰면 내 Gemini 키로 계속 묻기",
 };
 
 /** 휴대폰에서 지도를 한 손가락으로 끌 때 잠깐 뜨는 안내 (components/MapTouchHint.tsx) */

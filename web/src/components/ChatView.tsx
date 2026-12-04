@@ -52,10 +52,11 @@ function KeyPanel({ ownKey, saveKey, open }: { ownKey: string; saveKey: (k: stri
   const [draft, setDraft] = useState("");
   const bad = draft.trim() !== "" && !isGeminiKey(draft);
   return (
-    <details open={open || undefined} className={`${card} p-4 text-sm`}>
-      <summary className="flex cursor-pointer items-center gap-2 font-semibold">
-        <KeyRound size={16} className="text-primary" aria-hidden="true" />
-        {ownKey ? `내 Gemini 키 쓰는 중 (${maskKey(ownKey)})` : "내 Gemini 키 넣기"}
+    // 키가 필요 없을 때(무료가 남고 키도 없음)는 카드 대신 작은 "고급" 줄로: 일반 사용자는 Gemini 키가 뭔지 몰라서
+    <details open={open || undefined} className={open || ownKey ? `${card} p-4 text-sm` : "group px-1 text-sm"}>
+      <summary className={`flex min-h-11 cursor-pointer items-center gap-2 ${open || ownKey ? "font-semibold" : "text-xs text-muted"}`}>
+        <KeyRound size={open || ownKey ? 16 : 14} className={open || ownKey ? "text-primary" : ""} aria-hidden="true" />
+        {ownKey ? `내 Gemini 키 쓰는 중 (${maskKey(ownKey)})` : open ? "내 Gemini 키 넣기" : COACH.keyAdvanced}
       </summary>
       <div className="mt-3 space-y-2">
         <p className="text-muted">
