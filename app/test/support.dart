@@ -129,6 +129,25 @@ class FakeApi extends ApiClient {
     return Weather.fromJson(weatherJson());
   }
 
+  // ---- 오늘 달리기 좋은 코스: todayFail 이면 날씨 없음(503), 아니면 todayItems 를 바람 부는 날 답으로 ----
+  // (기본은 빈 목록이라 카드가 숨음 — 다른 화면 시험에서 같은 코스 이름이 두 번 보이지 않게)
+  bool todayFail = false;
+  List<CourseSummary> todayItems = const [];
+  final List<(double, double)> todayCalls = [];
+
+  @override
+  Future<TodayCourses> getTodayCourses(double lat, double lng) async {
+    todayCalls.add((lat, lng));
+    if (fail || todayFail) throw const ApiException('날씨 정보를 잠시 가져올 수 없어요.', statusCode: 503);
+    return TodayCourses(
+      level: 'caution',
+      reason: '바람이 강해 짧고 완만한 코스를 골랐어요.',
+      now: Weather.fromJson(weatherJson()).now,
+      items: todayItems,
+      source: '날씨 © Open-Meteo (CC BY 4.0)',
+    );
+  }
+
   // ---- 코치 챗봇: 질문을 기록하고, 코스 2개를 추천하는 규칙 답 ----
   // chatUsage: GET /chat/usage 답(null 이면 서버에 못 닿음). chatStatus: 402 등 서버가 거절할 때
   final List<({String message, List<ChatTurn> history, String deviceId, String ownKey})> chatCalls = [];
@@ -265,5 +284,6 @@ Map<String, dynamic> weatherJson({String level = 'caution'}) => {
   ],
   'level': level,
   'advice': '바람이 조금 강해요(초속 6m, 돌풍 11m). 오름 꼭대기는 더 세니 바람막이를 챙기세요.',
+  'sun': {'sunrise': '2026-12-03T07:22', 'sunset': '2026-12-03T17:32'},
   'source': '날씨 © Open-Meteo (CC BY 4.0)',
 };

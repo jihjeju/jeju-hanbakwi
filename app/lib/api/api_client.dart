@@ -103,6 +103,10 @@ class ApiClient {
   Future<Weather> getWeather(double lat, double lng) async =>
       Weather.fromJson(await _get('/weather', query: {'lat': '$lat', 'lng': '$lng'}) as Map<String, dynamic>);
 
+  /// 오늘 달리기 좋은 코스 `GET /courses/today` — 기준 위치 날씨로 서버가 고른 3개 (날씨를 못 받으면 503)
+  Future<TodayCourses> getTodayCourses(double lat, double lng) async =>
+      TodayCourses.fromJson(await _get('/courses/today', query: {'lat': '$lat', 'lng': '$lng'}) as Map<String, dynamic>);
+
   /// 아트런 도형·구역 목록 `GET /artrun/shapes`
   Future<ArtShapes> getArtShapes() async => ArtShapes.fromJson(await _get('/artrun/shapes') as Map<String, dynamic>);
 

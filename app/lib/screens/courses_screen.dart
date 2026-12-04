@@ -7,6 +7,7 @@ import '../profile.dart';
 import '../brand.dart';
 import '../controllers/course_marks_controller.dart';
 import '../controllers/courses_controller.dart';
+import '../controllers/today_controller.dart';
 import '../format.dart';
 import '../locate.dart';
 import '../models/course.dart';
@@ -18,10 +19,11 @@ import '../widgets/profile_widgets.dart';
 import '../widgets/course_sheet.dart';
 import '../widgets/search_field.dart';
 import '../widgets/state_views.dart';
+import '../widgets/today_card.dart';
 import 'course_detail_screen.dart';
 
 /// 코스 찾기 (웹 첫 화면과 같은 내용):
-/// 인사 → 검색 칸(오름 추천) → 거리 칩 · 난이도 · 정렬 → 지도(번호) → 코스 목록(10개, 더 보기)
+/// 인사 → 오늘 달리기 좋은 코스(날씨로 고른 3개) → 검색 칸(오름 추천) → 거리 칩 · 난이도 · 정렬 → 지도(번호) → 코스 목록(10개, 더 보기)
 /// 지도 번호를 누르면 말풍선 + 그 코스의 길 + 목록이 "고른 코스 + 가까운 10개"로 바뀝니다.
 class CoursesScreen extends StatefulWidget {
   const CoursesScreen({super.key, this.recommend = false});
@@ -50,8 +52,14 @@ class _CoursesScreenState extends State<CoursesScreen> {
           ..difficulty = rec.difficulty;
       }
       _c!.start();
+      // 오늘의 코스는 기준 위치(제주시청, 지도 ◎ 를 누르면 내 위치)의 날씨로. 위치가 바뀔 때만 다시 부름
+      _today = TodayController(api: scope.api)..load(_c!.lat, _c!.lng);
+      _c!.addListener(_onBase);
     }
   }
+
+  TodayController? _today;
+  void _onBase() => _today?.load(_c!.lat, _c!.lng);
 
   CourseMarksController? _marks;
 
@@ -61,7 +69,9 @@ class _CoursesScreenState extends State<CoursesScreen> {
   @override
   void dispose() {
     _marks?.removeListener(_onMarks);
+    _c?.removeListener(_onBase);
     _c?.dispose();
+    _today?.dispose();
     super.dispose();
   }
 
@@ -110,6 +120,8 @@ class _CoursesScreenState extends State<CoursesScreen> {
                 Text(Brand.greeting, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
                 const SizedBox(height: 4),
                 Text('${Brand.tagline} — ${Brand.intro}', style: TextStyle(fontSize: 13, color: AppColors.muted)),
+                // 검색·지도에서 고른 코스를 볼 때는 목록에 집중하게 숨김. 날씨를 못 받으면 아무것도 안 보임
+                if (c.q.isEmpty && c.picked == null) TodayCard(c: _today!, awayFrom: c.base.label, onOpen: _open),
                 const SizedBox(height: 12),
                 SearchField(names: c.oreumNames, initial: c.q, onSearch: c.search),
                 if (c.searches.isNotEmpty) _RecentSearches(c: c),

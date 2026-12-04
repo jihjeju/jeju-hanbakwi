@@ -50,3 +50,8 @@ class LoginText {
   static const String devLogin = '로컬 테스트 로그인';
   static const String openFailed = '로그인 창을 열지 못했어요. 잠시 후 다시 시도해 주세요.';
 }
+
+/// 첫 화면 "오늘 달리기 좋은 코스" 카드 (웹 brand.ts 의 TODAY_PICK 과 같음)
+class TodayPickText {
+  static const String title = '오늘 달리기 좋은 코스';
+}
