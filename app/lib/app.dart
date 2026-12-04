@@ -7,10 +7,12 @@ import 'auth/auth_service.dart';
 import 'app_scope.dart';
 import 'brand.dart';
 import 'controllers/course_marks_controller.dart';
+import 'controllers/offline_controller.dart';
 import 'controllers/profile_controller.dart';
 import 'controllers/theme_controller.dart';
 import 'course_marks.dart';
 import 'locate.dart';
+import 'offline.dart';
 import 'profile.dart';
 import 'search_history.dart';
 import 'screens/home_shell.dart';
@@ -19,7 +21,7 @@ import 'theme_mode.dart';
 
 /// 앱의 뿌리. api·저장소·공유를 밖에서 받으므로 테스트에서 가짜를 넣을 수 있습니다.
 class JejuApp extends StatefulWidget {
-  const JejuApp({super.key, required this.api, this.history, this.marksStore, this.profileStore, this.shareFn, this.shareFileFn, this.locateFn, this.auth, this.theme, this.askWelcome = false});
+  const JejuApp({super.key, required this.api, this.history, this.marksStore, this.profileStore, this.offline, this.shareFn, this.shareFileFn, this.locateFn, this.auth, this.theme, this.askWelcome = false});
   final ApiClient api;
 
   /// 로그인 상태 (없으면 로그인 없는 상태 — 테스트 기본)
@@ -43,6 +45,9 @@ class JejuApp extends StatefulWidget {
   /// 내 정보 저장소 (없으면 휴대폰에 저장)
   final ProfileStore? profileStore;
 
+  /// 오프라인 저장본 (없으면 메모리에만 — 테스트 기본. 앱은 main.dart 에서 저장 목록을 먼저 불러와 넘김)
+  final OfflineController? offline;
+
   /// 다크 모드 상태 (없으면 메모리에만 — 테스트 기본. 앱은 main.dart 에서 저장해 둔 선택을 불러와 넘김)
   final ThemeController? theme;
 
@@ -60,6 +65,8 @@ class _JejuAppState extends State<JejuApp> with WidgetsBindingObserver {
   // 내 정보도 앱 전체가 하나를 함께 씀 — 켤 때 저장해 둔 값과 "처음 인사를 봤는지"를 불러옴
   late final AuthService _auth = widget.auth ?? AuthService.disabled();
   late final ProfileController _profile = ProfileController(store: widget.profileStore ?? PrefsProfileStore())..load();
+  // 오프라인 저장본도 앱 전체가 하나를 함께 씀
+  late final OfflineController _offline = widget.offline ?? (OfflineController(api: widget.api, store: MemoryOfflineStore())..load());
 
   // 다크 모드: 고른 것 + 휴대폰 밝기 설정
   late final ThemeController _theme = widget.theme ?? ThemeController(store: MemoryThemeStore());
@@ -100,6 +107,7 @@ class _JejuAppState extends State<JejuApp> with WidgetsBindingObserver {
     AppColors.useDark(false); // 다음에 뜨는 앱(테스트)은 밝게부터
     _marks.dispose();
     _profile.dispose();
+    if (widget.offline == null) _offline.dispose();
     super.dispose();
   }
 
@@ -112,6 +120,7 @@ class _JejuAppState extends State<JejuApp> with WidgetsBindingObserver {
       profile: _profile,
       auth: _auth,
       theme: _theme,
+      offline: _offline,
       shareFn: widget.shareFn,
       shareFileFn: widget.shareFileFn,
       locateFn: widget.locateFn,

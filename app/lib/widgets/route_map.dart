@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart' hide Path; // 그리기용 Path(dart:ui)와 이름이 겹쳐서
 
+import '../app_scope.dart';
 import '../models/course.dart';
 import '../route.dart';
 import '../theme.dart';
@@ -68,7 +69,8 @@ class _RouteMapState extends State<RouteMap> {
         interactionOptions: const InteractionOptions(flags: InteractiveFlag.all & ~InteractiveFlag.rotate),
       ),
       children: [
-        osmTiles(),
+        // 오프라인 저장한 코스면 저장한 타일로 (오름 안에서 인터넷이 안 돼도 지도가 보이게)
+        osmTiles(saved: AppScope.maybeOf(context)?.offline?.savedTile),
         PolylineLayer(
           polylines: [
             Polyline(points: line, color: Colors.white, strokeWidth: 10), // 흰 테두리

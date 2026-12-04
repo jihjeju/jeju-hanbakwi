@@ -68,7 +68,10 @@ class ApiClient {
   }
 
   /// 코스 한 곳(길·높이 포함) `GET /courses/{id}`
-  Future<Course> getCourse(int id) async => Course.fromJson(await _get('/courses/$id') as Map<String, dynamic>);
+  Future<Course> getCourse(int id) async => Course.fromJson(await getCourseJson(id));
+
+  /// 같은 `GET /courses/{id}` 응답을 글(JSON) 그대로 — 오프라인 저장본은 서버 응답을 고치지 않고 둡니다.
+  Future<Map<String, dynamic>> getCourseJson(int id) async => await _get('/courses/$id') as Map<String, dynamic>;
 
   // ---- 코스 별점 후기 (쓰기·지우기는 로그인 토큰 필요) ----
 

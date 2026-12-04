@@ -6,7 +6,9 @@ import 'package:flutter/services.dart';
 import 'api/api_client.dart';
 import 'app.dart';
 import 'auth/auth_service.dart';
+import 'controllers/offline_controller.dart';
 import 'controllers/theme_controller.dart';
+import 'offline.dart';
 import 'theme_mode.dart';
 
 Future<void> main() async {
@@ -25,7 +27,14 @@ Future<void> main() async {
 
   // 서버 주소는 env.json 의 API_URL (config.dart). 로그인 토큰은 후기 쓰기·지우기 요청에만 붙입니다.
   // 처음 켰을 때는 인사 화면(비회원으로 시작 → 내 정보)을 한 번 보여 줍니다.
-  runApp(JejuApp(api: ApiClient(), auth: auth, theme: theme, askWelcome: true));
+  // 오프라인 저장 목록도 첫 화면 전에 읽어 둡니다. 인터넷이 끊기는 중에는 지도 타일 요청이 답을 기다리며
+  // 파일 읽기 차례를 오래 막을 수 있어서(오름 안에서 저장본이 늦게 뜸), 지도가 타일을 부르기 전에 끝냅니다.
+  // 그래도 늦으면 3초만 기다리고 화면을 띄움(나중에 다 읽으면 화면이 바뀜).
+  final api = ApiClient();
+  final offline = OfflineController(api: api, store: FileOfflineStore());
+  await offline.load().timeout(const Duration(seconds: 3), onTimeout: () {});
+
+  runApp(JejuApp(api: api, auth: auth, theme: theme, offline: offline, askWelcome: true));
 }
 
 Future<void> _loadFonts() async {
