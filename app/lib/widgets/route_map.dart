@@ -14,7 +14,6 @@ import '../route.dart';
 import '../theme.dart';
 import 'nearby_card.dart' show NearbyPin;
 import 'course_map.dart' show Epsg3857NoRepeat, fitWhenSized, jejuCameraConstraint, jejuMinZoom, osmAttribution, osmTiles;
-import 'two_finger_hint.dart';
 
 LatLng _ll(Pt p) => LatLng(p[1], p[0]);
 
@@ -71,7 +70,7 @@ class _RouteMapState extends State<RouteMap> {
         initialCenter: line.first,
         initialZoom: 13,
         onMapReady: () => fitWhenSized(_map, fit, () => mounted),
-        interactionOptions: mapInScrollInteraction,
+        interactionOptions: const InteractionOptions(flags: InteractiveFlag.all & ~InteractiveFlag.rotate),
       ),
       children: [
         // 오프라인 저장한 코스면 저장한 타일로 (오름 안에서 인터넷이 안 돼도 지도가 보이게)
@@ -171,7 +170,6 @@ class _RouteMapState extends State<RouteMap> {
               ),
           ],
         ),
-        const TwoFingerHint(), // 한 손가락으로 끌면 "두 손가락으로" 안내 (출처·버튼은 위에 그대로)
         osmAttribution,
       ],
     );

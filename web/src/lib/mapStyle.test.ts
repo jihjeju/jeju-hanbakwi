@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { JEJU_BOUNDS, JEJU_ISLAND, JEJU_MIN_ZOOM, coursePinHtml, mapDragOptions, stampPinHtml } from "./mapStyle";
+import { JEJU_BOUNDS, JEJU_ISLAND, JEJU_MIN_ZOOM, coursePinHtml, stampPinHtml } from "./mapStyle";
 
 describe("지도 모양", () => {
   it("번호 표지: 난이도 색 오름 모양 + 번호", () => {
@@ -46,12 +46,5 @@ describe("지도 모양", () => {
     const [[s, w], [n, e]] = JEJU_ISLAND;
     const [[bs, bw], [bn, be]] = JEJU_BOUNDS;
     expect(s > bs && w > bw && n < bn && e < be).toBe(true);
-  });
-});
-
-describe("지도 끌기", () => {
-  it("터치 화면은 한 손가락 끌기를 꺼서 페이지가 내려가게, 마우스 화면은 그대로 끌기", () => {
-    expect(mapDragOptions(true)).toEqual({ dragging: false });
-    expect(mapDragOptions(false)).toEqual({ dragging: true });
   });
 });

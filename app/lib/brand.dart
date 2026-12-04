@@ -74,8 +74,3 @@ class OfflineText {
 class TodayPickText {
   static const String title = '오늘 달리기 좋은 코스';
 }
-
-/// 지도를 한 손가락으로 끌 때 잠깐 뜨는 안내 (웹 brand.ts 의 MAP_HINT 와 같음)
-class MapHintText {
-  static const String twoFingers = '지도는 두 손가락으로 움직여요';
-}

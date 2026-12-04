@@ -8,8 +8,7 @@ import type * as Leaflet from "leaflet";
 import { Info } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useTheme } from "@/hooks/useTheme";
-import { JEJU_BOUNDS, JEJU_ISLAND, JEJU_MIN_ZOOM, isTouchScreen, mapDragOptions, stampPinHtml } from "@/lib/mapStyle";
-import { MapTouchHint } from "./MapTouchHint";
+import { JEJU_BOUNDS, JEJU_ISLAND, JEJU_MIN_ZOOM, stampPinHtml } from "@/lib/mapStyle";
 import type { StampBoard } from "@/lib/stamps";
 
 type Props = {
@@ -40,7 +39,6 @@ export function OreumStampMap({ board, pickedId, onPick }: Props) {
       if (cancelled || !box.current) return null;
       const map = L.map(box.current, {
         scrollWheelZoom: false,
-        ...mapDragOptions(isTouchScreen()),
         minZoom: JEJU_MIN_ZOOM,
         maxBounds: L.latLngBounds(JEJU_BOUNDS),
         maxBoundsViscosity: 1,
@@ -96,7 +94,6 @@ export function OreumStampMap({ board, pickedId, onPick }: Props) {
     // 그림 지도 클래스는 바깥 상자에(지도 상자의 클래스는 Leaflet 이 직접 붙이므로)
     <div className="relative map-illust h-72 sm:h-96">
       <div ref={box} className="absolute inset-0 z-0 rounded-card border border-line bg-primary-soft" />
-      <MapTouchHint />
       {/* 지도 출처: OpenStreetMap 라이선스(ODbL) — ⓘ 를 누르면 보이게 */}
       <div className="absolute bottom-2 right-2 z-[500] flex items-center gap-1">
         {creditOpen && (

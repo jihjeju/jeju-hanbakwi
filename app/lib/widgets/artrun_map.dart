@@ -7,7 +7,6 @@ import 'package:latlong2/latlong.dart' hide Path;
 import '../models/course.dart' show Pt;
 import '../theme.dart';
 import 'course_map.dart' show Epsg3857NoRepeat, fitWhenSized, jejuCameraConstraint, jejuMinZoom, osmAttribution, osmTiles;
-import 'two_finger_hint.dart';
 
 LatLng _ll(Pt p) => LatLng(p[1], p[0]);
 
@@ -47,7 +46,7 @@ class _ArtrunMapState extends State<ArtrunMap> {
         initialCenter: line.first,
         initialZoom: 13,
         onMapReady: () => fitWhenSized(_map, fit, () => mounted),
-        interactionOptions: mapInScrollInteraction,
+        interactionOptions: const InteractionOptions(flags: InteractiveFlag.all & ~InteractiveFlag.rotate),
       ),
       children: [
         osmTiles(),
@@ -81,7 +80,6 @@ class _ArtrunMapState extends State<ArtrunMap> {
             ),
           ],
         ),
-        const TwoFingerHint(), // 한 손가락으로 끌면 "두 손가락으로" 안내 (출처·버튼은 위에 그대로)
         osmAttribution,
       ],
     );

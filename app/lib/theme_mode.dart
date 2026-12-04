@@ -1,15 +1,15 @@
-// 밝은 화면·어두운 화면(다크 모드) 고르기. 고른 것은 이 휴대폰에 기억하고, 고른 적이 없으면 휴대폰 설정을 따릅니다.
+// 밝은 화면·어두운 화면(다크 모드) 고르기. 고른 것은 이 휴대폰에 기억하고, 고른 적이 없으면 밝은 화면으로 시작합니다.
+// 휴대폰 다크 설정은 따르지 않습니다 — 처음 켠 사람이 어두운 화면부터 보면 낯설다는 의견이 있어서.
 // 웹 lib/theme.ts 와 같은 규칙(test/theme_test.dart). 색 값은 theme.dart 의 AppColors 한 곳에만 있습니다.
-import 'package:flutter/widgets.dart' show Brightness;
 import 'package:shared_preferences/shared_preferences.dart';
 
 enum ThemeChoice { light, dark }
 
-/// 저장한 글 → 고른 테마 (고른 적 없거나 이상한 값이면 null = 휴대폰 설정을 따름)
+/// 저장한 글 → 고른 테마 (고른 적 없거나 이상한 값이면 null = 밝게)
 ThemeChoice? parseThemeChoice(String? raw) => ThemeChoice.values.where((t) => t.name == raw).firstOrNull;
 
-/// 실제로 어두운 화면인지: 고른 것이 있으면 그것, 없으면 휴대폰 설정
-bool resolveDark(ThemeChoice? saved, Brightness system) => saved == null ? system == Brightness.dark : saved == ThemeChoice.dark;
+/// 실제로 어두운 화면인지: 어둡게를 고른 때만 (고른 적 없으면 밝게)
+bool resolveDark(ThemeChoice? saved) => saved == ThemeChoice.dark;
 
 /// 고른 테마를 저장하는 곳
 abstract class ThemeStore {

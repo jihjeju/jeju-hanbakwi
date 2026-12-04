@@ -58,7 +58,7 @@ class JejuApp extends StatefulWidget {
   State<JejuApp> createState() => _JejuAppState();
 }
 
-class _JejuAppState extends State<JejuApp> with WidgetsBindingObserver {
+class _JejuAppState extends State<JejuApp> {
   late final SearchHistoryStore _history = widget.history ?? PrefsSearchHistoryStore();
   // 즐겨찾기·완주한 코스는 앱 전체가 하나를 함께 씀 — 앱을 켤 때 저장해 둔 표시를 불러옴
   late final CourseMarksController _marks = CourseMarksController(store: widget.marksStore ?? PrefsCourseMarksStore())..load();
@@ -68,21 +68,15 @@ class _JejuAppState extends State<JejuApp> with WidgetsBindingObserver {
   // 오프라인 저장본도 앱 전체가 하나를 함께 씀
   late final OfflineController _offline = widget.offline ?? (OfflineController(api: widget.api, store: MemoryOfflineStore())..load());
 
-  // 다크 모드: 고른 것 + 휴대폰 밝기 설정
+  // 다크 모드: 고른 것 (고른 적 없으면 밝게)
   late final ThemeController _theme = widget.theme ?? ThemeController(store: MemoryThemeStore());
 
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addObserver(this);
-    _theme.setSystem(WidgetsBinding.instance.platformDispatcher.platformBrightness);
     AppColors.useDark(_theme.dark);
     _theme.addListener(_onTheme);
   }
-
-  /// 휴대폰의 밝기 설정이 바뀜 (고른 적 없으면 따라감)
-  @override
-  void didChangePlatformBrightness() => _theme.setSystem(WidgetsBinding.instance.platformDispatcher.platformBrightness);
 
   /// 밝게 ↔ 어둡게가 바뀌면 AppColors 를 바꾸고 화면 전체를 다시 그림.
   /// 화면들은 Theme 대신 AppColors.ink 처럼 색을 바로 읽어서(웹 var(--color-ink) 처럼), 모든 위젯을 다시 그려야 새 색이 들어갑니다.
@@ -101,7 +95,6 @@ class _JejuAppState extends State<JejuApp> with WidgetsBindingObserver {
 
   @override
   void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
     _theme.removeListener(_onTheme);
     if (widget.theme == null) _theme.dispose();
     AppColors.useDark(false); // 다음에 뜨는 앱(테스트)은 밝게부터

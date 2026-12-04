@@ -11,17 +11,6 @@ export const JEJU_BOUNDS: [[number, number], [number, number]] = [
  *  (더 줄이면 한반도·세계가 보여서 막아 둠) */
 export const JEJU_MIN_ZOOM = 9;
 
-/** 손가락으로 쓰는 화면(휴대폰·태블릿)인지 */
-export function isTouchScreen(): boolean {
-  return typeof window !== "undefined" && window.matchMedia?.("(pointer: coarse)").matches === true;
-}
-
-/** Leaflet 끌기 옵션. 터치 화면에서는 한 손가락 끌기를 꺼서 페이지가 내려가게 합니다.
- *  (지도가 화면을 크게 차지해 아래로 내리려다 지도만 끌리는 일을 막음) 지도는 두 손가락으로 벌리고 옮겨서 움직입니다. */
-export function mapDragOptions(touch: boolean): { dragging: boolean } {
-  return { dragging: !touch };
-}
-
 /** 코스 출발점 번호 표지(HTML): 오름(언덕) 모양 + 가운데 번호. color 는 난이도 색.
  *  crown(왕관 색)을 주면 완주한 코스로 보고 오름 꼭대기에 왕관을 씌웁니다. */
 export function coursePinHtml(

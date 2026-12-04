@@ -9,15 +9,14 @@ describe("다크 모드", () => {
     expect(parseTheme("blue")).toBeNull();
   });
 
-  it("고른 것이 기기 설정보다 먼저, 고른 적 없으면 기기 설정", () => {
-    expect(resolveTheme("light", true)).toBe("light");
-    expect(resolveTheme("dark", false)).toBe("dark");
-    expect(resolveTheme(null, true)).toBe("dark");
-    expect(resolveTheme(null, false)).toBe("light");
+  it("고른 것이 있으면 그것, 고른 적 없으면 밝게 (기기 다크 설정은 따르지 않음)", () => {
+    expect(resolveTheme("light")).toBe("light");
+    expect(resolveTheme("dark")).toBe("dark");
+    expect(resolveTheme(null)).toBe("light");
   });
 
   it("처음 그릴 때 쓰는 코드도 같은 저장 이름을 읽음", () => {
     expect(THEME_INIT_SCRIPT).toContain(THEME_KEY);
-    expect(THEME_INIT_SCRIPT).toContain("prefers-color-scheme: dark");
+    expect(THEME_INIT_SCRIPT).not.toContain("prefers-color-scheme");
   });
 });

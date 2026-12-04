@@ -72,11 +72,6 @@ export const COACH = {
   keyAdvanced: "고급: 무료를 다 쓰면 내 Gemini 키로 계속 묻기",
 };
 
-/** 휴대폰에서 지도를 한 손가락으로 끌 때 잠깐 뜨는 안내 (components/MapTouchHint.tsx) */
-export const MAP_HINT = {
-  twoFingers: "지도는 두 손가락으로 움직여요",
-};
-
 /** 첫 화면 "오늘 달리기 좋은 코스" 카드 (서버 GET /courses/today) */
 export const TODAY_PICK = {
   title: "오늘 달리기 좋은 코스",

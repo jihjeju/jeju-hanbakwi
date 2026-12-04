@@ -29,23 +29,22 @@ void main() {
     expect(parseThemeChoice('blue'), isNull);
   });
 
-  test('고른 것이 휴대폰 설정보다 먼저, 고른 적 없으면 휴대폰 설정', () {
-    expect(resolveDark(ThemeChoice.light, Brightness.dark), isFalse);
-    expect(resolveDark(ThemeChoice.dark, Brightness.light), isTrue);
-    expect(resolveDark(null, Brightness.dark), isTrue);
-    expect(resolveDark(null, Brightness.light), isFalse);
+  test('고른 것이 있으면 그것, 고른 적 없으면 밝게 (휴대폰 다크 설정은 따르지 않음)', () {
+    expect(resolveDark(ThemeChoice.light), isFalse);
+    expect(resolveDark(ThemeChoice.dark), isTrue);
+    expect(resolveDark(null), isFalse);
   });
 
-  test('컨트롤러: 스위치로 고르면 저장, 고른 뒤에는 휴대폰 설정이 바뀌어도 그대로', () async {
+  test('컨트롤러: 처음엔 밝게, 스위치로 고르면 저장', () async {
     final store = MemoryThemeStore();
     final c = ThemeController(store: store);
     await c.load();
-    expect(c.dark, isFalse);
-    c.setSystem(Brightness.dark);
-    expect(c.dark, isTrue); // 고른 적 없으면 따라감
+    expect(c.dark, isFalse); // 고른 적 없으면 밝게
+    c.setDark(true);
+    expect(store.saved, ThemeChoice.dark);
+    expect(c.dark, isTrue);
     c.setDark(false);
     expect(store.saved, ThemeChoice.light);
-    c.setSystem(Brightness.dark);
     expect(c.dark, isFalse);
   });
 
