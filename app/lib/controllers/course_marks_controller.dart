@@ -27,6 +27,11 @@ class CourseMarksController extends ChangeNotifier with SafeNotifier {
   void toggleFav(int id) => _set((fav: toggleId(_marks.fav, id), ran: _marks.ran));
   void toggleRan(int id) => _set((fav: _marks.fav, ran: toggleId(_marks.ran, id)));
 
+  /// 달리기를 완주하면 ✓ 완주를 찍음 (이미 찍혀 있으면 그대로 — 눌러서 끄는 toggleRan 과 다름)
+  void markRan(int id) {
+    if (!isRan(id)) _set((fav: _marks.fav, ran: [id, ..._marks.ran]));
+  }
+
   void _set(Marks next) {
     _marks = next;
     notifyListeners();

@@ -45,6 +45,10 @@ dependencies:
   geolocator: ^14.1.2
   # 구글 로그인에만 씁니다(후기 쓴 사람 확인). 데이터는 전부 api 서버를 거칩니다.
   supabase_flutter: ^2.18.3
+  # 달리기 1km 음성 안내 · 코스 이탈 음성 (한국어 음성 엔진)
+  flutter_tts: ^4.2.5
+  # 달리는 동안 화면이 꺼지지 않게 (화면을 켜 둔 동안만 위치를 기록하므로)
+  wakelock_plus: ^1.8.0
 
 dev_dependencies:
   flutter_test:
