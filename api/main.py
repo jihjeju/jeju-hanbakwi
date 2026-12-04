@@ -13,7 +13,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from config import settings
-from routers import artrun, chat, courses, oreums, reviews, spots, system, weather
+from routers import artrun, chat, courses, nearby, oreums, reviews, spots, system, weather
 
 app = FastAPI(title="제주 한 바퀴 API", version="1.1.0")
 
@@ -36,3 +36,4 @@ app.include_router(reviews.router)  # /courses/{id}/reviews (코스 별점 후�
 app.include_router(artrun.router)   # /artrun (아트런 — 제주 도형 GPS 아트 코스)
 app.include_router(chat.router)     # /chat (러닝 코스 코치 챗봇 — Gemini)
 app.include_router(weather.router)  # /weather (오늘 달리기 날씨 — Open-Meteo)
+app.include_router(nearby.router)   # /nearby (출발점 근처 주차장·화장실·버스 정류장 — OSM)

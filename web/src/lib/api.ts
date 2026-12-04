@@ -13,6 +13,7 @@ import type {
   Course,
   CourseList,
   CourseSummary,
+  Nearby,
   OreumPoint,
   Review,
   ReviewInput,
@@ -49,6 +50,15 @@ async function getJson<T>(path: string, revalidateSeconds: number, timeoutMs = 1
     throw new ApiError(res.status, `서버가 요청을 처리하지 못했어요. (${res.status})`);
   }
   return (await res.json()) as T;
+}
+
+/** 출발점 근처 주차장·화장실·버스 정류장. 시설은 자주 바뀌지 않아 하루 동안 기억하고, 실패하면 null — 그 칸만 안내로 바꿈 */
+export async function getNearby(lat: number, lng: number): Promise<Nearby | null> {
+  try {
+    return await getJson<Nearby>(`/nearby${buildQuery({ lat, lng })}`, 86_400, 8_000);
+  } catch {
+    return null;
+  }
 }
 
 /** 오늘 달리기 날씨(코스 출발점). 날씨는 자주 바뀌어 10분만 기억하고, 실패하면 null — 코스 화면은 날씨 칸만 안내로 바꿈 */

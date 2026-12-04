@@ -138,3 +138,8 @@ export type Weather = {
 
 /** 첫 화면 "오늘 달리기 좋은 코스" (GET /courses/today) — 기준 위치 날씨로 서버가 고른 3개 */
 export type TodayCourses = { level: RunLevel; reason: string; now: WeatherNow; items: CourseSummary[]; source: string };
+
+/** 출발점 근처 편의시설 (GET /nearby) — 1km 안 주차장·화장실·버스 정류장, 가까운 순 */
+export type NearbyKind = "parking" | "toilet" | "bus_stop";
+export type NearbyPlace = { kind: NearbyKind; name: string; lat: number; lng: number; distance_m: number };
+export type Nearby = { items: NearbyPlace[]; radius_m: number; source: string };

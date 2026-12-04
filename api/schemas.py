@@ -307,3 +307,18 @@ class TodayCourses(BaseModel):
     now: WeatherNow
     items: list[CourseSummary]   # 3개까지
     source: str                  # 날씨 출처 (꼭 보여 줌)
+
+
+# ---- 출발점 근처 편의시설 (GET /nearby) ----
+class NearbyPlace(BaseModel):
+    kind: Literal["parking", "toilet", "bus_stop"]  # 주차장 · 화장실 · 버스 정류장
+    name: str
+    lat: float
+    lng: float
+    distance_m: int              # 출발점에서 곧은 거리
+
+
+class Nearby(BaseModel):
+    items: list[NearbyPlace]     # 가까운 순, 종류마다 3곳까지
+    radius_m: int
+    source: str                  # 출처 (꼭 보여 줌)

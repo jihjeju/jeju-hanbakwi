@@ -160,6 +160,7 @@
 | POST | `/chat` | - | 러닝 코스 코치 챗봇: 말로 조건을 주면 DB 코스 중 2~3개 추천 (기기 번호 필요, 무료 3번 뒤엔 본인 키) |
 | GET | `/chat/usage` | - | 코치 챗봇: 이 기기의 남은 무료 횟수 |
 | GET | `/weather` | - | 코스 출발점의 지금 날씨와 앞으로 6시간 · 달리기 좋은지 한 줄 안내 |
+| GET | `/nearby` | - | 코스 출발점 근처(1km 안)의 주차장 · 화장실 · 버스 정류장 |
 | POST | `/agent/plan` | - | AI 일정 짜기 |
 | GET | `/me` | 필요 | 로그인한 사용자 |
 | GET | `/me/favorites` | 필요 | 찜한 관광지 목록 |
@@ -494,6 +495,34 @@
 ```
 
 - 날씨 서비스가 응답하지 않으면 `503` — 화면은 카드를 숨깁니다
+
+### GET /nearby
+
+코스 출발점(또는 아무 곳) 근처의 주차장 · 화장실 · 버스 정류장. 자료는 OpenStreetMap 에서 제주 전체를 한 번 받아 둔
+`api/data/jeju_facilities.json` 입니다(`api/make_facilities.py`). 요청 때마다 외부 서버를 부르지 않아 빠르고, 외부 서버가 꺼져도 답합니다.
+화면은 이 주소만 부릅니다(OpenStreetMap 을 직접 부르지 않음). **화면에 출처 `source` 를 꼭 보여 줍니다.**
+
+| 쿼리 | 설명 |
+|---|---|
+| `lat`, `lng` | 위치 (필수). 제주도 밖이면 `422` |
+
+```json
+{
+  "items": [
+    { "kind": "parking", "name": "새별오름 주차장", "lat": 33.3660, "lng": 126.3571, "distance_m": 85 },
+    { "kind": "toilet", "name": "화장실", "lat": 33.3662, "lng": 126.3575, "distance_m": 120 },
+    { "kind": "bus_stop", "name": "새별오름", "lat": 33.3671, "lng": 126.3602, "distance_m": 430 }
+  ],
+  "radius_m": 1000,
+  "source": "© OpenStreetMap 기여자 (ODbL)"
+}
+```
+
+- `kind`: `parking`(주차장) · `toilet`(화장실) · `bus_stop`(버스 정류장). 종류마다 가까운 3곳까지, 전체를 가까운 순으로
+- `name`: 이름이 없으면 종류 이름(`주차장` · `화장실` · `버스 정류장`). 버스 정류장은 같은 이름(길 건너 반대편)을 하나로 묶음
+- `distance_m`: 출발점에서 곧은 거리(m, 정수). 걷는 길 거리가 아닙니다
+- 1km 안에 없으면 `items` 는 빈 목록. 개인·손님 전용(`access=private/no/customers`)은 뺍니다
+- OSM 은 사람이 올린 자료라 빠지거나 틀릴 수 있습니다
 
 ### POST /agent/plan
 

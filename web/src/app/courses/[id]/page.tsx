@@ -1,5 +1,5 @@
 // 코스 상세: 제목·난이도·코스 그림 → 숫자 6칸(거리·시간·오르막·경사·칼로리·지나는 오름) → 지도(경사도 색·1km·방향) ↔ 높이 그래프
-//            → 출발점 길 안내 → 별점 후기 → 같은 오름의 다른 코스 → 기준·출처
+//            → 출발점 길 안내 · 출발점 근처(주차장·화장실·정류장) → 별점 후기 → 같은 오름의 다른 코스 → 기준·출처
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -11,12 +11,13 @@ import { CourseRouteView } from "@/components/CourseRouteView";
 import { CourseArt } from "@/components/CourseArt";
 import { CourseActions } from "@/components/CourseActions";
 import { CourseReviews } from "@/components/CourseReviews";
+import { CourseNearby, NearbyLoading } from "@/components/CourseNearby";
 import { CourseWeather, WeatherLoading } from "@/components/CourseWeather";
 import { GpxButton } from "@/components/GpxButton";
 import { PersonalKcal, PersonalMinutes } from "@/components/PersonalStats";
 import { ErrorState } from "@/components/States";
 import { btnOutline, btnPrimary, card } from "@/components/ui";
-import { getCourse, getCourses, getWeather } from "@/lib/api";
+import { getCourse, getCourses, getNearby, getWeather } from "@/lib/api";
 import { directionsUrl, formatDistance, kindLabel } from "@/lib/course";
 import type { Course, CourseSummary } from "@/lib/types";
 
@@ -61,6 +62,8 @@ export default async function CoursePage({ params }: Props) {
     { label: "지나는 오름", value: `${course.via.length}곳` },
   ];
   const start = { lat: course.start_lat, lng: course.start_lng, label: "출발점" };
+  // 출발점 근처 시설: 같은 약속을 목록 칸과 지도 표지가 함께 기다림 (늦거나 실패해도 코스는 먼저 보임)
+  const nearby = getNearby(course.start_lat, course.start_lng);
 
   return (
     <div className="space-y-6">
@@ -117,7 +120,7 @@ export default async function CoursePage({ params }: Props) {
         ))}
       </dl>
 
-      <CourseRouteView path={course.path} profile={course.profile} start={start}>
+      <CourseRouteView path={course.path} profile={course.profile} start={start} nearby={nearby}>
         <div className="flex flex-wrap gap-2">
           <a
             href={directionsUrl(course.name, course.start_lat, course.start_lng)}
@@ -138,6 +141,10 @@ export default async function CoursePage({ params }: Props) {
           {/* 가민·애플워치 등에 코스를 넣어 달릴 수 있게 .gpx 파일로 */}
           <GpxButton course={course} />
         </div>
+
+        <Suspense fallback={<NearbyLoading />}>
+          <CourseNearby nearby={nearby} />
+        </Suspense>
 
         <p className="text-xs leading-relaxed text-muted">
           예상 시간·칼로리는 내 페이스·몸무게로 계산해요(오른쪽 위 프로필에서 바꿀 수 있어요). 기본은 1km 6분 30초 + 오르막 20m 마다 1분, 65kg.{" "}

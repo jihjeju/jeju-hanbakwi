@@ -40,7 +40,7 @@
   --color-oreum: #8a5a3b; /* 화산송이 갈색: 코스 모양 그림의 오름 ▲ */
   --color-crown: #ffc83d; /* 왕관 노랑: 지도에서 완주한 코스 번호 위 왕관 (normal 노랑보다 밝아 노란 번호 위에서도 보임) */
 
-  /* 프로필 그림(제주 일러스트, components/JejuAvatar.tsx)에서만 쓰는 색 */
+  /* 프로필 그림(제주 일러스트, components/JejuAvatar.tsx)에서 쓰는 색. sea·stone-dark·camellia 는 출발점 근처 시설 표지(lib/nearby.ts)에도 */
   --color-stone: #7b8580; /* 현무암 회색: 돌하르방 */
   --color-stone-dark: #4a524e; /* 짙은 현무암: 돌하르방 눈·모자, 해녀 물옷, 조랑말 갈기 */
   --color-sea: #3a8fc7; /* 제주 바다: 해녀·성산일출봉·돌고래 */
