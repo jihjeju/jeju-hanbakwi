@@ -8,6 +8,12 @@ export const NEARBY_KIND: Record<NearbyKind, { label: string; tone: "sea" | "sto
   bus_stop: { label: "버스 정류장", tone: "camellia" },
 };
 
+/** 이름 옆에 붙일 종류 글. "제6부두" 처럼 이름만으로는 무엇인지 모르는 곳에만 붙이고, "○○ 공영주차장" 처럼 이미 들어 있으면 null */
+export function nearbyKindHint(kind: NearbyKind, name: string): string | null {
+  const words = { parking: ["주차"], toilet: ["화장실"], bus_stop: ["정류장", "정류소"] }[kind];
+  return words.some((w) => name.includes(w)) ? null : NEARBY_KIND[kind].label;
+}
+
 const WALK_M_PER_MIN = 70; // 천천히 걷는 빠르기(분당 70m) — 곧은 거리라 실제 길은 조금 더 멂
 
 /** 거리 글: "85m · 걸어서 2분", 1km 는 "1.0km · 걸어서 15분" */

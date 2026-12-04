@@ -37,7 +37,7 @@ export function BottomNav() {
               <Link
                 href={item.href === "/mine" ? myCoursesHref(marks) : item.href}
                 aria-current={active ? "page" : undefined}
-                className={`flex h-full flex-col items-center justify-center gap-0.5 text-[11px] font-semibold transition-colors ${
+                className={`flex h-full flex-col items-center justify-center gap-0.5 text-xs font-semibold transition-colors ${
                   active ? "text-primary-dark" : "text-muted hover:text-ink"
                 }`}
               >

@@ -1,7 +1,7 @@
 "use client";
 
 // 아트런 본문: [내 위치 칸 · 아트런 만들기] → [후보 3개 비교 | 지도] → GPX 내보내기
-import { LocateFixed, Sparkles } from "lucide-react";
+import { LocateFixed, Sparkles, Spline } from "lucide-react";
 import { useArtrun } from "@/hooks/useArtrun";
 import { artrunName, outlinePathD, pickCandidate, roadLabel, scoreLabel } from "@/lib/artrun";
 import { LOCATE_MESSAGE, formatDistance } from "@/lib/course";
@@ -58,7 +58,7 @@ export function ArtrunView() {
       {a.pending && !run ? (
         <Loading text="제주 그림을 길 위에 그리는 중이에요..." />
       ) : !run ? (
-        <Empty title="아트런 만들기를 눌러 보세요" hint="귤 · 돌하르방 · 조랑말 · 동백 … 제주 그림 하나를 길 위에 그려 드려요." />
+        <Empty icon={Spline} title="아트런 만들기를 눌러 보세요" hint="귤 · 돌하르방 · 조랑말 · 동백 … 제주 그림 하나를 길 위에 그려 드려요." />
       ) : !cand ? (
         <Empty
           title={`${run.zone.name} 근처에는 ${run.shape.name} 모양을 그리지 못했어요`}

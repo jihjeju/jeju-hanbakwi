@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { JEJU_BOUNDS, JEJU_ISLAND, JEJU_MIN_ZOOM, coursePinHtml, mapDragOptions, stampPinHtml } from "./mapStyle";
+import { JEJU_BOUNDS, JEJU_ISLAND, JEJU_MIN_ZOOM, coursePinHtml, mapDragOptions, spreadOverlaps, stampPinHtml } from "./mapStyle";
 
 describe("지도 모양", () => {
   it("번호 표지: 난이도 색 오름 모양 + 번호", () => {
@@ -53,5 +53,27 @@ describe("지도 끌기", () => {
   it("터치 화면은 한 손가락 끌기를 꺼서 페이지가 내려가게, 마우스 화면은 그대로 끌기", () => {
     expect(mapDragOptions(true)).toEqual({ dragging: false });
     expect(mapDragOptions(false)).toEqual({ dragging: true });
+  });
+});
+
+describe("겹치는 번호 벌리기", () => {
+  it("떨어져 있으면 그대로", () => {
+    expect(spreadOverlaps([[0, 0], [100, 0]], 40)).toEqual([[0, 0], [0, 0]]);
+  });
+  it("겹친 셋은 가운데를 중심으로 40px 간격 한 줄로 (왼쪽 번호는 왼쪽에)", () => {
+    const pts: [number, number][] = [[10, 0], [0, 0], [5, 6], [300, 300]];
+    const out = spreadOverlaps(pts, 40);
+    const moved = pts.map(([x, y], i) => [x + out[i][0], y + out[i][1]]);
+    expect(moved[1]).toEqual([-35, 2]); // 가장 왼쪽
+    expect(moved[2]).toEqual([5, 2]);
+    expect(moved[0]).toEqual([45, 2]);
+    expect(out[3]).toEqual([0, 0]); // 혼자 떨어진 번호
+  });
+  it("벌린 번호가 옆 번호와 새로 겹치면 다시 한 줄로", () => {
+    const pts: [number, number][] = [[0, 0], [10, 0], [60, 0]]; // 0·10 을 벌리면 오른쪽 번호가 60 과 닿음
+    const out = spreadOverlaps(pts, 40);
+    const xs = pts.map(([x], i) => Math.round((x + out[i][0]) * 100) / 100).sort((a, b) => a - b);
+    expect(xs[1] - xs[0]).toBeCloseTo(40);
+    expect(xs[2] - xs[1]).toBeCloseTo(40);
   });
 });

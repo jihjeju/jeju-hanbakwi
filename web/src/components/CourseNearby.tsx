@@ -1,7 +1,7 @@
 // 코스 상세의 "출발점 근처": 1km 안 주차장 · 화장실 · 버스 정류장(종류 아이콘 · 이름 · 거리). 지도에도 같은 색 표지가 뜸.
 // 서버 컴포넌트. 페이지가 넘겨 준 약속(Promise)을 기다리고, 그동안은 Suspense 가 NearbyLoading 을 보여 줍니다.
 import { BusFront, SquareParking, Toilet, type LucideIcon } from "lucide-react";
-import { NEARBY_KIND, formatNearbyDistance } from "@/lib/nearby";
+import { NEARBY_KIND, formatNearbyDistance, nearbyKindHint } from "@/lib/nearby";
 import type { Nearby, NearbyKind } from "@/lib/types";
 import { card } from "./ui";
 
@@ -51,7 +51,10 @@ export async function CourseNearby({ nearby }: { nearby: Promise<Nearby | null> 
           return (
             <li key={`${p.kind}-${p.lat}-${p.lng}`} className="flex items-center gap-2 py-1.5 text-sm">
               <Icon size={18} className={`shrink-0 ${TONE[p.kind]}`} aria-label={NEARBY_KIND[p.kind].label} />
-              <span className="min-w-0 flex-1 truncate">{p.name}</span>
+              <span className="min-w-0 flex-1 truncate">
+                {p.name}
+                {nearbyKindHint(p.kind, p.name) && <span className="text-xs text-muted"> · {nearbyKindHint(p.kind, p.name)}</span>}
+              </span>
               <span className="shrink-0 text-xs text-muted tabular-nums">{formatNearbyDistance(p.distance_m)}</span>
             </li>
           );

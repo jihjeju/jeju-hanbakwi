@@ -1,6 +1,6 @@
 // 로딩 · 빈 결과 · 오류 — 모든 화면이 같은 모양으로 상태를 보여 주도록 모았습니다.
 import Link from "next/link";
-import { CloudOff, Loader2, SearchX } from "lucide-react";
+import { CloudOff, Loader2, SearchX, type LucideIcon } from "lucide-react";
 import { btnOutline } from "./ui";
 
 export function Loading({ text = "불러오는 중이에요..." }: { text?: string }) {
@@ -12,10 +12,11 @@ export function Loading({ text = "불러오는 중이에요..." }: { text?: stri
   );
 }
 
-export function Empty({ title, hint }: { title: string; hint?: string }) {
+/** icon: 상황에 맞는 그림. 기본(돋보기+X)은 "찾았는데 없음"에만 — 즐겨찾기·아트런 첫 화면에 쓰면 오류처럼 보여서 */
+export function Empty({ title, hint, icon: Icon = SearchX }: { title: string; hint?: string; icon?: LucideIcon }) {
   return (
     <div className="flex flex-col items-center gap-2 py-16 text-center">
-      <SearchX size={32} className="text-muted" aria-hidden="true" />
+      <Icon size={32} className="text-muted" aria-hidden="true" />
       <p className="font-semibold">{title}</p>
       {hint && <p className="text-sm text-muted">{hint}</p>}
     </div>

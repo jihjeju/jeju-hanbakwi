@@ -82,12 +82,12 @@ function SearchForm({ initial, names, history }: { initial: string; names: strin
         aria-controls={LIST_ID}
         aria-autocomplete="list"
         aria-activedescendant={s.active >= 0 ? `${LIST_ID}-${s.active}` : undefined}
-        className="h-9 w-full rounded-pill border border-line bg-sand pl-3 pr-8 text-sm shadow-[inset_0_1px_3px_rgb(0_0_0_/_0.12)] placeholder:text-muted/50 focus:bg-surface md:w-44"
+        className="h-11 w-full rounded-pill border border-line bg-sand pl-3 pr-11 text-sm md:h-9 md:pr-8 shadow-[inset_0_1px_3px_rgb(0_0_0_/_0.12)] placeholder:text-muted/50 focus:bg-surface md:w-44"
       />
       <button
         type="submit"
         aria-label="검색"
-        className="absolute inset-y-0 right-0 flex w-8 items-center justify-center text-muted/60 hover:text-primary"
+        className="absolute inset-y-0 right-0 flex w-11 items-center justify-center text-muted/60 hover:text-primary md:w-8"
       >
         <Search size={16} aria-hidden="true" />
       </button>

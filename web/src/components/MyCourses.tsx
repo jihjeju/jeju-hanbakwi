@@ -2,7 +2,7 @@
 
 // 내 코스 화면: "즐겨찾기" · "완주한 코스" 두 묶음. 표시는 이 브라우저에 저장된 것(hooks/useCourseMarks)을 따릅니다.
 // 주소에 코스 번호가 없는데(메뉴로 처음 들어옴) 저장된 표시가 있으면, 그 번호들을 넣은 주소로 바꿔 서버에서 받아 옵니다.
-import { Check, Heart } from "lucide-react";
+import { Check, Flag, Heart } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { useCourseMarks } from "@/hooks/useCourseMarks";
@@ -34,8 +34,8 @@ export function MyCourses({ courses, hasIds, points }: Props) {
   const byId = new Map(courses.map((c) => [c.id, c]));
   const pick = (ids: number[]) => ids.map((id) => byId.get(id)).filter((c): c is CourseSummary => !!c);
   const groups = [
-    { key: "fav", title: "즐겨찾기", icon: <Heart size={18} className="text-hard" fill="currentColor" aria-hidden="true" />, items: pick(marks.fav), empty: "코스 상세에서 ♥ 를 누르면 여기에 모여요." },
-    { key: "ran", title: "완주한 코스", icon: <Check size={18} className="text-primary" aria-hidden="true" />, items: pick(marks.ran), empty: "끝까지 달린 코스는 코스 상세에서 ✓ 를 눌러 보세요." },
+    { key: "fav", title: "즐겨찾기", icon: <Heart size={18} className="text-hard" fill="currentColor" aria-hidden="true" />, items: pick(marks.fav), empty: "코스 상세에서 ♥ 를 누르면 여기에 모여요.", emptyIcon: Heart },
+    { key: "ran", title: "완주한 코스", icon: <Check size={18} className="text-primary" aria-hidden="true" />, items: pick(marks.ran), empty: "끝까지 달린 코스는 코스 상세에서 ✓ 를 눌러 보세요.", emptyIcon: Flag },
   ];
   const loading = missing && hasIds === false && href !== "/mine";
 
@@ -60,7 +60,7 @@ export function MyCourses({ courses, hasIds, points }: Props) {
               ))}
             </ol>
           ) : (
-            <Empty title={loading ? "불러오는 중이에요..." : `아직 ${g.title}가 없어요`} hint={loading ? undefined : g.empty} />
+            <Empty icon={g.emptyIcon} title={loading ? "불러오는 중이에요..." : `아직 ${g.title}가 없어요`} hint={loading ? undefined : g.empty} />
           )}
         </section>
       ))}

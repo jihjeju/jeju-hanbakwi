@@ -33,7 +33,7 @@ function Dialog({ title, onClose, children }: { title: string; onClose?: () => v
         <div className="mb-4 flex items-center justify-between">
           <h2 className="text-lg font-extrabold">{title}</h2>
           {onClose && (
-            <button type="button" onClick={onClose} aria-label="닫기" className="grid size-8 place-items-center rounded-full hover:bg-sand">
+            <button type="button" onClick={onClose} aria-label="닫기" className="grid size-11 place-items-center rounded-full hover:bg-sand">
               <X size={18} aria-hidden="true" />
             </button>
           )}
@@ -88,7 +88,7 @@ export function ProfileButton() {
         aria-haspopup="dialog"
         aria-expanded={menu}
         aria-controls="profile-menu"
-        className={`grid size-8 shrink-0 place-items-center rounded-full border-2 md:size-9 ${saved || menu ? "border-primary" : "border-line hover:border-primary"}`}
+        className={`grid size-11 shrink-0 place-items-center rounded-full border-2 md:size-9 ${saved || menu ? "border-primary" : "border-line hover:border-primary"}`}
       >
         {/* 고른 제주 그림(없으면 사람 모양) */}
         <JejuAvatar avatar={profile.avatar} className="size-full" />

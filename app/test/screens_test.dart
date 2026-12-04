@@ -121,6 +121,9 @@ void main() {
     expect(tester.getTopLeft(find.text('즐겨찾기').first).dy, lessThan(tester.getTopLeft(find.text('완주 도전')).dy));
     expect(find.text('0 / 9개 받음'), findsOneWidget);
     expect(find.text('어려움 정복'), findsNothing);
+    // 빈 묶음 그림: 검색 실패(돋보기)가 아니라 묶음 뜻에 맞게
+    expect(find.byIcon(Icons.favorite_border), findsOneWidget);
+    expect(find.byIcon(Icons.flag_outlined), findsOneWidget);
   });
 
   testWidgets('기준 안내 탭', (tester) async {

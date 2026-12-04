@@ -17,10 +17,13 @@ import type { CourseSummary, NearbyPlace } from "@/lib/types";
 import { useProfile } from "@/hooks/useProfile";
 import { ROUTE_MAX_ZOOM, courseNo, coursePopupHtml, difficultyTone, routePoints } from "@/lib/course";
 import { personalMinutes } from "@/lib/profile";
-import { JEJU_BOUNDS, JEJU_MIN_ZOOM, coursePinHtml, isTouchScreen, mapDragOptions } from "@/lib/mapStyle";
+import { JEJU_BOUNDS, JEJU_MIN_ZOOM, coursePinHtml, isTouchScreen, mapDragOptions, spreadOverlaps } from "@/lib/mapStyle";
 import { MapTouchHint } from "./MapTouchHint";
 import { NEARBY_KIND, formatNearbyDistance, nearbyPinHtml } from "@/lib/nearby";
 import { arrowGaps, arrowMarks, gradeSegments, kmMarks, metersPerPixel, type LngLat } from "@/lib/route";
+
+/** 겹친 번호를 벌릴 때 간격(px): 번호 그림 폭(40)보다 조금 좁게 — 살짝 붙어 보여도 각각 누를 수 있음 */
+const PIN_GAP = 36;
 
 type Props = {
   markers?: CourseSummary[]; // 목록 화면의 출발점들 (순서 = 카드 번호)
@@ -240,6 +243,7 @@ export function CourseMap({
   // 2) 번호 그리기 (목록이 바뀔 때마다). 확대 정도는 처음 한 번만 맞춥니다.
   useEffect(() => {
     let cancelled = false;
+    let stopSpread: (() => void) | null = null;
     pickedRef.current = pickedId;
     parts.current?.then((p) => {
       if (cancelled || !p) return;
@@ -247,6 +251,7 @@ export function CourseMap({
       pins.clearLayers();
       route.clearLayers();
       let pickedMarker: Leaflet.Marker | null = null;
+      const made: Leaflet.Marker[] = [];
       const ran = ranKey ? ranKey.split(",").map(Number) : [];
 
       markers.forEach((c, i) => {
@@ -270,7 +275,27 @@ export function CourseMap({
           .on("popupclose", () => route.clearLayers())
           .addTo(pins);
         if (c.id === pickedId) pickedMarker = marker;
+        made.push(marker);
       });
+
+      // 겹치는 번호를 옆으로 나란히 (lib/mapStyle.ts spreadOverlaps). 확대 정도가 바뀔 때마다 다시 계산.
+      // Leaflet 이 자리 잡는 transform 은 건드리지 않고 CSS translate 로만 옮김. 말풍선 꼬리도 옮긴 번호를 가리키게
+      const spread = () => {
+        const at = made.map((m) => map.latLngToLayerPoint(m.getLatLng()));
+        const off = spreadOverlaps(at.map((q) => [q.x, q.y]), PIN_GAP);
+        made.forEach((m, i) => {
+          const [dx, dy] = off[i];
+          const el = m.getElement();
+          if (el) el.style.translate = dx || dy ? `${dx}px ${dy}px` : "";
+          const popup = m.getPopup();
+          if (popup) {
+            popup.options.offset = L.point(dx, 7 + dy);
+            if (popup.isOpen()) popup.update();
+          }
+        });
+      };
+      map.on("zoomend", spread);
+      stopSpread = () => map.off("zoomend", spread);
 
       // 조건(거리·난이도 등)이 바뀌었으면 새 번호들이 다 보이게 다시 맞춤 (예: 10km~ 코스는 멀리 있어서 안 보였음)
       if (fitKeyRef.current !== fitKey) {
@@ -318,11 +343,13 @@ export function CourseMap({
       const openPicked = () => {
         if (!cancelled) (pickedMarker as Leaflet.Marker | null)?.openPopup();
       };
+      spread();
       if (flyingRef.current) map.once("moveend", openPicked);
       else openPicked();
     });
     return () => {
       cancelled = true;
+      stopSpread?.();
     };
   }, [markers, pickedId, lat, lng, fitKey, fitToRoutes, me, ranKey]);
 

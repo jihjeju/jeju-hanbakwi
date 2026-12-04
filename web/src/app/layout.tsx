@@ -5,6 +5,7 @@ import { BottomNav } from "@/components/BottomNav";
 import { Header } from "@/components/Header";
 import { WelcomeDialog } from "@/components/ProfileDialogs";
 import { ServiceWorker } from "@/components/ServiceWorker";
+import { skipLink } from "@/components/ui";
 import { getOreumNames } from "@/lib/api";
 import { BRAND, PWA } from "@/lib/brand";
 import { PWA_COLORS } from "@/lib/pwa";
@@ -38,10 +39,14 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       </head>
       <body className="min-h-screen antialiased">
         {/* 구글 로그인 상태(후기 쓰기에 씀)를 모든 화면에 나눠 줌 */}
+        {/* 본문 바로가기: 키보드로만 쓰는 사람이 Tab 한 번에 위쪽 메뉴를 건너뛰게. 평소엔 숨고 초점을 받으면 보임 */}
+        <a href="#main" className={skipLink}>
+          {BRAND.skipToMain}
+        </a>
         <AuthProvider>
           <Header oreumNames={oreumNames} />
           {/* 아래 여백: 휴대폰에서는 아래 탭 줄 높이(--bottom-nav, globals.css)만큼 더 띄워 마지막 내용이 가리지 않게 */}
-          <main className="mx-auto w-full max-w-6xl px-4 pb-[calc(3rem+var(--bottom-nav))] pt-5">{children}</main>
+          <main id="main" tabIndex={-1} className="mx-auto w-full outline-none max-w-6xl px-4 pb-[calc(3rem+var(--bottom-nav))] pt-5">{children}</main>
           {/* 휴대폰(md 미만) 아래쪽 탭 줄. 본문 뒤에 두어 같은 z 의 지도 버튼보다 위에 그려짐 */}
           <BottomNav />
           {/* 처음 들어왔을 때 한 번: 인사 + 내 정보 입력 (한 창) */}

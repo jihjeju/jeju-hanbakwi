@@ -104,4 +104,12 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('새별오름 주차장'), findsOneWidget);
   });
+
+  test('nearbyKindHint: 이름만으로 모르는 곳에만 종류 글 (웹과 같은 답)', () {
+    expect(nearbyKindHint('bus_stop', '제6부두'), '버스 정류장');
+    expect(nearbyKindHint('bus_stop', '사라봉 정류소'), isNull);
+    expect(nearbyKindHint('parking', '사라봉 공영주차장'), isNull);
+    expect(nearbyKindHint('toilet', '개방화장실'), isNull);
+    expect(nearbyKindHint('toilet', '별도봉 쉼터'), '화장실');
+  });
 }

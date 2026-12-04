@@ -60,7 +60,17 @@ class NearbyCard extends StatelessWidget {
                       children: [
                         Icon(nearbyIcons[p.kind], size: 18, color: nearbyColor(p.kind), semanticLabel: nearbyKindLabel(p.kind)),
                         const SizedBox(width: 8),
-                        Expanded(child: Text(p.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14))),
+                        Expanded(
+                          child: Text.rich(
+                            TextSpan(text: p.name, children: [
+                              // 이름만으로 무엇인지 모를 때 종류 글 (예: "제6부두 · 버스 정류장")
+                              if (nearbyKindHint(p.kind, p.name) case final hint?) TextSpan(text: ' · $hint', style: TextStyle(fontSize: 12, color: AppColors.muted)),
+                            ]),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontSize: 14),
+                          ),
+                        ),
                         const SizedBox(width: 8),
                         Text(formatNearbyDistance(p.distanceM), style: TextStyle(fontSize: 12, color: AppColors.muted)),
                       ],

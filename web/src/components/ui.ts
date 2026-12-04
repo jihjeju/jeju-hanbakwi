@@ -15,6 +15,10 @@ export function chip(selected: boolean) {
   }`;
 }
 
+/** 본문 바로가기 링크: 평소엔 화면 밖, Tab 으로 초점을 받으면 왼쪽 위에 보임 */
+export const skipLink =
+  "fixed left-3 top-3 z-[3000] -translate-y-24 rounded-pill bg-ink px-4 py-2 text-sm font-semibold text-surface transition-transform focus:translate-y-0";
+
 export const card = "rounded-card border border-line bg-surface";
 
 /** 난이도 배지 색 (lib/course.ts difficultyTone 의 결과별) */

@@ -75,6 +75,7 @@ class _MyCoursesScreenState extends State<MyCoursesScreen> {
                 _Group(
                   icon: Icon(Icons.favorite, color: AppColors.hard, size: 20),
                   title: '즐겨찾기',
+                  emptyIcon: Icons.favorite_border,
                   items: c.favItems,
                   loading: c.loading,
                   empty: '코스 상세에서 ♥ 를 누르면 여기에 모여요.',
@@ -84,6 +85,7 @@ class _MyCoursesScreenState extends State<MyCoursesScreen> {
                 _Group(
                   icon: Icon(Icons.check, color: AppColors.primary, size: 20),
                   title: '완주한 코스',
+                  emptyIcon: Icons.flag_outlined,
                   items: c.ranItems,
                   loading: c.loading,
                   empty: '끝까지 달린 코스는 코스 상세에서 ✓ 를 눌러 보세요.',
@@ -122,8 +124,9 @@ class _MyCoursesScreenState extends State<MyCoursesScreen> {
 }
 
 class _Group extends StatelessWidget {
-  const _Group({required this.icon, required this.title, required this.items, required this.loading, required this.empty, required this.onOpen});
+  const _Group({required this.icon, required this.title, required this.items, required this.loading, required this.empty, required this.onOpen, this.emptyIcon = Icons.bookmark_border});
   final Widget icon;
+  final IconData emptyIcon; // 비었을 때 그림: 묶음마다 그 뜻에 맞게(웹 MyCourses 와 같은 생각)
   final String title;
   final List<CourseSummary> items;
   final bool loading;
@@ -149,7 +152,7 @@ class _Group extends StatelessWidget {
           // 높이를 120 으로 못 박으면 두 줄 안내(아이콘 + 글 2줄)가 넘쳐서, 최소 120 에 내용만큼 늘어나게
           ConstrainedBox(
             constraints: const BoxConstraints(minHeight: 120),
-            child: loading ? const LoadingView() : EmptyView(message: '아직 $title가 없어요\n$empty', icon: Icons.bookmark_border),
+            child: loading ? const LoadingView() : EmptyView(message: '아직 $title가 없어요\n$empty', icon: emptyIcon),
           )
         else
           for (final c in items) ...[

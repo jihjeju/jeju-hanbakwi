@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { NEARBY_KIND, formatNearbyDistance, nearbyPinHtml } from "./nearby";
+import { NEARBY_KIND, formatNearbyDistance, nearbyKindHint, nearbyPinHtml } from "./nearby";
 
 describe("출발점 근처 글과 지도 표지", () => {
   it("거리: 1km 아래는 m, 걸어서 몇 분(최소 1분)", () => {
@@ -22,5 +22,15 @@ describe("출발점 근처 글과 지도 표지", () => {
     expect(p.anchor).toEqual([10, 10]);
     expect(nearbyPinHtml("toilet", "#000").html).toContain(">WC</text>");
     expect(nearbyPinHtml("bus_stop", "#000").html).not.toContain("<text");
+  });
+});
+
+describe("nearbyKindHint", () => {
+  it("이름만으로 모르는 곳에만 종류 글을 붙임", () => {
+    expect(nearbyKindHint("bus_stop", "제6부두")).toBe("버스 정류장");
+    expect(nearbyKindHint("bus_stop", "사라봉 정류소")).toBeNull();
+    expect(nearbyKindHint("parking", "사라봉 공영주차장")).toBeNull();
+    expect(nearbyKindHint("toilet", "개방화장실")).toBeNull();
+    expect(nearbyKindHint("toilet", "별도봉 쉼터")).toBe("화장실");
   });
 });

@@ -48,6 +48,52 @@ class SavedFirstTileProvider extends NetworkTileProvider {
       saved(coordinates.z, coordinates.x, coordinates.y) ?? super.getImageWithCancelLoadingSupport(coordinates, options, cancelLoading);
 }
 
+/// 겹치는 번호 벌리기: 화면 위 자리(px)끼리 [gap] 보다 가까운 번호들을 한 묶음으로 보고,
+/// 묶음 가운데에 gap 간격으로 옆으로 나란히 놓을 만큼 옮길 거리를 돌려줍니다. (웹 lib/mapStyle.ts 의 spreadOverlaps 와 같은 답)
+/// 예: 제주항 근처 5·9·6번이 왕관까지 겹쳐 누르기 어려웠음. 확대하면 떨어져서 다시 제자리.
+List<Offset> spreadOverlaps(List<Offset> points, double gap) {
+  // 벌린 번호가 옆 번호와 새로 겹칠 수 있어서(예: 10·7 을 벌리니 7 이 4 에 닿음) 겹침이 없어질 때까지 몇 번 되풀이
+  var cur = points;
+  for (var round = 0; round < 6; round++) {
+    final off = _spreadOnce(cur, gap);
+    if (off.every((o) => o == Offset.zero)) break;
+    cur = [for (var i = 0; i < cur.length; i++) cur[i] + off[i]];
+  }
+  return [for (var i = 0; i < points.length; i++) cur[i] - points[i]];
+}
+
+List<Offset> _spreadOnce(List<Offset> points, double gap) {
+  final root = [for (var i = 0; i < points.length; i++) i];
+  int find(int i) => root[i] == i ? i : (root[i] = find(root[i]));
+  // 닿아 있는 번호(간격이 gap 정도)도 같은 묶음으로 — 이미 벌려 둔 줄에 새 번호가 닿으면 줄 전체를 다시 고르게 놓기 위해
+  final overlap = <int>{}; // 정말 겹친 번호(gap 보다 가까움)가 들어 있는 묶음만 옮김
+  for (var i = 0; i < points.length; i++) {
+    for (var j = i + 1; j < points.length; j++) {
+      final d = (points[i] - points[j]).distance;
+      if (d < gap + 0.01) root[find(j)] = find(i);
+      if (d < gap - 0.01) overlap.add(i);
+    }
+  }
+  final out = List.filled(points.length, Offset.zero);
+  final groups = <int, List<int>>{};
+  for (var i = 0; i < points.length; i++) {
+    groups.putIfAbsent(find(i), () => []).add(i);
+  }
+  for (final g in groups.values) {
+    if (g.length < 2 || !g.any(overlap.contains)) continue;
+    g.sort((a, b) => points[a].dx != points[b].dx ? points[a].dx.compareTo(points[b].dx) : a.compareTo(b)); // 왼쪽 번호는 왼쪽에
+    final cx = g.map((i) => points[i].dx).reduce((a, b) => a + b) / g.length;
+    final cy = g.map((i) => points[i].dy).reduce((a, b) => a + b) / g.length;
+    for (var k = 0; k < g.length; k++) {
+      out[g[k]] = Offset(cx + (k - (g.length - 1) / 2) * gap, cy) - points[g[k]];
+    }
+  }
+  return out;
+}
+
+/// 겹친 번호를 벌릴 때 간격(px): 번호 그림 폭(40)보다 조금 좁게 — 살짝 붙어 보여도 각각 누를 수 있음
+const double pinGap = 36;
+
 /// 가장 많이 줄였을 때의 확대 정도. 9 면 휴대폰 폭 지도에도 제주도가 한 번에 다 들어옵니다(더 줄이면 세계가 보여서 막음).
 /// 웹 lib/mapStyle.ts 의 JEJU_MIN_ZOOM 과 같은 값.
 const double jejuMinZoom = 9;
@@ -447,9 +493,20 @@ class _CourseMapState extends State<CourseMap> with SingleTickerProviderStateMix
             ),
             if (picked != null)
               for (final o in picked!.viaOreums) oreumMarker(o),
-            for (var i = 0; i < courses.length; i++) _pin(courses[i], courseNumber(courses[i].no, i)), // 코스 고유 번호(제주시청에서 가까운 순)
           ],
         ),
+        // 코스 번호: 지도를 확대·축소할 때마다 겹치는 번호를 옆으로 벌려 다시 놓음 (spreadOverlaps)
+        Builder(builder: (context) {
+          final camera = MapCamera.of(context);
+          final at = [for (final c in courses) camera.projectAtZoom(LatLng(c.startLat, c.startLng))];
+          final off = spreadOverlaps(at, pinGap);
+          return MarkerLayer(
+            markers: [
+              for (var i = 0; i < courses.length; i++)
+                _pin(courses[i], courseNumber(courses[i].no, i), at: off[i] == Offset.zero ? null : camera.unprojectAtZoom(at[i] + off[i])), // 코스 고유 번호(제주시청에서 가까운 순)
+            ],
+          );
+        }),
         const TwoFingerHint(), // 한 손가락으로 끌면 "두 손가락으로" 안내 (출처·버튼은 위에 그대로)
         osmAttribution,
         if (widget.onLocate != null)
@@ -484,10 +541,11 @@ class _CourseMapState extends State<CourseMap> with SingleTickerProviderStateMix
     );
   }
 
-  Marker _pin(CourseSummary c, int number) {
+  /// [at]: 겹쳐서 옆으로 옮긴 자리 (없으면 출발점)
+  Marker _pin(CourseSummary c, int number, {LatLng? at}) {
     final scale = picked?.id == c.id ? 1.2 : 1.0; // 고른 번호는 조금 크게
     return Marker(
-      point: LatLng(c.startLat, c.startLng),
+      point: at ?? LatLng(c.startLat, c.startLng),
       width: 40 * scale,
       height: 34 * scale,
       alignment: Alignment.topCenter, // 언덕 바닥이 출발점에 앉도록

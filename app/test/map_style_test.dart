@@ -143,4 +143,25 @@ void main() {
     expect(zoom(), lessThan(listZoom + 3)); // 다섯 코스가 다 들어오게
     expect(mid().longitude, closeTo(126.455, 0.02)); // 코스들 가운데 (제주시청 126.53 쪽으로 끌리지 않음)
   });
+
+  group('겹치는 번호 벌리기 (웹 mapStyle.test 와 같은 답)', () {
+    test('떨어져 있으면 그대로', () {
+      expect(spreadOverlaps(const [Offset(0, 0), Offset(100, 0)], 40), [Offset.zero, Offset.zero]);
+    });
+    test('겹친 셋은 가운데를 중심으로 40px 간격 한 줄로 (왼쪽 번호는 왼쪽에)', () {
+      const pts = [Offset(10, 0), Offset(0, 0), Offset(5, 6), Offset(300, 300)];
+      final out = spreadOverlaps(pts, 40);
+      expect(pts[1] + out[1], const Offset(-35, 2));
+      expect(pts[2] + out[2], const Offset(5, 2));
+      expect(pts[0] + out[0], const Offset(45, 2));
+      expect(out[3], Offset.zero);
+    });
+    test('벌린 번호가 옆 번호와 새로 겹치면 다시 한 줄로', () {
+      const pts = [Offset(0, 0), Offset(10, 0), Offset(60, 0)]; // 0·10 을 벌리면 오른쪽 번호가 60 과 닿음
+      final out = spreadOverlaps(pts, 40);
+      final xs = [for (var i = 0; i < 3; i++) pts[i].dx + out[i].dx]..sort();
+      expect(xs[1] - xs[0], closeTo(40, 0.01));
+      expect(xs[2] - xs[1], closeTo(40, 0.01));
+    });
+  });
 }

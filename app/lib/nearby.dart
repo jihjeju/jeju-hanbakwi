@@ -7,6 +7,16 @@ String nearbyKindLabel(String kind) => switch (kind) {
   _ => '버스 정류장',
 };
 
+/// 이름 옆에 붙일 종류 글. "제6부두" 처럼 이름만으로는 무엇인지 모르는 곳에만 붙이고, 이미 들어 있으면 null (웹 nearbyKindHint 와 같은 답)
+String? nearbyKindHint(String kind, String name) {
+  final words = switch (kind) {
+    'parking' => const ['주차'],
+    'toilet' => const ['화장실'],
+    _ => const ['정류장', '정류소'],
+  };
+  return words.any(name.contains) ? null : nearbyKindLabel(kind);
+}
+
 const _walkMPerMin = 70; // 천천히 걷는 빠르기(분당 70m) — 곧은 거리라 실제 길은 조금 더 멂
 
 /// 거리 글: "85m · 걸어서 1분", 1km 는 "1.0km · 걸어서 14분"

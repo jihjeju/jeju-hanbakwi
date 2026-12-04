@@ -398,7 +398,7 @@ class _ListHeader extends StatelessWidget {
               children: [
                 const TextSpan(text: '지도에서 고른 '),
                 TextSpan(text: picked.name, style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.ink)),
-                const TextSpan(text: ' 을(를) 포함해 가장 가까운 코스 $listSize개예요. (전체 코스 중)'),
+                TextSpan(text: '${eulReul(picked.name)} 포함해 가장 가까운 코스 $listSize개예요. (전체 코스 중)'),
               ],
             ),
           ),

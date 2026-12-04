@@ -180,4 +180,10 @@ void main() {
       expect(d.profile.last, [4400, 100]);
     });
   });
+
+  test('eulReul: 받침이 있으면 을, 없으면 를, 한글이 아니면 을(를)', () {
+    expect(eulReul('오등봉 둘레 코스'), '를');
+    expect(eulReul('사라봉 둘레길'), '을');
+    expect(eulReul('코스 A'), '을(를)');
+  });
 }

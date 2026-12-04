@@ -54,6 +54,14 @@ String formatMinutes(int min) {
 /// 출발점까지 거리 안내: "제주시청에서 1.8km". 거리가 없으면 빈 글.
 String formatAway(int? m, {String from = '제주시청'}) => m == null ? '' : '$from에서 ${formatDistance(m)}';
 
+/// 이름 뒤에 붙일 "을/를": 마지막 글자에 받침이 있으면 "을", 없으면 "를". 한글로 끝나지 않으면 "을(를)"
+String eulReul(String name) {
+  final t = name.trim();
+  final code = t.isEmpty ? 0 : t.codeUnitAt(t.length - 1);
+  if (code < 0xAC00 || code > 0xD7A3) return '을(를)';
+  return (code - 0xAC00) % 28 == 0 ? '를' : '을';
+}
+
 String kindLabel(String kind) => kind == 'link' ? '오름 잇기' : '오름 둘레';
 
 enum Tone { easy, normal, hard }
