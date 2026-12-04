@@ -125,6 +125,18 @@ class _Running extends StatelessWidget {
                 top: 12,
                 child: Column(
                   children: [
+                    // 코스에서 먼 곳에서 시작: 기록은 이미 하는 중, 코스까지 거리와 길 안내만
+                    if (c.toCourseM != null)
+                      _Banner(
+                        icon: Icons.near_me,
+                        text: '코스까지 ${formatDistance(c.toCourseM!)}\n코스 어디서든 한 바퀴 돌면 완주예요',
+                        color: AppColors.stoneDark,
+                        action: TextButton(
+                          style: TextButton.styleFrom(foregroundColor: Colors.white),
+                          onPressed: () => launchUrl(Uri.parse(directionsUrl(c.course.name, c.course.startLat, c.course.startLng)), mode: LaunchMode.externalApplication),
+                          child: const Text('출발점 길 안내'),
+                        ),
+                      ),
                     if (c.offCourse)
                       _Banner(icon: Icons.wrong_location, text: '코스를 벗어났어요', color: AppColors.hard),
                     if (c.gpsWarning != null) ...[
@@ -167,6 +179,7 @@ class _Running extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(formatRunKm(c.distance), style: const TextStyle(fontSize: 44, fontWeight: FontWeight.w800, height: 1.1)),
+                Text('한 바퀴 ${(c.lapRatio * 100).floor()}%', style: TextStyle(fontSize: 13, color: AppColors.muted, fontWeight: FontWeight.w700)),
                 const SizedBox(height: 8),
                 Row(
                   children: [
@@ -214,40 +227,6 @@ class _Controls extends StatelessWidget {
             const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)),
             const SizedBox(width: 10),
             const Expanded(child: Text('GPS 를 잡는 중이에요...', style: TextStyle(fontWeight: FontWeight.w700))),
-            TextButton(onPressed: c.finish, child: const Text('취소')),
-          ],
-        );
-      case RunPhase.away:
-        // 출발점에서 멀 때: 길 안내 · 여기서 시작 · 취소. 걸어가서 가까워지면 문구가 "출발점에 왔어요"로 바뀜
-        final m = c.awayM ?? 0;
-        final near = m <= startNearM;
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              near ? '출발점에 왔어요. 달리기 시작을 눌러 주세요.' : '출발점까지 ${formatDistance(m)} 떨어져 있어요.\n출발점에서 시작해야 거리와 완주가 맞게 기록돼요.',
-              textAlign: TextAlign.center,
-              style: const TextStyle(fontWeight: FontWeight.w700),
-            ),
-            const SizedBox(height: 10),
-            Row(
-              children: [
-                if (!near) ...[
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      style: outline,
-                      onPressed: () => launchUrl(Uri.parse(directionsUrl(c.course.name, c.course.startLat, c.course.startLng)), mode: LaunchMode.externalApplication),
-                      icon: const Icon(Icons.navigation),
-                      label: const Text('출발점 길 안내'),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                ],
-                Expanded(
-                  child: FilledButton.icon(style: big, onPressed: c.startHere, icon: const Icon(Icons.directions_run), label: Text(near ? '달리기 시작' : '여기서 시작')),
-                ),
-              ],
-            ),
             TextButton(onPressed: c.finish, child: const Text('취소')),
           ],
         );
@@ -303,7 +282,7 @@ class _Summary extends StatelessWidget {
                 child: Text(
                   c.completed
                       ? '완주했어요! ✓ 완주를 찍었어요.\n내 코스의 배지와 지도 왕관에 바로 보여요.'
-                      : '이번엔 완주로 치지 않았어요.\n코스 거리의 90% 이상 달리고 출발점 근처(100m)에서 끝내면 ✓ 완주가 찍혀요.',
+                      : '이번엔 완주로 치지 않았어요. (한 바퀴 ${(c.lapRatio * 100).floor()}%)\n코스 어디서 시작해도 코스 길의 90% 이상을 돌면 ✓ 완주가 찍혀요.',
                   style: const TextStyle(fontWeight: FontWeight.w700),
                 ),
               ),
@@ -355,10 +334,11 @@ class _Stat extends StatelessWidget {
 }
 
 class _Banner extends StatelessWidget {
-  const _Banner({required this.icon, required this.text, required this.color});
+  const _Banner({required this.icon, required this.text, required this.color, this.action});
   final IconData icon;
   final String text;
   final Color color;
+  final Widget? action; // 오른쪽 끝 단추 (예: 출발점 길 안내)
 
   @override
   Widget build(BuildContext context) {
@@ -373,6 +353,7 @@ class _Banner extends StatelessWidget {
             Icon(icon, color: Colors.white),
             const SizedBox(width: 10),
             Expanded(child: Text(text, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 15))),
+            ?action,
           ],
         ),
       ),

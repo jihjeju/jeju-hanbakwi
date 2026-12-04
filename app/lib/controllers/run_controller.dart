@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
+import '../format.dart' show formatDistance;
 import '../locate.dart';
 import '../models/course.dart';
 import '../route.dart';
@@ -10,8 +11,9 @@ import '../run_nav.dart';
 import '../run_device.dart';
 import 'safe_notifier.dart';
 
-/// 달리기 단계: 준비 → GPS 잡는 중 → (출발점에서 멀면: 출발점 안내) → 달리는 중 ⇄ 일시정지 → 끝
-enum RunPhase { ready, starting, away, running, paused, finished }
+/// 달리기 단계: 준비 → GPS 잡는 중 → 달리는 중 ⇄ 일시정지 → 끝
+/// (예전엔 출발점에서 멀면 출발점 안내에서 멈췄지만, 이제 누른 자리에서 바로 기록하고 코스 어디서든 한 바퀴를 돌면 완주)
+enum RunPhase { ready, starting, running, paused, finished }
 
 /// 달리기 기록 상태. 위치 흐름(track)·음성/진동(device)·시계(now)를 밖에서 받아 가짜로 바꿔 시험할 수 있게 했습니다.
 /// 계산은 run.dart 의 순수 함수가 하고, 여기서는 위치가 올 때마다 그것들을 이어 붙입니다.
@@ -33,7 +35,8 @@ class RunController extends ChangeNotifier with SafeNotifier {
   bool voiceOn = true;
   bool offCourse = false;
   bool completed = false; // 끝낼 때 완주로 판정됐는지
-  double? awayM; // 출발점 안내 중: 출발점까지 거리(m). 걸어가면 줄어듦
+  double? toCourseM; // 코스에 들어서기 전 코스에서 멀면(300m 넘게) 코스까지 거리(m) — "코스까지 ○○" 안내. 아니면 null
+  bool joined = false; // 코스에 한 번이라도 들어섰는지 (그 전에는 벗어남 알림을 울리지 않음)
   bool navView = true; // 내비 보기(달리는 방향이 위로, 지도를 눕힘) ↔ 평면 보기
   double? heading; // 달리는 방향(°, 북 0). 멈춰 있으면 마지막 방향 그대로
   int pathIndex = 0; // 코스에서 지금 몇 번째 구간인지 (지나온 길 · 남은 길 나누기)
@@ -43,6 +46,7 @@ class RunController extends ChangeNotifier with SafeNotifier {
   final List<List<Pt>> segments = []; // 내가 달린 선 (일시정지마다 끊김)
   final List<Split> _splits = [];
   final OffCourseWatch _watch = OffCourseWatch();
+  late final LapProgress _lap = LapProgress(course.path);
   final List<Pt> _recent = []; // 방향을 셀 최근 위치들 (튄 값도 섞이지만 headingMinM 로 걸러짐)
 
   StreamSubscription<Fix>? _sub;
@@ -56,6 +60,9 @@ class RunController extends ChangeNotifier with SafeNotifier {
   double? get avgPace => averagePace(distance, elapsed);
   double? get pace => currentPace(_splits);
   Pt get start => [course.startLng, course.startLat];
+
+  /// 한 바퀴 중 지난 비율 0~1 (어디서 시작해도 지난 코스 길만 셈)
+  double get lapRatio => _lap.ratio;
 
   /// "달리기 시작": 위치를 받기 시작. 첫 위치가 오면 시간이 흐름
   void startRun() {
@@ -102,19 +109,11 @@ class RunController extends ChangeNotifier with SafeNotifier {
     notifyListeners();
   }
 
-  /// 출발점 안내 중 "여기서 시작"(또는 출발점에 와서 "달리기 시작"): 지금 자리부터 기록
-  void startHere() {
-    if (phase != RunPhase.away || me == null) return;
-    _begin();
-    _onFix((at: me!, time: _now()));
-  }
-
   /// 끝내기: 기록을 멈추고 완주인지 판정
   void finish() {
-    if (phase == RunPhase.starting || phase == RunPhase.away) {
+    if (phase == RunPhase.starting) {
       _stop();
       phase = RunPhase.ready;
-      awayM = null;
       notifyListeners();
       return;
     }
@@ -123,7 +122,8 @@ class RunController extends ChangeNotifier with SafeNotifier {
     _since = null;
     _stop();
     offCourse = false;
-    completed = isCourseFinished(runM: distance, courseM: course.distanceM, last: me, start: start);
+    toCourseM = null;
+    completed = isCourseFinished(lapRatio: lapRatio, runM: distance, courseM: course.distanceM);
     if (completed) onCompleted?.call(course.id);
     phase = RunPhase.finished;
     _say(completed ? '완주했어요! ${formatRunKm(distance)}' : '달리기를 끝냈어요');
@@ -148,16 +148,14 @@ class RunController extends ChangeNotifier with SafeNotifier {
     _recent.add(fix.at);
     if (_recent.length > headingKeep) _recent.removeAt(0);
     heading = nextHeading(_recent, heading);
-    if (phase == RunPhase.starting && isFarFromStart(fix.at, start)) {
-      phase = RunPhase.away; // 바로 기록하지 않고 출발점 안내부터
-      _say('출발점에서 떨어져 있어요');
+    final toPath = distanceToPathM(fix.at, course.path);
+    if (toPath <= offCourseM) joined = true;
+    toCourseM = !joined && toPath > farFromCourseM ? toPath : null;
+    if (phase == RunPhase.starting) {
+      _begin();
+      // 코스에서 멀어도 기록은 바로: 코스까지 가는 길도 달린 거리. 한 바퀴는 코스에 들어선 뒤 지난 길로 셈
+      if (toCourseM != null) _say('코스까지 ${formatDistance(toCourseM!)} 떨어져 있어요. 코스 어디서든 한 바퀴 돌면 완주예요');
     }
-    if (phase == RunPhase.away) {
-      awayM = distanceM(fix.at, start);
-      notifyListeners();
-      return;
-    }
-    if (phase == RunPhase.starting) _begin();
     if (phase == RunPhase.paused) {
       notifyListeners();
       return;
@@ -167,7 +165,9 @@ class RunController extends ChangeNotifier with SafeNotifier {
       _last = fix;
       segments.add([fix.at]);
       _splits.add((m: distance, t: elapsed));
+      _lap.pass(fix.at);
     } else if (classifyStep(last, fix) == 'add') {
+      _lap.pass(fix.at);
       final before = distance;
       distance += distanceM(last.at, fix.at);
       _last = fix;
@@ -178,12 +178,12 @@ class RunController extends ChangeNotifier with SafeNotifier {
       }
     }
     pathIndex = progressIndex(course.path, fix.at, pathIndex);
-    _checkCourse(fix.at);
+    if (joined) _checkCourse(toPath); // 코스로 가는 중에는 "벗어났어요"를 울리지 않음
     notifyListeners();
   }
 
-  void _checkCourse(Pt at) {
-    if (!_watch.update(distanceToPathM(at, course.path))) return;
+  void _checkCourse(double toPath) {
+    if (!_watch.update(toPath)) return;
     offCourse = _watch.off;
     if (offCourse) {
       device.vibrate();
@@ -193,10 +193,9 @@ class RunController extends ChangeNotifier with SafeNotifier {
     }
   }
 
-  /// 시간을 흘리기 시작 (첫 위치가 출발점 근처이거나, 출발점 안내에서 "여기서 시작")
+  /// 시간을 흘리기 시작 (첫 위치가 오면 그 자리부터)
   void _begin() {
     phase = RunPhase.running;
-    awayM = null;
     _since = _now();
     _startTicker();
     _say('달리기를 시작해요');
@@ -204,7 +203,7 @@ class RunController extends ChangeNotifier with SafeNotifier {
 
   void _onError(Object e) {
     final msg = e is LocateException ? e.message : '위치를 받지 못했어요.';
-    if (phase == RunPhase.starting || phase == RunPhase.away) {
+    if (phase == RunPhase.starting) {
       _stop();
       phase = RunPhase.ready;
       error = msg;

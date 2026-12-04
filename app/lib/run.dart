@@ -15,13 +15,17 @@ const double offCourseM = 50;
 const int offCourseAfter = 3;
 const int backOnCourseAfter = 2;
 
-/// 완주로 칠 조건: 코스 거리의 90% 이상 달리고, 끝낼 때 출발점에서 이 거리(m) 안
+/// 완주로 칠 조건: 코스 길의 90% 이상을 지나고, 코스 거리의 90% 이상 달림.
+/// 출발점이 아니라 코스 어디서 시작해도, 어느 방향으로 돌아도 한 바퀴를 돌면 완주예요.
 const double finishRatio = 0.9;
-const double finishNearStartM = 100;
 
-/// "달리기 시작" 때 출발점에서 이보다 멀면 바로 기록하지 않고 출발점 안내를 먼저 보여 줌
-/// (집에서 누르면 그 자리부터 기록돼 완주 판정도 맞지 않았음). GPS 오차·주차장 거리를 생각해 넉넉히 300m
-const double startNearM = 300;
+/// 한 바퀴 진행률: 코스 길을 이 간격(m)의 점으로 나누고, 점에서 [lapPassM] 안을 지나면 "지났다"고 봄
+/// (40m: GPS 오차는 넘고, 좁게 붙은 코스 양쪽 길을 한 번에 지난 것으로 치지 않을 만큼)
+const double lapStepM = 20;
+const double lapPassM = 40;
+
+/// 시작할 때 코스에서 이보다 멀면 "코스까지 ○○" 안내 + 길 안내를 보여 줌(기록은 바로 시작). GPS 오차·주차장 거리를 생각해 넉넉히 300m
+const double farFromCourseM = 300;
 
 /// GPS 잡음 거르기: 이보다 짧게 움직이면 제자리 흔들림으로 보고 거리에 넣지 않음,
 /// 이보다 빠르면(초속 m) 튄 값으로 보고 버림 (초속 12m = 시속 43km, 사람이 달릴 수 없는 빠르기)
@@ -93,12 +97,49 @@ double? currentPace(List<Split> splits, {double window = 200}) {
   return sec / (m / 1000);
 }
 
-/// 완주 판정: 코스 거리의 90% 이상 달렸고, 끝낸 자리가 출발점 근처인지
-bool isCourseFinished({required double runM, required int courseM, required Pt? last, required Pt start}) =>
-    courseM > 0 && runM >= courseM * finishRatio && last != null && distanceM(last, start) <= finishNearStartM;
+/// 완주 판정: 코스 길의 90% 이상을 지났고([lapRatio]), 코스 거리의 90% 이상 달렸는지.
+/// (갔다 되돌아오는 길은 가는 길만으로도 점을 다 지나므로 거리도 함께 봄)
+bool isCourseFinished({required double lapRatio, required double runM, required int courseM}) =>
+    courseM > 0 && lapRatio >= finishRatio && runM >= courseM * finishRatio;
 
-/// 출발점에서 먼지 (시작 전 안내용)
-bool isFarFromStart(Pt here, Pt start) => distanceM(here, start) > startNearM;
+/// 코스 길을 [stepM] 간격 점으로 나눔 (한 바퀴 진행률을 셀 때)
+List<Pt> lapPoints(List<Pt> path, {double stepM = lapStepM}) {
+  if (path.length < 2) return [...path];
+  final out = <Pt>[path.first];
+  for (var i = 1; i < path.length; i++) {
+    final a = path[i - 1], b = path[i];
+    final n = math.max(1, (distanceM(a, b) / stepM).ceil());
+    for (var k = 1; k <= n; k++) {
+      final t = k / n;
+      out.add([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]);
+    }
+  }
+  return out;
+}
+
+/// 한 바퀴 진행: 코스 점마다 지났는지 셉니다. 시작한 자리·도는 방향과 상관없이 지난 점만 셈
+class LapProgress {
+  LapProgress(List<Pt> path) : points = lapPoints(path) {
+    _passed = List.filled(points.length, false);
+  }
+
+  final List<Pt> points;
+  late final List<bool> _passed;
+  int _count = 0;
+
+  /// 지난 비율 0~1
+  double get ratio => points.isEmpty ? 0 : _count / points.length;
+
+  /// 이 자리 둘레([lapPassM] 안)의 코스 점을 "지남"으로 표시
+  void pass(Pt at) {
+    for (var i = 0; i < points.length; i++) {
+      if (!_passed[i] && distanceM(at, points[i]) <= lapPassM) {
+        _passed[i] = true;
+        _count++;
+      }
+    }
+  }
+}
 
 /// 화면용 시간: 6:20 · 1:02:03
 String formatClock(Duration d) {

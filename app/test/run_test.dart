@@ -74,11 +74,27 @@ void main() {
       expect(currentPace(splits), closeTo(300, 0.01));
       expect(currentPace(splits.take(1).toList()), isNull);
 
-      final start = <double>[lng0, lat0];
-      expect(isCourseFinished(runM: 4400, courseM: 4820, last: [lng0, lat0 + 0.0005], start: start), isTrue); // 90% 넘고 56m
-      expect(isCourseFinished(runM: 4000, courseM: 4820, last: start, start: start), isFalse); // 83%
-      expect(isCourseFinished(runM: 4800, courseM: 4820, last: [lng0, lat0 + 0.002], start: start), isFalse); // 출발점에서 222m
-      expect(isCourseFinished(runM: 4800, courseM: 4820, last: null, start: start), isFalse);
+      expect(isCourseFinished(lapRatio: 0.95, runM: 4400, courseM: 4820), isTrue); // 코스 길 95% · 거리 91%
+      expect(isCourseFinished(lapRatio: 0.85, runM: 4800, courseM: 4820), isFalse); // 코스 길을 덜 돎
+      expect(isCourseFinished(lapRatio: 1, runM: 2400, courseM: 4820), isFalse); // 갔다 되돌아오는 길의 가는 길만
+      expect(isCourseFinished(lapRatio: 1, runM: 4800, courseM: 0), isFalse);
+    });
+
+    test('한 바퀴 진행: 코스 길을 20m 점으로 나눠 지난 비율 — 어디서 시작해도, 어느 방향이어도', () {
+      final path = testCourse().path; // 북쪽 2.2km 갔다가 그대로 돌아옴
+      expect(lapPoints(path).length, closeTo(4448 / lapStepM, 5));
+      final lap = LapProgress(path);
+      expect(lap.ratio, 0);
+      lap.pass([lng0 + 0.01, lat0 + step * 20]); // 코스에서 930m 옆: 안 셈
+      expect(lap.ratio, 0);
+      for (var i = 20; i <= 40; i++) {
+        lap.pass([lng0, lat0 + step * i]); // 가운데에서 북쪽 끝까지 (가는 길·오는 길이 겹쳐 둘 다 지남)
+      }
+      expect(lap.ratio, closeTo(0.5, 0.03));
+      for (var i = 19; i >= 0; i--) {
+        lap.pass([lng0, lat0 + step * i]); // 남쪽 끝(출발점)까지 마저
+      }
+      expect(lap.ratio, closeTo(1, 0.001));
     });
 
     test('화면·음성 글', () {
@@ -218,31 +234,52 @@ void main() {
       expect(c.distance, 0);
     });
 
-    test('출발점에서 멀면 기록하지 않고 거리를 알려 줌 → 출발점에 오면 그때부터, 여기서 시작도 가능', () async {
+    test('코스 가운데에서 시작해 한 바퀴 돌고 그 자리에서 끝내도 완주 (출발점에 가지 않아도 됨)', () async {
       c.startRun();
-      await moveTo(lng0, lat0 - step * 10); // 출발점 남쪽 556m
-      expect(c.phase, RunPhase.away);
-      expect(c.awayM, closeTo(556, 5));
-      expect(device.said, contains('출발점에서 떨어져 있어요'));
-      await moveTo(lng0, lat0 - step * 8);
-      expect(c.distance, 0); // 다가오는 길은 재지 않음
-      expect(c.elapsed, Duration.zero);
-      await moveTo(lng0, lat0 - step * 2); // 111m: 가까워짐
-      expect(c.phase, RunPhase.away);
-      expect(isFarFromStart(c.me!, testCourse().path.first), isFalse);
-      c.startHere();
-      expect(c.phase, RunPhase.running);
-      expect(c.awayM, isNull);
-      await moveTo(lng0, lat0 - step);
-      expect(c.distance, closeTo(55.6, 1)); // 시작을 누른 자리부터
+      await moveTo(lng0, lat0 + step * 20); // 출발점에서 1.1km 북쪽, 코스 위
+      expect(c.phase, RunPhase.running); // 바로 기록
+      expect(c.toCourseM, isNull);
+      for (var i = 21; i <= 40; i++) {
+        await moveTo(lng0, lat0 + step * i); // 북쪽 끝까지
+      }
+      for (var i = 39; i >= 0; i--) {
+        await moveTo(lng0, lat0 + step * i); // 출발점까지 내려옴
+      }
+      for (var i = 1; i <= 20; i++) {
+        await moveTo(lng0, lat0 + step * i); // 시작한 자리로
+      }
+      expect(c.lapRatio, closeTo(1, 0.001));
+      expect(c.distance, closeTo(4448, 10));
+      c.finish();
+      expect(c.completed, isTrue); // 끝낸 자리는 출발점에서 1.1km 지만 완주
+      expect(completedIds, [7]);
     });
 
-    test('출발점에서 먼 채로 취소하면 준비 상태로', () async {
+    test('코스에서 먼 곳에서 시작해도 바로 기록, 코스까지 거리를 알려 주고 코스에 들어서기 전엔 벗어남을 울리지 않음', () async {
       c.startRun();
-      await moveTo(lng0, lat0 - step * 10);
+      await moveTo(lng0, lat0 - step * 10); // 출발점 남쪽 556m
+      expect(c.phase, RunPhase.running);
+      expect(c.toCourseM, closeTo(556, 5));
+      expect(device.said, contains('코스까지 557m 떨어져 있어요. 코스 어디서든 한 바퀴 돌면 완주예요'));
+      for (var i = 9; i >= 1; i--) {
+        await moveTo(lng0, lat0 - step * i); // 코스로 걸어감
+      }
+      expect(c.distance, closeTo(500, 3)); // 코스까지 가는 길도 달린 거리
+      expect(c.offCourse, isFalse);
+      expect(device.vibrations, 0);
+      expect(c.lapRatio, 0); // 한 바퀴는 아직
+      await moveTo(lng0, lat0); // 코스에 들어섬
+      expect(c.joined, isTrue);
+      expect(c.toCourseM, isNull);
+      expect(c.lapRatio, greaterThan(0));
+      c.finish();
+      expect(c.completed, isFalse);
+    });
+
+    test('GPS 를 잡는 중에 취소하면 준비 상태로', () async {
+      c.startRun();
       c.finish();
       expect(c.phase, RunPhase.ready);
-      expect(c.awayM, isNull);
       expect(completedIds, isEmpty);
     });
 
@@ -367,18 +404,20 @@ void main() {
       unawaited(gps.close());
     });
 
-    testWidgets('출발점에서 멀면 거리 · 길 안내 · 여기서 시작 · 취소를 보여 줌', (tester) async {
+    testWidgets('코스에서 멀면 바로 기록하며 "코스까지" 안내 · 출발점 길 안내, 코스에 들어서면 사라짐', (tester) async {
       final gps = StreamController<Fix>();
       final marks = CourseMarksController(store: MemoryCourseMarksStore());
       await tester.pumpWidget(wrap(RunScreen(course: testCourse(), track: () => gps.stream, device: FakeDevice()), marks));
       gps.add((at: <double>[lng0, lat0 - step * 10], time: DateTime.now()));
       await tester.pump();
-      expect(find.textContaining('출발점까지 556m 떨어져 있어요'), findsOneWidget);
+      expect(find.text('일시정지'), findsOneWidget); // 이미 기록 중
+      expect(find.textContaining('코스까지 557m'), findsOneWidget);
       expect(find.text('출발점 길 안내'), findsOneWidget);
-      expect(find.text('취소'), findsOneWidget);
-      await tester.tap(find.text('여기서 시작'));
+      expect(find.text('한 바퀴 0%'), findsOneWidget);
+      gps.add((at: <double>[lng0, lat0], time: DateTime.now().add(const Duration(minutes: 3))));
       await tester.pump();
-      expect(find.text('일시정지'), findsOneWidget);
+      expect(find.textContaining('코스까지'), findsNothing);
+      expect(find.text('출발점 길 안내'), findsNothing);
       unawaited(gps.close());
     });
 
