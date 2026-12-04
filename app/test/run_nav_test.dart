@@ -2,6 +2,7 @@
 import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jeju_hanbakwi/models/course.dart';
+import 'package:jeju_hanbakwi/run.dart' show Fix;
 import 'package:jeju_hanbakwi/run_nav.dart';
 
 const lng0 = 126.35, lat0 = 33.36;
@@ -74,6 +75,68 @@ void main() {
       expect(passedPath(outAndBack, me, 1), [outAndBack[0], outAndBack[1], me]);
       expect(remainingPath(outAndBack, me, 1), [me, outAndBack[2], outAndBack[3]]);
       expect(passedPath(const [], me, 0), isEmpty);
+    });
+  });
+
+  group('나침반 · GPS 섞기', () {
+    final t0 = DateTime(2026, 12, 4, 7);
+    Fix at(double dLat, int sec) => (at: <double>[lng0, lat0 + dLat], time: t0.add(Duration(seconds: sec)));
+
+    test('빠르기: 10초에 55.6m 면 초속 5.6m, 마지막 위치가 4초 넘게 지나면(서 있음) 0', () {
+      final run = [at(0, 0), at(step, 10)];
+      expect(speedNow(run, t0.add(const Duration(seconds: 11))), closeTo(5.56, 0.05));
+      expect(speedNow(run, t0.add(const Duration(seconds: 15))), 0);
+      expect(speedNow([at(0, 0)], t0), 0);
+    });
+
+    test('느리면 나침반, 빠르면 GPS, 사이는 섞음', () {
+      expect(gpsWeight(0), 0);
+      expect(gpsWeight(1.5), 0);
+      expect(gpsWeight(2.25), closeTo(0.5, 1e-9));
+      expect(gpsWeight(6), 1);
+      expect(blendHeading(90, 0, 0), 90); // 서 있음 → 휴대폰이 가리키는 쪽
+      expect(blendHeading(90, 0, 5), closeTo(0, 1e-9)); // 달림 → 달리는 쪽
+      expect(blendHeading(350, 30, 2.25), closeTo(10, 1e-9)); // 반반: 350° 와 30° 사이는 10° (북쪽을 지나 가장 짧게)
+      expect(blendHeading(null, 45, 0), 45);
+      expect(blendHeading(120, null, 5), 120);
+      expect(blendHeading(null, null, 5), isNull);
+    });
+
+    test('나침반 흔들림 거르기: 조금씩 따라가고, 359° → 1° 는 북쪽을 지나 짧게', () {
+      expect(smoothHeading(null, 370), closeTo(10, 1e-9));
+      expect(smoothHeading(0, 100), closeTo(15, 1e-9));
+      final h = smoothHeading(359, 1, alpha: 0.5);
+      expect(h, closeTo(0, 1e-9));
+      var v = 0.0;
+      for (var i = 0; i < 40; i++) {
+        v = smoothHeading(v, 90);
+      }
+      expect(v, closeTo(90, 0.5)); // 1초 남짓(30번쯤)이면 다 따라옴
+    });
+  });
+
+  group('내비 보기 손짓', () {
+    test('돌아간 지도: 동쪽이 위(지도 -90°)일 때 손가락을 위로 끌면 지도 위에선 동쪽(+x)', () {
+      final w = unrotate(const Offset(0, -10), -90);
+      expect(w.dx, closeTo(10, 1e-9));
+      expect(w.dy, closeTo(0, 1e-9));
+      expect(unrotate(const Offset(3, 4), 0), const Offset(3, 4)); // 북쪽이 위면 그대로
+    });
+
+    test('두 손가락: 2배로 벌리면 한 칸 확대, 반으로 오므리면 한 칸 축소, 12~19 안', () {
+      expect(pinchZoom(17, 2), closeTo(18, 1e-9));
+      expect(pinchZoom(17, 0.5), closeTo(16, 1e-9));
+      expect(pinchZoom(18.5, 4), 19);
+      expect(pinchZoom(12.5, 0.1), 12);
+      expect(pinchZoom(15, 0), 15);
+    });
+
+    test('먼 곳(위)을 끌면 같은 손가락 거리에도 땅이 더 많이 움직임', () {
+      const lens = NavLens(Size(400, 600));
+      final near = lens.planeDelta(const Offset(200, 500), const Offset(200, 520)).dy;
+      final far = lens.planeDelta(const Offset(200, 100), const Offset(200, 120)).dy;
+      expect(far, greaterThan(near));
+      expect(near, greaterThan(0));
     });
   });
 

@@ -312,6 +312,35 @@ void main() {
       expect(c.pathIndex, 2);
     });
 
+    test('나침반: 서 있으면 휴대폰 방향, 달리면 GPS 이동 방향, 다시 서면 휴대폰 방향', () async {
+      final compass = StreamController<double>();
+      final cc = RunController(course: testCourse(), track: () => gps.stream, device: device, compass: () => compass.stream, now: () => clock);
+      addTearDown(cc.dispose);
+      Future<void> point(double deg) async {
+        for (var i = 0; i < 40; i++) {
+          compass.add(deg);
+        }
+        await Future<void>.delayed(Duration.zero);
+      }
+
+      cc.startRun();
+      gps.add((at: <double>[lng0, lat0], time: clock));
+      await Future<void>.delayed(Duration.zero);
+      await point(90); // 동쪽을 보고 서 있음
+      expect(cc.heading, closeTo(90, 1));
+      for (var i = 1; i <= 3; i++) {
+        clock = clock.add(const Duration(seconds: 10));
+        gps.add((at: <double>[lng0, lat0 + step * i], time: clock)); // 북쪽으로 초속 5.6m
+        await Future<void>.delayed(Duration.zero);
+      }
+      await point(90); // 휴대폰은 여전히 동쪽(팔에 차고 흔들림)
+      expect(cc.heading, closeTo(0, 1)); // 달리는 쪽
+      clock = clock.add(const Duration(seconds: 6)); // 멈춰 섬: 새 위치가 오지 않음
+      await point(200);
+      expect(cc.heading, closeTo(200, 1));
+      unawaited(compass.close());
+    });
+
     test('보기 바꾸기: 처음엔 내비 보기, 누르면 평면 ↔ 내비', () {
       var told = 0;
       c.addListener(() => told++);
@@ -418,6 +447,28 @@ void main() {
       await tester.pump();
       expect(find.textContaining('코스까지'), findsNothing);
       expect(find.text('출발점 길 안내'), findsNothing);
+      unawaited(gps.close());
+    });
+
+    testWidgets('내비 보기: 지도를 끌면 따라가기를 멈추고 "내 위치" 단추, 10초 뒤 저절로 다시 따라감', (tester) async {
+      final gps = StreamController<Fix>();
+      final marks = CourseMarksController(store: MemoryCourseMarksStore());
+      await tester.pumpWidget(wrap(RunScreen(course: testCourse(), track: () => gps.stream, device: FakeDevice()), marks));
+      gps.add((at: <double>[lng0, lat0], time: DateTime.now()));
+      await tester.pump();
+      expect(find.byType(NavRunMap), findsOneWidget);
+      expect(find.byTooltip('내 위치 따라가기'), findsNothing);
+      await tester.drag(find.byType(NavRunMap), const Offset(0, 120));
+      await tester.pump();
+      expect(find.byTooltip('내 위치 따라가기'), findsOneWidget);
+      await tester.tap(find.byTooltip('내 위치 따라가기'));
+      await tester.pump();
+      expect(find.byTooltip('내 위치 따라가기'), findsNothing);
+      await tester.drag(find.byType(NavRunMap), const Offset(80, 0));
+      await tester.pump();
+      expect(find.byTooltip('내 위치 따라가기'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 11));
+      expect(find.byTooltip('내 위치 따라가기'), findsNothing);
       unawaited(gps.close());
     });
 

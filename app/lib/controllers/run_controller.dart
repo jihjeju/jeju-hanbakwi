@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import '../format.dart' show formatDistance;
+import '../compass.dart';
 import '../locate.dart';
 import '../models/course.dart';
 import '../route.dart';
@@ -18,12 +19,13 @@ enum RunPhase { ready, starting, running, paused, finished }
 /// 달리기 기록 상태. 위치 흐름(track)·음성/진동(device)·시계(now)를 밖에서 받아 가짜로 바꿔 시험할 수 있게 했습니다.
 /// 계산은 run.dart 의 순수 함수가 하고, 여기서는 위치가 올 때마다 그것들을 이어 붙입니다.
 class RunController extends ChangeNotifier with SafeNotifier {
-  RunController({required this.course, required this.track, required this.device, this.onCompleted, DateTime Function()? now})
+  RunController({required this.course, required this.track, required this.device, this.compass, this.onCompleted, DateTime Function()? now})
     : _now = now ?? DateTime.now;
 
   final Course course;
   final TrackFn track;
   final RunDevice device;
+  final CompassFn? compass; // 휴대폰 나침반 (없으면 GPS 이동 방향만)
 
   /// 완주로 판정되면 부름 (코스 id) — 화면이 ✓ 완주 저장소에 넣음
   final void Function(int courseId)? onCompleted;
@@ -38,7 +40,7 @@ class RunController extends ChangeNotifier with SafeNotifier {
   double? toCourseM; // 코스에 들어서기 전 코스에서 멀면(300m 넘게) 코스까지 거리(m) — "코스까지 ○○" 안내. 아니면 null
   bool joined = false; // 코스에 한 번이라도 들어섰는지 (그 전에는 벗어남 알림을 울리지 않음)
   bool navView = true; // 내비 보기(달리는 방향이 위로, 지도를 눕힘) ↔ 평면 보기
-  double? heading; // 달리는 방향(°, 북 0). 멈춰 있으면 마지막 방향 그대로
+  double? heading; // 화살표·내비 지도 방향(°, 북 0): 서 있거나 걸으면 나침반, 달리면 GPS 이동 방향 (blendHeading)
   int pathIndex = 0; // 코스에서 지금 몇 번째 구간인지 (지나온 길 · 남은 길 나누기)
 
   double distance = 0; // 달린 거리(m)
@@ -47,7 +49,11 @@ class RunController extends ChangeNotifier with SafeNotifier {
   final List<Split> _splits = [];
   final OffCourseWatch _watch = OffCourseWatch();
   late final LapProgress _lap = LapProgress(course.path);
-  final List<Pt> _recent = []; // 방향을 셀 최근 위치들 (튄 값도 섞이지만 headingMinM 로 걸러짐)
+  final List<Fix> _recent = []; // 방향·빠르기를 셀 최근 위치들 (튄 값도 섞이지만 headingMinM 로 걸러짐)
+  double? _gpsHeading; // GPS 이동 방향. 멈춰 있으면 마지막 방향 그대로
+  double? _compassHeading; // 흔들림을 거른 나침반 방향
+  StreamSubscription<double>? _compassSub;
+  DateTime? _headingTold; // 나침반 때문에 화면을 마지막으로 다시 그린 때 (1초에 30번 다시 그리지 않게)
 
   StreamSubscription<Fix>? _sub;
   Timer? _ticker;
@@ -71,6 +77,24 @@ class RunController extends ChangeNotifier with SafeNotifier {
     error = null;
     notifyListeners();
     _listen();
+    _compassSub = compass?.call().listen(_onCompass, onError: (Object _) {}); // 나침반이 안 되면 GPS 방향만
+  }
+
+  /// 빠르기에 맞춰 나침반 · GPS 방향을 섞음
+  void _mixHeading() => heading = blendHeading(_compassHeading, _gpsHeading, speedNow(_recent, _now()));
+
+  void _onCompass(double raw) {
+    if (phase == RunPhase.finished) return;
+    _compassHeading = smoothHeading(_compassHeading, raw);
+    final before = heading;
+    _mixHeading();
+    // 2° 넘게 바뀌었을 때만, 0.1초에 한 번까지 다시 그림
+    final now = _now();
+    final h = heading!;
+    if (before != null && turnDeg(before, h).abs() < 2) return;
+    if (_headingTold != null && now.difference(_headingTold!) < const Duration(milliseconds: 100)) return;
+    _headingTold = now;
+    notifyListeners();
   }
 
   void _listen() {
@@ -145,9 +169,10 @@ class RunController extends ChangeNotifier with SafeNotifier {
     if (phase == RunPhase.finished || phase == RunPhase.ready) return;
     gpsWarning = null;
     me = fix.at;
-    _recent.add(fix.at);
+    _recent.add(fix);
     if (_recent.length > headingKeep) _recent.removeAt(0);
-    heading = nextHeading(_recent, heading);
+    _gpsHeading = nextHeading([for (final f in _recent) f.at], _gpsHeading);
+    _mixHeading();
     final toPath = distanceToPathM(fix.at, course.path);
     if (toPath <= offCourseM) joined = true;
     toCourseM = !joined && toPath > farFromCourseM ? toPath : null;
@@ -226,6 +251,8 @@ class RunController extends ChangeNotifier with SafeNotifier {
   void _stop() {
     _sub?.cancel();
     _sub = null;
+    _compassSub?.cancel();
+    _compassSub = null;
     _ticker?.cancel();
     _ticker = null;
     _retry?.cancel();

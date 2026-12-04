@@ -8,7 +8,7 @@ import 'package:flutter/widgets.dart' show Matrix4, Offset, Rect, Size;
 
 import 'models/course.dart';
 import 'route.dart';
-import 'run.dart' show distanceToSegmentM, minStepM, offCourseM;
+import 'run.dart' show Fix, distanceToSegmentM, minStepM, offCourseM;
 
 /// 이보다 적게 움직였으면 방향을 새로 정하지 않음: 멈춰 섰을 때 GPS 가 몇 m 흔들려도 지도가 빙글 돌지 않게
 const double headingMinM = 8;
@@ -80,6 +80,53 @@ int progressIndex(List<Pt> path, Pt me, int from, {double aheadM = 200}) {
   return bestD <= offCourseM ? best : start;
 }
 
+/// 나침반 · GPS 섞기: 이보다 느리면(초속 m, 걷기쯤) 휴대폰 나침반 방향, [gpsFromMps] 보다 빠르면(가볍게 뛰기) GPS 이동 방향.
+/// 서 있을 땐 GPS 이동 방향을 알 수 없고, 달릴 땐 휴대폰이 주머니·팔에서 흔들려 나침반이 달리는 방향과 다름
+const double compassUntilMps = 1.5;
+const double gpsFromMps = 3.0;
+
+/// 마지막 위치가 이보다 오래됐으면 멈춘 것으로 봄 (위치는 5m 움직일 때마다 오므로, 서 있으면 새 위치가 안 옴)
+const Duration stillAfter = Duration(seconds: 4);
+
+/// 지금 빠르기(초속 m): 최근 위치들의 처음 → 끝 거리 ÷ 시간. 마지막 위치가 [stillAfter] 보다 오래됐으면 0
+double speedNow(List<Fix> recent, DateTime now) {
+  if (recent.length < 2 || now.difference(recent.last.time) > stillAfter) return 0;
+  final sec = recent.last.time.difference(recent.first.time).inMilliseconds / 1000;
+  if (sec <= 0) return 0;
+  var m = 0.0;
+  for (var i = 1; i < recent.length; i++) {
+    m += distanceM(recent[i - 1].at, recent[i].at);
+  }
+  return m / sec;
+}
+
+/// GPS 방향을 얼마나 믿을지 0~1 (느리면 0 = 나침반만, 빠르면 1 = GPS 만, 사이는 비례)
+double gpsWeight(double speedMps) => ((speedMps - compassUntilMps) / (gpsFromMps - compassUntilMps)).clamp(0.0, 1.0).toDouble();
+
+/// 나침반 방향과 GPS 이동 방향을 빠르기에 맞춰 섞음. 한쪽이 없으면 다른 쪽, 둘 다 없으면 null
+double? blendHeading(double? compass, double? gps, double speedMps) {
+  if (compass == null) return gps;
+  if (gps == null) return compass;
+  return (compass + turnDeg(compass, gps) * gpsWeight(speedMps)) % 360;
+}
+
+/// 나침반 흔들림 거르기: 지난 값에서 새 값 쪽으로 [alpha] 만큼만 (가장 짧은 쪽으로, 359° ↔ 1° 도 2° 차이로).
+/// 나침반은 1초에 30번쯤 오므로 0.15 면 0.2초쯤 걸려 따라감 — 손 떨림은 지우고 휴대폰을 돌리면 금방 따라옴
+double smoothHeading(double? previous, double next, {double alpha = 0.15}) =>
+    previous == null ? next % 360 : (previous + turnDeg(previous, next) * alpha) % 360;
+
+/// 화면에서 움직인 만큼([screen])을, [rotationDeg] 만큼 시계 방향으로 돌아간 지도 위에서의 움직임으로 바꿈.
+/// 내비 보기는 지도가 달리는 방향으로 돌아가 있어서, 손가락을 위로 끌면 지도 위에선 "달리는 방향"으로 움직인 것
+Offset unrotate(Offset screen, double rotationDeg) {
+  final r = rotationDeg * math.pi / 180;
+  final c = math.cos(r), s = math.sin(r);
+  return Offset(c * screen.dx + s * screen.dy, -s * screen.dx + c * screen.dy);
+}
+
+/// 두 손가락 벌린 정도(scale) → 확대 정도. 2배로 벌리면 한 칸 확대. 너무 멀리·가까이 가지 않게 [min]~[max]
+double pinchZoom(double startZoom, double scale, {double min = 12, double max = 19}) =>
+    (startZoom + math.log(scale <= 0 ? 1 : scale) / math.ln2).clamp(min, max).toDouble();
+
 /// 지나온 코스: 출발점 ~ 지금 구간 시작점 ~ 내 자리
 List<Pt> passedPath(List<Pt> path, Pt me, int index) =>
     path.length < 2 ? const [] : [...path.sublist(0, index.clamp(0, path.length - 2) + 1), me];
@@ -118,6 +165,10 @@ class NavLens {
     final w = 1 - _p * y * _s;
     return pivot + Offset(sx * w, y);
   }
+
+  /// 손가락이 화면에서 [from] → [to] 로 움직였을 때 눕히기 전 지도 위에서 움직인 만큼.
+  /// 먼 곳(위)을 끌면 조금만 끌어도 땅은 많이 움직임 — 손가락 밑의 땅이 손가락을 따라오게
+  Offset planeDelta(Offset from, Offset to) => unproject(to) - unproject(from);
 
   /// 화면 네 귀퉁이까지 지도가 비지 않게 하려면 눕히기 전 지도가 덮어야 할 칸. 위쪽(먼 곳)이 훨씬 넓고 높음
   Rect planeRect() {

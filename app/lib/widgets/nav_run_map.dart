@@ -1,4 +1,6 @@
 // Flutter 3.47+ 는 material.dart 사용 중단을 알립니다. 지도(flutter_map)가 아직 이것을 써서 함께 둡니다.
+import 'dart:math' as math;
+
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
@@ -16,16 +18,19 @@ LatLng _ll(Pt p) => LatLng(p[1], p[0]);
 const double navZoom = 17;
 
 /// 달리기 "내비 보기": 자동차 길 안내처럼 지도를 뒤로 눕히고(원근) 달리는 방향이 화면 위로 오게 돌림.
-/// 내 자리는 화면 아래쪽(NavLens.meAt)에 세운 화살표로 그리고, 지도는 따라가기만 함(손으로 끌려면 평면 보기).
+/// 내 자리는 화면 아래쪽(NavLens.meAt)에 세운 화살표로 그림. 손가락으로 끌면 따라가기를 멈추고 둘러보기([onUserMove]),
+/// 두 손가락으로 벌리고 오므리면 확대·축소. 부모가 [follow] 를 다시 켜면 내 자리로 돌아옴.
 /// flutter_map 에 3D 기울이기가 없어서, 눕힌 만큼 더 큰 지도를 그린 뒤 Transform 으로 눕힙니다(계산은 run_nav.dart).
 class NavRunMap extends StatefulWidget {
-  const NavRunMap({super.key, required this.path, required this.segments, required this.me, this.heading, this.pathIndex = 0});
+  const NavRunMap({super.key, required this.path, required this.segments, required this.me, this.heading, this.pathIndex = 0, this.follow = true, this.onUserMove});
 
   final List<Pt> path;
   final List<List<Pt>> segments;
   final Pt me;
   final double? heading; // 없으면(아직 움직이지 않음) 북쪽이 위
   final int pathIndex;
+  final bool follow;
+  final VoidCallback? onUserMove; // 손으로 지도를 옮겼을 때 (끌기를 끝낼 때마다 다시 부름 — 자동 돌아오기 시계를 새로)
 
   @override
   State<NavRunMap> createState() => _NavRunMapState();
@@ -34,12 +39,18 @@ class NavRunMap extends StatefulWidget {
 class _NavRunMapState extends State<NavRunMap> with SingleTickerProviderStateMixin {
   final MapController _map = MapController();
   // 위치는 1초에 한 번쯤 오므로, 그 사이를 0.7초 동안 부드럽게 옮기고 돌림 (뚝뚝 끊겨 돌면 어지러움)
-  late final AnimationController _glide = AnimationController(vsync: this, duration: const Duration(milliseconds: 700))
-    ..addListener(_apply);
+  late final AnimationController _glide = AnimationController(vsync: this, duration: const Duration(milliseconds: 700))..addListener(_apply);
   bool _ready = false;
   Offset _offset = Offset.zero; // 지도 칸 가운데 → 내 자리 (내 자리를 화면 아래쪽에 두려고)
   late LatLng _fromC = _ll(widget.me), _toC = _fromC;
   late double _fromH = widget.heading ?? 0, _toH = _fromH; // _toH 는 360 을 넘을 수 있음 (가장 짧게 돌려고 펼친 값)
+  double _zoom = navZoom;
+  bool _free = false; // 손으로 옮겨 둘러보는 중 (내 자리를 따라가지 않음)
+  late LatLng _anchor = _fromC; // 둘러보는 중 화면 아래쪽 기준점(pivot)에 보이는 곳
+  NavLens? _lens; // 손가락 움직임을 지도 움직임으로 바꿀 때 씀 (마지막으로 그린 칸 크기)
+  Offset? _lastFocal;
+  double _startZoom = navZoom;
+  double _panned = 0; // 이번 손짓에서 끈 거리 (조금 떨린 것은 끌기로 치지 않음)
 
   double get _t => Curves.easeOut.transform(_glide.value);
   LatLng get _center => LatLng(_fromC.latitude + (_toC.latitude - _fromC.latitude) * _t, _fromC.longitude + (_toC.longitude - _fromC.longitude) * _t);
@@ -48,6 +59,17 @@ class _NavRunMapState extends State<NavRunMap> with SingleTickerProviderStateMix
   @override
   void didUpdateWidget(NavRunMap old) {
     super.didUpdateWidget(old);
+    if (widget.follow && !old.follow && _free) {
+      // "내 위치로": 둘러보던 곳에서 내 자리로 부드럽게 돌아옴
+      final h = _heading;
+      _free = false;
+      _fromC = _anchor;
+      _fromH = h;
+      _toC = _ll(widget.me);
+      _toH = h + turnDeg(h, widget.heading ?? h);
+      _glide.forward(from: 0);
+      return;
+    }
     if (widget.me == old.me && widget.heading == old.heading) return;
     // 지금 보이는 자리·방향에서 새 자리·방향으로 이어서 움직임
     final c = _center, h = _heading;
@@ -62,7 +84,40 @@ class _NavRunMapState extends State<NavRunMap> with SingleTickerProviderStateMix
     if (!_ready || !mounted) return; // 지도가 준비되기 전에 옮기면 오류
     // 먼저 돌리고 옮김: move 의 offset 은 지금 돌아간 각도를 기준으로 계산됨
     _map.rotate(-_heading);
-    _map.move(_center, navZoom, offset: _offset);
+    _map.move(_free ? _anchor : _center, _zoom, offset: _offset);
+  }
+
+  void _onScaleStart(ScaleStartDetails d) {
+    _lastFocal = d.localFocalPoint;
+    _startZoom = _zoom;
+    _panned = 0;
+  }
+
+  void _onScaleUpdate(ScaleUpdateDetails d) {
+    final lens = _lens, last = _lastFocal;
+    if (lens == null || last == null || !_ready) return;
+    _lastFocal = d.localFocalPoint;
+    _panned += (d.localFocalPoint - last).distance;
+    if (d.pointerCount >= 2) _zoom = pinchZoom(_startZoom, d.scale); // 확대·축소만 하면 계속 따라감
+    if (!_free && _panned > 12) {
+      setState(() {
+        _free = true;
+        _anchor = _center;
+      });
+      widget.onUserMove?.call();
+    }
+    if (_free) {
+      // 손가락 밑의 땅이 손가락을 따라오게: 화면 움직임 → 눕히기 전 지도 움직임 → 돌아간 지도의 세계 좌표 움직임
+      final cam = _map.camera;
+      final world = unrotate(lens.planeDelta(last, d.localFocalPoint), cam.rotation);
+      _anchor = cam.unprojectAtZoom(cam.projectAtZoom(_anchor) - world);
+    }
+    _apply();
+  }
+
+  void _onScaleEnd(ScaleEndDetails d) {
+    _lastFocal = null;
+    if (_free) widget.onUserMove?.call();
   }
 
   @override
@@ -76,7 +131,7 @@ class _NavRunMapState extends State<NavRunMap> with SingleTickerProviderStateMix
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, box) {
-        final lens = NavLens(box.biggest);
+        final lens = _lens = NavLens(box.biggest);
         final plane = lens.planeRect();
         final offset = lens.pivot - plane.center;
         if (offset != _offset) {
@@ -91,9 +146,16 @@ class _NavRunMapState extends State<NavRunMap> with SingleTickerProviderStateMix
                 child: IgnorePointer(
                   child: Transform(
                     transform: lens.matrix(),
-                    child: Stack(clipBehavior: Clip.none, children: [Positioned.fromRect(rect: plane, child: _flatMap())]),
+                    child: Stack(
+                      clipBehavior: Clip.none,
+                      children: [Positioned.fromRect(rect: plane, child: _flatMap())],
+                    ),
                   ),
                 ),
+              ),
+              // 손짓은 눕힌 지도가 아니라 화면에서 받아 직접 계산 (원근이 걸린 지도에 그대로 넘기면 끈 만큼 안 움직임)
+              Positioned.fill(
+                child: GestureDetector(behavior: HitTestBehavior.opaque, onScaleStart: _onScaleStart, onScaleUpdate: _onScaleUpdate, onScaleEnd: _onScaleEnd),
               ),
               // 먼 곳(화면 맨 위)은 지도가 아주 작아 어지러우므로 하늘처럼 흐리게 가림
               Positioned(
@@ -104,23 +166,20 @@ class _NavRunMapState extends State<NavRunMap> with SingleTickerProviderStateMix
                 child: IgnorePointer(
                   child: DecoratedBox(
                     decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [AppColors.sand, AppColors.sand.withValues(alpha: 0)],
-                      ),
+                      gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [AppColors.sand, AppColors.sand.withValues(alpha: 0)]),
                     ),
                   ),
                 ),
               ),
-              // 내 자리 화살표: 눕힌 지도 밖에 세워서 그림 (지도와 함께 누우면 납작해져 안 보임)
-              Positioned(
-                left: lens.pivot.dx - 22,
-                top: lens.pivot.dy - 26,
-                width: 44,
-                height: 52,
-                child: const IgnorePointer(child: CustomPaint(painter: _ArrowPainter())),
-              ),
+              // 내 자리 화살표: 눕힌 지도 밖에 세워서 그림 (지도와 함께 누우면 납작해져 안 보임). 둘러보는 중엔 지도 위 표시로
+              if (!_free)
+                Positioned(
+                  left: lens.pivot.dx - 22,
+                  top: lens.pivot.dy - 26,
+                  width: 44,
+                  height: 52,
+                  child: const IgnorePointer(child: CustomPaint(painter: MeArrowPainter())),
+                ),
               Positioned(
                 right: 0,
                 bottom: 0,
@@ -192,7 +251,22 @@ class _NavRunMapState extends State<NavRunMap> with SingleTickerProviderStateMix
                 width: 22,
                 height: 22,
                 child: Container(
-                  decoration: BoxDecoration(color: AppColors.primaryDark, shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 4)),
+                  decoration: BoxDecoration(
+                    color: AppColors.primaryDark,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: Colors.white, width: 4),
+                  ),
+                ),
+              ),
+            // 둘러보는 중: 내 자리는 화면 아래쪽에 있지 않으니 지도 위에 달리는 방향을 가리키는 화살표로
+            if (_free)
+              Marker(
+                point: _ll(widget.me),
+                width: 34,
+                height: 40,
+                child: Transform.rotate(
+                  angle: (widget.heading ?? 0) * math.pi / 180,
+                  child: const CustomPaint(painter: MeArrowPainter()),
                 ),
               ),
           ],
@@ -203,8 +277,8 @@ class _NavRunMapState extends State<NavRunMap> with SingleTickerProviderStateMix
 }
 
 /// 앞을 가리키는 화살표 (위쪽이 달리는 방향). 감귤색에 흰 테두리와 그림자로 지도 위에서 또렷하게
-class _ArrowPainter extends CustomPainter {
-  const _ArrowPainter();
+class MeArrowPainter extends CustomPainter {
+  const MeArrowPainter();
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -228,5 +302,5 @@ class _ArrowPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_ArrowPainter old) => false;
+  bool shouldRepaint(MeArrowPainter old) => false;
 }

@@ -49,6 +49,7 @@ dependencies:
   supabase_flutter: ^2.18.3
   # 달리기 1km 음성 안내 · 코스 이탈 음성 (한국어 음성 엔진)
   flutter_tts: ^4.2.5
+  flutter_compass: ^0.8.1
   # 달리는 동안 화면이 꺼지지 않게 (화면을 켜 둔 동안만 위치를 기록하므로)
 
 dev_dependencies:

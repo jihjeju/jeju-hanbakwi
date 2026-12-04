@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 // Flutter 3.47+ 는 material.dart 사용 중단을 알립니다. 지도(flutter_map)가 아직 이것을 써서 함께 둡니다.
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
@@ -6,18 +8,20 @@ import 'package:latlong2/latlong.dart';
 
 import '../models/course.dart';
 import '../theme.dart';
+import 'nav_run_map.dart' show MeArrowPainter;
 import 'course_map.dart' show Epsg3857NoRepeat, fitWhenSized, jejuCameraConstraint, jejuMinZoom, osmAttribution, osmTiles;
 
 LatLng _ll(Pt p) => LatLng(p[1], p[0]);
 
-/// 달리기 지도: 코스 선(초록) 위에 내가 달린 선(파랑)과 지금 내 자리(감귤 점).
+/// 달리기 지도: 코스 선(초록) 위에 내가 달린 선(파랑)과 지금 내 자리(감귤 점, 방향을 알면 그 방향을 가리키는 화살표).
 /// [follow] 면 내 자리가 바뀔 때마다 지도를 따라 옮기고, 손으로 지도를 끌면 [onUserMove] 로 알려 따라가기를 끔.
 class RunMap extends StatefulWidget {
-  const RunMap({super.key, required this.path, required this.segments, this.me, this.follow = false, this.onUserMove});
+  const RunMap({super.key, required this.path, required this.segments, this.me, this.heading, this.follow = false, this.onUserMove});
 
   final List<Pt> path;
   final List<List<Pt>> segments;
   final Pt? me;
+  final double? heading; // 화살표 방향(°, 북 0) — 지도는 북쪽이 위로 고정이라 이만큼 돌려 그림
   final bool follow;
   final VoidCallback? onUserMove;
 
@@ -95,7 +99,16 @@ class _RunMapState extends State<RunMap> {
                   ),
                 ),
               ),
-            if (me != null)
+            if (me != null && widget.heading != null)
+              Marker(
+                point: _ll(me),
+                width: 30,
+                height: 36,
+                child: IgnorePointer(
+                  child: Transform.rotate(angle: widget.heading! * math.pi / 180, child: const CustomPaint(painter: MeArrowPainter())),
+                ),
+              )
+            else if (me != null)
               Marker(
                 point: _ll(me),
                 width: 22,

@@ -1,9 +1,12 @@
+import 'dart:async';
+
 // Flutter 3.47+ 는 material.dart 사용 중단을 알립니다. 지도(flutter_map)가 아직 이것을 써서 함께 둡니다.
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../app_scope.dart';
+import '../compass.dart';
 import '../controllers/run_controller.dart';
 import '../locate.dart';
 import '../models/course.dart';
@@ -17,11 +20,12 @@ import '../widgets/run_map.dart';
 /// 달리기 기록 화면: 지도(코스 선 + 내가 달린 선) · 거리 · 시간 · 페이스 · 일시정지/끝내기 → 끝내면 요약.
 /// 위치 흐름(track)·음성/진동(device)은 테스트에서 가짜로 바꿔 넣을 수 있게 받습니다(없으면 휴대폰 것).
 class RunScreen extends StatefulWidget {
-  const RunScreen({super.key, required this.course, this.track, this.device, this.autoStart = true});
+  const RunScreen({super.key, required this.course, this.track, this.device, this.compass, this.autoStart = true});
 
   final Course course;
   final TrackFn? track;
   final RunDevice? device;
+  final CompassFn? compass;
   final bool autoStart; // 화면이 열리면 바로 GPS 를 잡기 시작
 
   @override
@@ -31,6 +35,20 @@ class RunScreen extends StatefulWidget {
 class _RunScreenState extends State<RunScreen> {
   RunController? _c;
   bool _follow = true;
+  Timer? _refollow;
+
+  /// 내비 보기에서 지도를 손으로 옮긴 뒤 이만큼 손대지 않으면 내 자리로 돌아감 (달리면서 단추를 누르기 어려워서)
+  static const refollowAfter = Duration(seconds: 10);
+
+  void _setFollow(bool v) {
+    _refollow?.cancel();
+    if (!v && _c!.navView) {
+      _refollow = Timer(refollowAfter, () {
+        if (mounted) setState(() => _follow = true);
+      });
+    }
+    setState(() => _follow = v);
+  }
 
   @override
   void didChangeDependencies() {
@@ -41,6 +59,8 @@ class _RunScreenState extends State<RunScreen> {
       course: widget.course,
       track: widget.track ?? deviceTrack,
       device: widget.device ?? DeviceRunDevice(),
+      // 가짜 위치로 시험할 때는 휴대폰 나침반도 쓰지 않음 (시험 환경엔 센서가 없어 오류가 남)
+      compass: widget.compass ?? (widget.track == null ? deviceCompass : null),
       onCompleted: marks.markRan, // 완주하면 ✓ 완주 → 내 코스 배지 · 지도 왕관에 바로 반영
     );
     if (widget.autoStart) _c!.startRun();
@@ -48,6 +68,7 @@ class _RunScreenState extends State<RunScreen> {
 
   @override
   void dispose() {
+    _refollow?.cancel();
     _c?.dispose();
     super.dispose();
   }
@@ -92,7 +113,7 @@ class _RunScreenState extends State<RunScreen> {
                   ),
               ],
             ),
-            body: c.phase == RunPhase.finished ? _Summary(c: c) : _Running(c: c, follow: _follow, setFollow: (v) => setState(() => _follow = v)),
+            body: c.phase == RunPhase.finished ? _Summary(c: c) : _Running(c: c, follow: _follow, setFollow: _setFollow),
           ),
         );
       },
@@ -116,8 +137,16 @@ class _Running extends StatelessWidget {
               Positioned.fill(
                 // 내비 보기는 내 자리가 잡힌 뒤부터 (그 전엔 어디를 향할지 몰라 코스 전체를 평면으로)
                 child: c.navView && c.me != null
-                    ? NavRunMap(path: c.course.path, segments: c.segments, me: c.me!, heading: c.heading, pathIndex: c.pathIndex)
-                    : RunMap(path: c.course.path, segments: c.segments, me: c.me, follow: follow, onUserMove: () => setFollow(false)),
+                    ? NavRunMap(
+                        path: c.course.path,
+                        segments: c.segments,
+                        me: c.me!,
+                        heading: c.heading,
+                        pathIndex: c.pathIndex,
+                        follow: follow,
+                        onUserMove: () => setFollow(false),
+                      )
+                    : RunMap(path: c.course.path, segments: c.segments, me: c.me, heading: c.heading, follow: follow, onUserMove: () => setFollow(false)),
               ),
               Positioned(
                 left: 12,
@@ -158,7 +187,7 @@ class _Running extends StatelessWidget {
                   label: Text(c.navView ? '평면 보기' : '내비 보기'),
                 ),
               ),
-              if (!c.navView && !follow && c.me != null)
+              if (!follow && c.me != null)
                 Positioned(
                   right: 12,
                   bottom: 12,
