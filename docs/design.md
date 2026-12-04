@@ -24,7 +24,7 @@
 | surface | `#FFFFFF` | 카드 바탕 |
 | easy / normal / hard | `#2E9E5B` / `#E0A100` / `#D9480F` | 난이도 배지·지도 번호 색 (normal 글자는 `#8A6300`) |
 | crown | `#FFC83D` (왕관 노랑) | 첫 화면 지도에서 완주한 코스 번호 위 왕관 (normal 보다 밝아 노란 번호 위에서도 보임) |
-| stone / stone-dark / sea / camellia / skin | `#7B8580` / `#4A524E` / `#3A8FC7` / `#D63B4A` / `#F2C6A0` | 프로필 그림(제주 일러스트)에서만 씀 |
+| stone / stone-dark / sea / camellia / skin | `#7B8580` / `#4A524E` / `#3A8FC7` / `#D63B4A` / `#F2C6A0` | 프로필 그림(제주 일러스트)에서만 씀. 단 camellia(동백 빨강)는 내 코스 "오름 도장 지도"의 도장(인주)·진행 막대에도 씀(어두운 화면에서도 같은 값) |
 | 카드 모서리 | 16px | |
 | 버튼·칩 모서리 | 999px (알약) | |
 | 글꼴 | Pretendard (없으면 시스템 기본) | |

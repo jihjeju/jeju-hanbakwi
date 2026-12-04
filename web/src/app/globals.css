@@ -44,7 +44,7 @@
   --color-stone: #7b8580; /* 현무암 회색: 돌하르방 */
   --color-stone-dark: #4a524e; /* 짙은 현무암: 돌하르방 눈·모자, 해녀 물옷, 조랑말 갈기 */
   --color-sea: #3a8fc7; /* 제주 바다: 해녀·성산일출봉·돌고래 */
-  --color-camellia: #d63b4a; /* 동백 빨강 */
+  --color-camellia: #d63b4a; /* 동백 빨강 — 오름 도장 지도의 도장(인주)에도 씀 */
   --color-skin: #f2c6a0; /* 해녀 얼굴 */
 }
 
@@ -229,6 +229,17 @@ body {
 .map-illust .leaflet-container {
   background: var(--color-primary-soft);
 }
+/* 오름 도장(lib/mapStyle.ts stampPinHtml): 손으로 찍은 듯 살짝 기울이고 그림자. 고른 도장은 바로 세움 */
+.oreum-stamp {
+  display: block;
+  transform: rotate(-12deg);
+  filter: drop-shadow(0 1px 1.5px rgb(0 0 0 / 0.3));
+  cursor: pointer;
+}
+.oreum-stamp--picked {
+  transform: none;
+}
+
 /* 오름 모양 번호: 숫자를 언덕 가운데 아래쪽에 */
 .course-pin--hill {
   position: relative;

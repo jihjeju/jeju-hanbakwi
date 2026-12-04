@@ -2,6 +2,7 @@ import 'package:jeju_hanbakwi/api/api_client.dart';
 import 'package:jeju_hanbakwi/models/artrun.dart';
 import 'package:jeju_hanbakwi/models/chat.dart';
 import 'package:jeju_hanbakwi/models/course.dart';
+import 'package:jeju_hanbakwi/models/oreum_point.dart';
 import 'package:jeju_hanbakwi/models/weather.dart';
 import 'package:jeju_hanbakwi/models/review.dart';
 
@@ -128,6 +129,21 @@ class FakeApi extends ApiClient {
 
   @override
   Future<List<String>> getOreumNames() async => names;
+
+  // ---- 오름 도장 지도의 점: pointsFail 이면 서버 오류 ----
+  List<OreumPoint> oreumPoints = const [
+    OreumPoint(id: 1, name: '새별오름', lat: 33.364, lng: 126.354), // courseJson 기본값(33.36, 126.35)의 via_oreums 위치
+    OreumPoint(id: 2, name: '다랑쉬오름', lat: 33.477, lng: 126.818),
+  ];
+  bool pointsFail = false;
+  int pointsCalls = 0;
+
+  @override
+  Future<List<OreumPoint>> getOreumPoints() async {
+    pointsCalls++;
+    if (pointsFail) throw const ApiException('서버에 연결할 수 없어요. 잠시 후 다시 시도해 주세요.');
+    return oreumPoints;
+  }
 
   // ---- 오늘 달리기 날씨: weatherFail 이면 서버 오류, 아니면 weatherJson 모양 ----
   bool weatherFail = false;

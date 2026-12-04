@@ -6,8 +6,8 @@
 from fastapi import APIRouter, Depends, HTTPException, Query
 
 from repo import get_repo
-from schemas import Oreum, OreumList
-from services.oreums import find_oreums
+from schemas import Oreum, OreumList, OreumPointList
+from services.oreums import find_oreums, stamp_points
 
 router = APIRouter(tags=["오름"])
 
@@ -22,6 +22,13 @@ def list_oreums(
     repo=Depends(get_repo),
 ):
     items = find_oreums(repo, q=q.strip(), has_course=has_course)
+    return {"items": items, "total": len(items), "source": OREUM_SOURCE}
+
+
+# /oreums/{oreum_id} 보다 먼저 둬야 "points" 가 오름 번호로 읽히지 않습니다.
+@router.get("/oreums/points", response_model=OreumPointList)
+def list_oreum_points(repo=Depends(get_repo)):
+    items = stamp_points(repo)
     return {"items": items, "total": len(items), "source": OREUM_SOURCE}
 
 

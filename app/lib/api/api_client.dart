@@ -10,6 +10,7 @@ import '../format.dart';
 import '../models/artrun.dart';
 import '../models/chat.dart';
 import '../models/course.dart';
+import '../models/oreum_point.dart';
 import '../models/weather.dart';
 import '../models/review.dart';
 
@@ -100,6 +101,12 @@ class ApiClient {
   Future<List<String>> getOreumNames() async {
     final json = await _get('/oreums', query: {'has_course': 'true'}) as Map<String, dynamic>;
     return [for (final o in (json['items'] as List)) (o as Map<String, dynamic>)['name'] as String];
+  }
+
+  /// 오름 도장 지도의 점들 `GET /oreums/points` — 러닝 코스가 실제로 지나는 오름의 번호·이름·위치(이름순)
+  Future<List<OreumPoint>> getOreumPoints() async {
+    final json = await _get('/oreums/points') as Map<String, dynamic>;
+    return [for (final o in (json['items'] as List)) OreumPoint.fromJson(o as Map<String, dynamic>)];
   }
 
   /// 오늘 달리기 날씨(코스 출발점) `GET /weather` — 지금 · 앞으로 6시간 · 달리기 판단

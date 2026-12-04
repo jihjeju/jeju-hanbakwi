@@ -3,9 +3,9 @@
 import type { Metadata } from "next";
 import { MyCourses } from "@/components/MyCourses";
 import { ErrorState } from "@/components/States";
-import { getCoursesByIds } from "@/lib/api";
+import { getCoursesByIds, getOreumPoints } from "@/lib/api";
 import { parseIds } from "@/lib/courseMarks";
-import type { CourseSummary } from "@/lib/types";
+import type { CourseSummary, OreumPoint } from "@/lib/types";
 
 export const metadata: Metadata = { title: "내 코스" };
 
@@ -13,6 +13,8 @@ type Props = { searchParams: Promise<{ ids?: string }> };
 
 export default async function MinePage({ searchParams }: Props) {
   const ids = parseIds((await searchParams).ids);
+  // 오름 도장 지도의 점: 코스와 함께 받되, 실패해도 내 코스 목록은 보이게 null(도장 지도 칸만 오류 안내)
+  const pointsPromise: Promise<OreumPoint[] | null> = getOreumPoints().catch(() => null);
   let courses: CourseSummary[] = [];
   if (ids.length) {
     try {
@@ -21,5 +23,5 @@ export default async function MinePage({ searchParams }: Props) {
       return <ErrorState message={e instanceof Error ? e.message : "알 수 없는 문제가 생겼어요."} retryHref={`/mine?ids=${ids.join(",")}`} />;
     }
   }
-  return <MyCourses courses={courses} hasIds={ids.length > 0} />;
+  return <MyCourses courses={courses} hasIds={ids.length > 0} points={await pointsPromise} />;
 }

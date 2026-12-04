@@ -7,12 +7,19 @@ import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { useCourseMarks } from "@/hooks/useCourseMarks";
 import { myCoursesHref } from "@/lib/courseMarks";
-import type { CourseSummary } from "@/lib/types";
+import type { CourseSummary, OreumPoint } from "@/lib/types";
 import { Challenges } from "./Challenges";
 import { CourseCard } from "./CourseCard";
+import { OreumStamps } from "./OreumStamps";
 import { Empty } from "./States";
 
-export function MyCourses({ courses, hasIds }: { courses: CourseSummary[]; hasIds: boolean }) {
+type Props = {
+  courses: CourseSummary[];
+  hasIds: boolean;
+  points: OreumPoint[] | null; // 오름 도장 지도의 점 (null = 서버에서 받지 못함)
+};
+
+export function MyCourses({ courses, hasIds, points }: Props) {
   const router = useRouter();
   const { marks } = useCourseMarks();
   const href = myCoursesHref(marks);
@@ -40,6 +47,7 @@ export function MyCourses({ courses, hasIds }: { courses: CourseSummary[]; hasId
       </header>
       {/* 완주한 코스를 아직 받아 오는 중이면 "0개 받음"으로 잘못 보이지 않게 숨김 */}
       {!missing && <Challenges ran={pick(marks.ran)} />}
+      <OreumStamps ran={pick(marks.ran)} points={points} loading={missing} retryHref={href} />
       {groups.map((g) => (
         <section key={g.key} aria-label={g.title} className="space-y-3">
           <h2 className="flex items-center gap-1.5 font-bold">

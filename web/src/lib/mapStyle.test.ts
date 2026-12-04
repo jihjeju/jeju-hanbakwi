@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { JEJU_BOUNDS, JEJU_MIN_ZOOM, coursePinHtml } from "./mapStyle";
+import { JEJU_BOUNDS, JEJU_ISLAND, JEJU_MIN_ZOOM, coursePinHtml, stampPinHtml } from "./mapStyle";
 
 describe("지도 모양", () => {
   it("번호 표지: 난이도 색 오름 모양 + 번호", () => {
@@ -29,5 +29,22 @@ describe("지도 모양", () => {
     expect(inside([33.5065, 126.9527])).toBe(true); // 우도
     expect(inside([37.5665, 126.978])).toBe(false); // 서울
     expect(JEJU_MIN_ZOOM).toBeGreaterThanOrEqual(9);
+  });
+
+  it("오름 도장: 준 색 동그라미 + 흰 오름, 고르면 크게(가운데 기준)", () => {
+    const one = stampPinHtml("#d63b4a");
+    expect(one.html).toContain('fill="#d63b4a"');
+    expect(one.html).not.toContain("oreum-stamp--picked");
+    expect(one.size).toEqual([26, 26]);
+    const big = stampPinHtml("#d63b4a", true);
+    expect(big.html).toContain("oreum-stamp--picked");
+    expect(big.size).toEqual([36, 36]);
+    expect(big.anchor).toEqual([18, 18]);
+  });
+
+  it("처음 보여 줄 섬 범위는 끌기 범위 안", () => {
+    const [[s, w], [n, e]] = JEJU_ISLAND;
+    const [[bs, bw], [bn, be]] = JEJU_BOUNDS;
+    expect(s > bs && w > bw && n < bn && e < be).toBe(true);
   });
 });

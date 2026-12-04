@@ -5,17 +5,19 @@ import 'package:flutter/material.dart';
 import '../app_scope.dart';
 import '../brand.dart';
 import '../controllers/my_courses_controller.dart';
+import '../controllers/oreum_stamps_controller.dart';
 import '../format.dart';
 import '../models/course.dart';
 import '../theme.dart';
 import '../widgets/challenges.dart';
 import '../widgets/course_card.dart';
 import '../widgets/home_button.dart';
+import '../widgets/oreum_stamps.dart';
 import '../widgets/profile_widgets.dart';
 import '../widgets/state_views.dart';
 import 'course_detail_screen.dart';
 
-/// 내 코스 탭 (웹 /mine 과 같은 내용): ♥ 즐겨찾기 · ✓ 완주한 코스. 표시는 이 휴대폰에만 저장됩니다.
+/// 내 코스 탭 (웹 /mine 과 같은 내용): 완주 도전 · 오름 도장 지도 · ♥ 즐겨찾기 · ✓ 완주한 코스. 표시는 이 휴대폰에만 저장됩니다.
 class MyCoursesScreen extends StatefulWidget {
   const MyCoursesScreen({super.key});
 
@@ -25,17 +27,20 @@ class MyCoursesScreen extends StatefulWidget {
 
 class _MyCoursesScreenState extends State<MyCoursesScreen> {
   MyCoursesController? _c;
+  OreumStampsController? _stamps;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     final scope = AppScope.of(context);
     _c ??= MyCoursesController(api: scope.api, marks: scope.marks, offline: scope.offline)..load();
+    _stamps ??= OreumStampsController(api: scope.api)..load();
   }
 
   @override
   void dispose() {
     _c?.dispose();
+    _stamps?.dispose();
     super.dispose();
   }
 
@@ -71,6 +76,13 @@ class _MyCoursesScreenState extends State<MyCoursesScreen> {
                   Challenges(ran: c.ranItems),
                   const SizedBox(height: 24),
                 ],
+                OreumStamps(
+                  controller: _stamps!,
+                  ran: c.ranItems,
+                  coursesLoading: c.loading && c.ranItems.length != c.marks.ran.length,
+                  onOpen: _open,
+                ),
+                const SizedBox(height: 24),
                 _Group(
                   icon: Icon(Icons.favorite, color: AppColors.hard, size: 20),
                   title: '즐겨찾기',
