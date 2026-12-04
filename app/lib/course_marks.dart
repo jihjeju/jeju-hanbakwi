@@ -12,6 +12,15 @@ typedef Marks = ({List<int> fav, List<int> ran});
 
 const Marks emptyMarks = (fav: <int>[], ran: <int>[]);
 
+/// 내 코스 목록은 처음에 이만큼만 (길어지면 배지·도장이 한참 아래로 밀려서). 웹 lib/courseMarks.ts 와 같은 값
+const int listPreview = 5;
+
+/// 목록 앞쪽 [limit]개만, 펼쳤으면 전부. hidden = 접혀 있는 개수(펼쳤으면 0)
+({List<T> shown, int hidden}) previewList<T>(List<T> items, bool open, {int limit = listPreview}) {
+  if (open || items.length <= limit) return (shown: items, hidden: 0);
+  return (shown: items.sublist(0, limit), hidden: items.length - limit);
+}
+
 /// 목록에 있으면 빼고, 없으면 맨 앞에 넣기
 List<int> toggleId(List<int> list, int id) => list.contains(id) ? list.where((x) => x != id).toList() : [id, ...list];
 

@@ -36,6 +36,15 @@ void main() {
     expect(s.text, endsWith('https://x.app/courses/7'));
   });
 
+  test('내 코스 목록: 5개 넘으면 앞 5개 + 나머지 개수, 펼치면 전부 (웹 previewList 와 같음)', () {
+    final seven = [1, 2, 3, 4, 5, 6, 7];
+    expect(previewList(seven, false).shown, [1, 2, 3, 4, 5]);
+    expect(previewList(seven, false).hidden, 2);
+    expect(previewList(seven, true).shown, seven);
+    expect(previewList(seven, true).hidden, 0);
+    expect(previewList([1, 2, 3, 4, 5], false).hidden, 0);
+  });
+
   test('완주했나: 완주 목록에 있는 코스만 (즐겨찾기만 한 코스는 아님)', () {
     const marks = (fav: [1, 2], ran: [2, 9]);
     expect(hasRun(marks, 9), isTrue);

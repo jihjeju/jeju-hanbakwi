@@ -10,6 +10,8 @@ export const BRAND = {
 // 코스 상세의 ✓(완주) 버튼 글자. 눌러도 글자는 그대로, 겉(초록 바탕)만 바뀜
 export const COURSE_MARKS = {
   ran: "완주",
+  more: (n: number) => `더보기 (${n}개 더)`, // 내 코스 목록이 길 때 (앱 brand.dart 와 같음)
+  less: "접기",
 };
 
 // 오른쪽 위 프로필 단추를 누르면 뜨는 말풍선 메뉴 (웹 ProfileDialogs · 앱 profile_widgets 같은 문구)

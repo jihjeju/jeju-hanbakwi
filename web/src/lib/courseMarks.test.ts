@@ -6,6 +6,7 @@ import {
   myCoursesHref,
   parseFavCookie,
   parseIds,
+  previewList,
   parseMarks,
   shareData,
   siteShareData,
@@ -68,5 +69,16 @@ describe("서비스 알리기 글", () => {
     expect(d.url).toBe("https://example.com/");
     expect(d.title).toBe("제주오름");
     expect(d.text).toContain("러닝 코스");
+  });
+});
+
+describe("previewList (내 코스 5개 + 더보기)", () => {
+  const seven = [1, 2, 3, 4, 5, 6, 7];
+  it("5개 넘으면 앞 5개만, 나머지 개수", () => {
+    expect(previewList(seven, false)).toEqual({ shown: [1, 2, 3, 4, 5], hidden: 2 });
+  });
+  it("펼치면 전부, 5개 이하면 그대로", () => {
+    expect(previewList(seven, true)).toEqual({ shown: seven, hidden: 0 });
+    expect(previewList([1, 2, 3, 4, 5], false)).toEqual({ shown: [1, 2, 3, 4, 5], hidden: 0 });
   });
 });

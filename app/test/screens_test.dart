@@ -5,6 +5,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:jeju_hanbakwi/app.dart';
 import 'package:jeju_hanbakwi/models/course.dart';
 import 'package:jeju_hanbakwi/screens/course_detail_screen.dart';
+import 'package:jeju_hanbakwi/screens/my_courses_screen.dart';
+import 'package:jeju_hanbakwi/widgets/course_card.dart';
 import 'package:jeju_hanbakwi/app_scope.dart';
 import 'package:jeju_hanbakwi/auth/auth_service.dart';
 import 'package:jeju_hanbakwi/search_history.dart';
@@ -124,6 +126,32 @@ void main() {
     // 빈 묶음 그림: 검색 실패(돋보기)가 아니라 묶음 뜻에 맞게
     expect(find.byIcon(Icons.favorite_border), findsOneWidget);
     expect(find.byIcon(Icons.flag_outlined), findsOneWidget);
+  });
+
+  testWidgets('내 코스: 즐겨찾기가 5개 넘으면 5개만, 더보기로 펼치고 접기', (tester) async {
+    wideView(tester);
+    final marks = CourseMarksController(store: MemoryCourseMarksStore((fav: [for (var i = 1; i <= 7; i++) i], ran: <int>[])));
+    await marks.load();
+    await tester.pumpWidget(
+      AppScope(
+        api: FakeApi(courses: [for (var i = 1; i <= 7; i++) course(id: i, name: '코스 $i')]),
+        history: MemorySearchHistoryStore(),
+        marks: marks,
+        profile: ProfileController(store: MemoryProfileStore()),
+        auth: AuthService.disabled(),
+        child: MaterialApp(theme: buildTheme(), home: const MyCoursesScreen()),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.text('7개'), findsOneWidget);
+    expect(find.byType(CourseCard), findsNWidgets(5));
+    await tester.tap(find.text('더보기 (2개 더)'));
+    await tester.pump();
+    expect(find.byType(CourseCard), findsNWidgets(7));
+    await tester.tap(find.text('접기'));
+    await tester.pump();
+    expect(find.byType(CourseCard), findsNWidgets(5));
   });
 
   testWidgets('기준 안내 탭', (tester) async {

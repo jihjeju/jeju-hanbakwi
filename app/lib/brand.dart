@@ -10,6 +10,8 @@ class Brand {
 /// 코스 상세의 ✓(완주) 버튼 글자 (웹 brand.ts 의 COURSE_MARKS 와 같음). 눌러도 글자는 그대로, 겉(초록 바탕)만 바뀜
 class CourseMarksText {
   static const String ran = '완주';
+  static String more(int n) => '더보기 ($n개 더)'; // 내 코스 목록이 길 때 (웹 brand.ts 와 같음)
+  static const String less = '접기';
 }
 
 /// 오른쪽 위 프로필 버튼을 누르면 뜨는 말풍선 메뉴 (웹 brand.ts 의 PROFILE_MENU 와 같음)

@@ -6,6 +6,7 @@ import '../app_scope.dart';
 import '../brand.dart';
 import '../controllers/my_courses_controller.dart';
 import '../controllers/oreum_stamps_controller.dart';
+import '../course_marks.dart' show listPreview, previewList;
 import '../format.dart';
 import '../models/course.dart';
 import '../theme.dart';
@@ -123,7 +124,7 @@ class _MyCoursesScreenState extends State<MyCoursesScreen> {
   }
 }
 
-class _Group extends StatelessWidget {
+class _Group extends StatefulWidget {
   const _Group({required this.icon, required this.title, required this.items, required this.loading, required this.empty, required this.onOpen, this.emptyIcon = Icons.bookmark_border});
   final Widget icon;
   final IconData emptyIcon; // 비었을 때 그림: 묶음마다 그 뜻에 맞게(웹 MyCourses 와 같은 생각)
@@ -134,7 +135,16 @@ class _Group extends StatelessWidget {
   final void Function(CourseSummary) onOpen;
 
   @override
+  State<_Group> createState() => _GroupState();
+}
+
+class _GroupState extends State<_Group> {
+  bool _open = false; // "더보기" 펼침
+
+  @override
   Widget build(BuildContext context) {
+    final _Group(:icon, :emptyIcon, :title, :items, :loading, :empty, :onOpen) = widget;
+    final (:shown, :hidden) = previewList(items, _open);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -155,10 +165,21 @@ class _Group extends StatelessWidget {
             child: loading ? const LoadingView() : EmptyView(message: '아직 $title가 없어요\n$empty', icon: emptyIcon),
           )
         else
-          for (final c in items) ...[
+          for (final c in shown) ...[
             CourseCard(course: c, index: courseNumber(c.no, 0), onTap: () => onOpen(c)),
             const SizedBox(height: 10),
           ],
+        // 5개가 넘으면 나머지는 접어 둠: 목록이 길어도 아래 배지·도장까지 금방 닿게 (웹 MyCourses 와 같음)
+        if (items.length > listPreview)
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+              onPressed: () => setState(() => _open = !_open),
+              icon: Icon(_open ? Icons.expand_less : Icons.expand_more),
+              label: Text(_open ? CourseMarksText.less : CourseMarksText.more(hidden)),
+            ),
+          ),
       ],
     );
   }

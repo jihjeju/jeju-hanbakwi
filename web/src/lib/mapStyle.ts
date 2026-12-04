@@ -11,47 +11,6 @@ export const JEJU_BOUNDS: [[number, number], [number, number]] = [
  *  (더 줄이면 한반도·세계가 보여서 막아 둠) */
 export const JEJU_MIN_ZOOM = 9;
 
-/** 겹치는 번호 벌리기: 화면 위 자리(px)끼리 gap 보다 가까운 번호들을 한 묶음으로 보고,
- *  묶음 가운데에 gap 간격으로 옆으로 나란히 놓을 만큼 옮길 거리 [dx, dy] 를 돌려줍니다. (앱 course_map.dart 의 spreadOverlaps 와 같은 답)
- *  예: 제주항 근처 5·9·6번이 한 덩어리로 겹쳐 누르기 어려웠음. 확대하면 떨어져서 다시 제자리. */
-export function spreadOverlaps(points: [number, number][], gap: number): [number, number][] {
-  // 벌린 번호가 옆 번호와 새로 겹칠 수 있어서(예: 10·7 을 벌리니 7 이 4 에 닿음) 겹침이 없어질 때까지 몇 번 되풀이
-  let cur = points;
-  for (let round = 0; round < 6; round++) {
-    const off = spreadOnce(cur, gap);
-    if (off.every(([dx, dy]) => dx === 0 && dy === 0)) break;
-    cur = cur.map(([x, y], i) => [x + off[i][0], y + off[i][1]]);
-  }
-  return cur.map(([x, y], i) => [x - points[i][0], y - points[i][1]]);
-}
-
-function spreadOnce(points: [number, number][], gap: number): [number, number][] {
-  const root = points.map((_, i) => i);
-  const find = (i: number): number => (root[i] === i ? i : (root[i] = find(root[i])));
-  // 닿아 있는 번호(간격이 gap 정도)도 같은 묶음으로 — 이미 벌려 둔 줄에 새 번호가 닿으면 줄 전체를 다시 고르게 놓기 위해
-  const overlap = new Set<number>(); // 정말 겹친 번호(gap 보다 가까움)가 들어 있는 묶음만 옮김
-  for (let i = 0; i < points.length; i++)
-    for (let j = i + 1; j < points.length; j++) {
-      const d = Math.hypot(points[i][0] - points[j][0], points[i][1] - points[j][1]);
-      if (d < gap + 0.01) root[find(j)] = find(i);
-      if (d < gap - 0.01) overlap.add(i);
-    }
-
-  const out: [number, number][] = points.map(() => [0, 0]);
-  const groups = new Map<number, number[]>();
-  points.forEach((_, i) => groups.set(find(i), [...(groups.get(find(i)) ?? []), i]));
-  for (const g of groups.values()) {
-    if (g.length < 2 || !g.some((i) => overlap.has(i))) continue;
-    g.sort((a, b) => points[a][0] - points[b][0] || a - b); // 원래 왼쪽에 있던 번호가 왼쪽에
-    const cx = g.reduce((s, i) => s + points[i][0], 0) / g.length;
-    const cy = g.reduce((s, i) => s + points[i][1], 0) / g.length;
-    g.forEach((i, k) => {
-      out[i] = [cx + (k - (g.length - 1) / 2) * gap - points[i][0], cy - points[i][1]];
-    });
-  }
-  return out;
-}
-
 /** 손가락으로 쓰는 화면(휴대폰·태블릿)인지 */
 export function isTouchScreen(): boolean {
   return typeof window !== "undefined" && window.matchMedia?.("(pointer: coarse)").matches === true;

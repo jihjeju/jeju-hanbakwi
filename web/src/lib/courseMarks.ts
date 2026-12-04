@@ -7,6 +7,15 @@ export type CourseMarks = { fav: number[]; ran: number[] };
 
 export const EMPTY_MARKS: CourseMarks = { fav: [], ran: [] };
 
+/** 내 코스 목록은 처음에 이만큼만 (길어지면 배지·도장이 한참 아래로 밀려서). 앱 course_marks.dart 와 같은 값 */
+export const LIST_PREVIEW = 5;
+
+/** 목록 앞쪽 [limit]개만, 펼쳤으면 전부. hidden = 접혀 있는 개수(펼쳤으면 0) */
+export function previewList<T>(items: T[], open: boolean, limit = LIST_PREVIEW): { shown: T[]; hidden: number } {
+  if (open || items.length <= limit) return { shown: items, hidden: 0 };
+  return { shown: items.slice(0, limit), hidden: items.length - limit };
+}
+
 /** 목록에 있으면 빼고, 없으면 맨 앞에 넣기 */
 export function toggleId(list: number[], id: number): number[] {
   return list.includes(id) ? list.filter((x) => x !== id) : [id, ...list];
