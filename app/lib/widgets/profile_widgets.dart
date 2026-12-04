@@ -23,11 +23,11 @@ class ProfileButton extends StatelessWidget {
     if (a == null || !context.mounted) return;
     switch (a) {
       case ProfileMenuAction.mine:
-        GoTabNotification(3).dispatch(context); // 아래 탭 4번째 "내 코스"
+        GoTabNotification(HomeTab.mine).dispatch(context);
       case ProfileMenuAction.recommend:
-        GoTabNotification(0, recommend: true).dispatch(context);
+        GoTabNotification(HomeTab.courses, recommend: true).dispatch(context);
       case ProfileMenuAction.about:
-        GoTabNotification(4).dispatch(context); // 아래 탭 5번째 "기준 안내"
+        GoTabNotification(HomeTab.about).dispatch(context);
       case ProfileMenuAction.edit:
         await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const ProfileScreen(editing: true)));
       case ProfileMenuAction.share:

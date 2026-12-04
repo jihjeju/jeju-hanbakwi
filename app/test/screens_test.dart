@@ -92,6 +92,19 @@ void main() {
     expect(find.textContaining('12개 중 10개'), findsOneWidget);
   });
 
+  testWidgets('아래 탭 순서: 코스 찾기 · 내 코스 · 아트런 · 코치 · 기준 안내 (웹 아래 탭 줄과 같음)', (tester) async {
+    await pumpApp(tester, FakeApi(courses: [course()]));
+    final labels = tester.widget<NavigationBar>(find.byType(NavigationBar)).destinations
+        .map((d) => (d as NavigationDestination).label)
+        .toList();
+    expect(labels, ['코스 찾기', '내 코스', '아트런', '코치', '기준 안내']);
+    // 두 번째 탭을 누르면 내 코스 화면
+    await tester.tap(find.text('내 코스').last);
+    await tester.pump();
+    expect(tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex, 1);
+    expect(find.text('즐겨찾기와 완주한 코스는 이 휴대폰에만 저장돼요.'), findsOneWidget);
+  });
+
   testWidgets('기준 안내 탭', (tester) async {
     await pumpApp(tester, FakeApi(courses: [course()]));
     await tester.tap(find.text('기준 안내').last);

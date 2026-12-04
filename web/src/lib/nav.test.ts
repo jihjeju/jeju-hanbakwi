@@ -22,6 +22,6 @@ describe("메뉴 강조", () => {
   });
 
   it("아래 탭 줄은 앱과 같은 순서", () => {
-    expect(TAB_ITEMS.map((t) => t.label)).toEqual(["코스 찾기", "아트런", "코치", "내 코스", "기준 안내"]);
+    expect(TAB_ITEMS.map((t) => t.label)).toEqual(["코스 찾기", "내 코스", "아트런", "코치", "기준 안내"]);
   });
 });

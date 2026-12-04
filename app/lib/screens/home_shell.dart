@@ -12,7 +12,9 @@ import 'courses_screen.dart';
 import 'my_courses_screen.dart';
 import 'welcome_screen.dart';
 
-/// 탭 5개(웹의 위쪽 메뉴와 같음): 코스 찾기 · 아트런 · 코치(챗봇) · 내 코스(즐겨찾기·완주한 코스) · 기준 안내. 아래쪽 탭.
+/// 탭 5개(웹 휴대폰 아래 탭 줄과 같음): 코스 찾기 · 내 코스(즐겨찾기·완주한 코스) · 아트런 · 코치(챗봇) · 기준 안내. 아래쪽 탭.
+/// 순서를 바꾸면 `home_button.dart` 의 [HomeTab] 번호도 같이 바꿉니다.
+
 class HomeShell extends StatefulWidget {
   const HomeShell({super.key, this.askWelcome = false});
 
@@ -78,9 +80,9 @@ class _HomeShellState extends State<HomeShell> {
             index: _tab,
             children: [
               CoursesScreen(key: ValueKey('courses-$_homeVersion'), recommend: _recommend),
+              const MyCoursesScreen(),
               const ArtrunScreen(),
               const ChatScreen(),
-              const MyCoursesScreen(),
               const AboutScreen(),
             ],
           ),
@@ -91,9 +93,9 @@ class _HomeShellState extends State<HomeShell> {
         onDestinationSelected: (i) => setState(() => _tab = i),
         destinations: const [
           NavigationDestination(icon: Icon(Icons.terrain_outlined), selectedIcon: Icon(Icons.terrain), label: '코스 찾기'),
+          NavigationDestination(icon: Icon(Icons.favorite_border), selectedIcon: Icon(Icons.favorite), label: '내 코스'),
           NavigationDestination(icon: Icon(Icons.gesture_outlined), selectedIcon: Icon(Icons.gesture), label: '아트런'),
           NavigationDestination(icon: Icon(Icons.chat_bubble_outline), selectedIcon: Icon(Icons.chat_bubble), label: '코치'),
-          NavigationDestination(icon: Icon(Icons.favorite_border), selectedIcon: Icon(Icons.favorite), label: '내 코스'),
           NavigationDestination(icon: Icon(Icons.info_outline), selectedIcon: Icon(Icons.info), label: '기준 안내'),
         ],
       ),

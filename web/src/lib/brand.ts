@@ -36,12 +36,12 @@ export const NAV_ITEMS = [
   { href: "/about", label: "기준 안내" },
 ] as const;
 
-// 휴대폰 아래쪽 탭 줄 (앱 home_shell.dart 의 탭 줄과 같은 순서·같은 이름)
+// 휴대폰 아래쪽 탭 줄 (앱 home_shell.dart 의 탭 줄과 같은 순서·같은 이름). 자주 쓰는 내 코스를 코스 찾기 바로 옆에
 export const TAB_ITEMS = [
   { href: "/", label: "코스 찾기" },
+  { href: "/mine", label: "내 코스" },
   { href: "/artrun", label: "아트런" },
   { href: "/chat", label: "코치" },
-  { href: "/mine", label: "내 코스" },
   { href: "/about", label: "기준 안내" },
 ] as const;
 

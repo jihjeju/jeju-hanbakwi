@@ -196,7 +196,7 @@ void main() {
     }
 
     await pick(ProfileMenuText.mine);
-    expect(tab(), 3);
+    expect(tab(), 1); // 아래 탭 2번째 "내 코스"
     api.calls.clear();
     await pick(ProfileMenuText.recommend);
     expect(tab(), 0);
