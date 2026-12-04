@@ -67,6 +67,11 @@ export const COACH = {
   ruleHelp: "AI 를 쓸 수 없어 조건으로만 고른 답이에요.",
 };
 
+/** 휴대폰에서 지도를 한 손가락으로 끌 때 잠깐 뜨는 안내 (components/MapTouchHint.tsx) */
+export const MAP_HINT = {
+  twoFingers: "지도는 두 손가락으로 움직여요",
+};
+
 /** 첫 화면 "오늘 달리기 좋은 코스" 카드 (서버 GET /courses/today) */
 export const TODAY_PICK = {
   title: "오늘 달리기 좋은 코스",

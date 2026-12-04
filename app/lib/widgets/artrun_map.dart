@@ -7,6 +7,7 @@ import 'package:latlong2/latlong.dart' hide Path;
 import '../models/course.dart' show Pt;
 import '../theme.dart';
 import 'course_map.dart' show Epsg3857NoRepeat, fitWhenSized, jejuCameraConstraint, jejuMinZoom, osmAttribution, osmTiles;
+import 'two_finger_hint.dart';
 
 LatLng _ll(Pt p) => LatLng(p[1], p[0]);
 
@@ -46,7 +47,7 @@ class _ArtrunMapState extends State<ArtrunMap> {
         initialCenter: line.first,
         initialZoom: 13,
         onMapReady: () => fitWhenSized(_map, fit, () => mounted),
-        interactionOptions: const InteractionOptions(flags: InteractiveFlag.all & ~InteractiveFlag.rotate),
+        interactionOptions: mapInScrollInteraction,
       ),
       children: [
         osmTiles(),
@@ -80,6 +81,7 @@ class _ArtrunMapState extends State<ArtrunMap> {
             ),
           ],
         ),
+        const TwoFingerHint(), // 한 손가락으로 끌면 "두 손가락으로" 안내 (출처·버튼은 위에 그대로)
         osmAttribution,
       ],
     );
@@ -88,14 +90,14 @@ class _ArtrunMapState extends State<ArtrunMap> {
 
 /// 도형 작은 그림 (0~1 선, y 위쪽이 큼 → 화면은 아래쪽이 큼이라 뒤집어 그림)
 class ShapeIcon extends StatelessWidget {
-  const ShapeIcon({super.key, required this.outline, this.size = 24, this.color = AppColors.primary});
+  const ShapeIcon({super.key, required this.outline, this.size = 24, this.color});
 
   final List<Pt> outline;
   final double size;
-  final Color color;
+  final Color? color; // 비우면 primary (밝기에 따라 바뀌는 색이라 기본값 자리에 못 씀)
 
   @override
-  Widget build(BuildContext context) => SizedBox.square(dimension: size, child: CustomPaint(painter: _ShapePainter(outline, color)));
+  Widget build(BuildContext context) => SizedBox.square(dimension: size, child: CustomPaint(painter: _ShapePainter(outline, color ?? AppColors.primary)));
 }
 
 class _ShapePainter extends CustomPainter {

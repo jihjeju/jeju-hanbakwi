@@ -88,6 +88,15 @@ export default async function CoursePage({ params }: Props) {
           </ul>
           {/* ♥ 즐겨찾기 · ✓ 완주 · 공유하기 (이 브라우저에 저장, 공유는 휴대폰 공유창/링크 복사) */}
           <CourseActions course={course} />
+          {/* 가장 많이 누르는 버튼이라 제목 바로 아래에 (휴대폰에서 지도·그래프 아래면 세 화면쯤 내려야 보였음) */}
+          <a
+            href={directionsUrl(course.name, course.start_lat, course.start_lng)}
+            target="_blank"
+            rel="noreferrer"
+            className={`${btnPrimary} w-full sm:w-auto`}
+          >
+            <Navigation size={16} aria-hidden="true" /> 출발점 길 안내
+          </a>
         </header>
         {/* 코스 그림: 실제 길 모양 + 지나는 오름 ▲·이름 (사진은 쓰지 않음) */}
         <CourseArt
@@ -122,14 +131,6 @@ export default async function CoursePage({ params }: Props) {
 
       <CourseRouteView path={course.path} profile={course.profile} start={start} nearby={nearby}>
         <div className="flex flex-wrap gap-2">
-          <a
-            href={directionsUrl(course.name, course.start_lat, course.start_lng)}
-            target="_blank"
-            rel="noreferrer"
-            className={btnPrimary}
-          >
-            <Navigation size={16} aria-hidden="true" /> 출발점 길 안내
-          </a>
           <a
             href={`https://www.openstreetmap.org/?mlat=${course.start_lat}&mlon=${course.start_lng}#map=16/${course.start_lat}/${course.start_lng}`}
             target="_blank"

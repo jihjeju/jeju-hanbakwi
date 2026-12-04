@@ -139,7 +139,7 @@ class _ArtrunScreenState extends State<ArtrunScreen> {
         ),
       ),
       const SizedBox(height: 6),
-      const Row(
+      Row(
         children: [
           _Legend(color: AppColors.primary, label: '달릴 길'),
           SizedBox(width: 12),

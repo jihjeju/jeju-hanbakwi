@@ -99,7 +99,7 @@ class _CoursesScreenState extends State<CoursesScreen> {
     return Scaffold(
       appBar: AppBar(
         titleSpacing: 16,
-        title: const Row(
+        title: Row(
           children: [
             Icon(Icons.terrain, color: AppColors.primary),
             SizedBox(width: 6),

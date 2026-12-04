@@ -142,7 +142,7 @@ class ProfileMenu extends StatelessWidget {
                           if (p.avatar != null)
                             TextSpan(
                               text: '  ${avatarLabel(p.avatar)}',
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 12,
                                 color: AppColors.primary,
                               ),

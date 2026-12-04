@@ -10,6 +10,7 @@ import { useCourseFilters } from "@/hooks/useCourseFilters";
 import { syncFavCookie, useCourseMarks } from "@/hooks/useCourseMarks";
 import { LIST_MAX, LIST_SIZE, formatDistance, mapFitKey, courseNo, type CourseFilters } from "@/lib/course";
 import type { CourseSummary } from "@/lib/types";
+import { withGwa } from "@/lib/hangul";
 import { CourseCard } from "./CourseCard";
 import { CourseMap } from "./CourseMap";
 import { Empty } from "./States";
@@ -69,7 +70,7 @@ export function CourseExplorer({ courses, total, source, center, filters, picked
         </h2>
         {picked && (
           <p className="text-xs text-muted" aria-live="polite">
-            지도에서 고른 <b className="text-ink">{picked.name}</b> 과(와) 가장 가까운 코스 {LIST_SIZE}개예요. (전체 코스 중)
+            지도에서 고른 <b className="text-ink">{picked.name}</b>{withGwa(picked.name).slice(picked.name.length)} 가장 가까운 코스 {LIST_SIZE}개예요. (전체 코스 중)
           </p>
         )}
         {courses.length === 0 ? (

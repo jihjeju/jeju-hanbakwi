@@ -9,8 +9,9 @@
   지도(Leaflet)도 이 값을 읽어 씁니다(components/CourseMap.tsx).
 */
 @theme {
-  --color-primary: #2e9e5b; /* 오름 초록: 주요 버튼, 선택된 칩, 코스 선 */
-  --color-primary-dark: #23804a; /* 버튼 눌림·호버 */
+  /* 초록 글자·초록 버튼 위 흰 글자가 4.5:1 넘게(밝은 #2e9e5b 는 3.4:1 이라 햇빛 아래서 흐림). 어두운 화면은 아래 .dark 에서 밝은 초록 */
+  --color-primary: #1f7a45; /* 오름 초록: 주요 버튼, 선택된 칩, 코스 선 */
+  --color-primary-dark: #18633a; /* 버튼 눌림·호버 */
   --color-primary-soft: #e6f4ec; /* 옅은 초록 바탕(배지·선택 카드) */
   --color-accent: #f2994a; /* 감귤: 출발점, 내 위치 */
   --color-ink: #1e2a22; /* 본문 글자 */
@@ -20,10 +21,10 @@
   --color-surface: #ffffff; /* 카드 바탕 */
 
   /* 난이도 */
-  --color-easy: #2e9e5b;
+  --color-easy: #1f7a45; /* 옅은 바탕(easy/10) 위 글자도 4.5:1 넘게 */
   --color-normal: #e0a100;
   --color-normal-ink: #8a6300; /* 노란 배지 위 글자(밝은 노랑은 글자로 읽기 어려워서) */
-  --color-hard: #d9480f;
+  --color-hard: #b93d0b; /* 옅은 바탕(hard/10) 위 글자도 4.5:1 넘게 */
 
   --radius-card: 16px;
   --radius-pill: 999px;
@@ -50,10 +51,12 @@
 
 /*
   어두운 화면(다크 모드): <html class="dark"> 일 때 위 토큰 값만 바꿉니다. 화면 코드는 그대로(bg-surface, text-ink …).
-  primary·accent·난이도 색은 어두운 바탕에서도 읽혀서 그대로 두고, 글자로 쓰는 진한 색만 밝게 올립니다.
+  어두운 바탕에서는 진한 초록·주황이 안 보이므로 primary·easy·hard 를 밝게 올립니다. accent 는 그대로.
 */
 .dark {
   color-scheme: dark; /* 스크롤바·입력 칸도 어둡게 */
+  --color-primary: #2e9e5b;
+  --color-easy: #2e9e5b;
   --color-primary-dark: #4cc47f; /* 어두운 바탕에서는 "더 진한 초록" 대신 밝은 초록이 눈에 띔 */
   --color-primary-soft: #1d3a29;
   --color-ink: #e4ebe6;

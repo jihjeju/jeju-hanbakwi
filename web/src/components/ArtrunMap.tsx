@@ -4,7 +4,8 @@
 // Leaflet 은 브라우저(window)가 있어야 해서, 화면이 뜬 뒤 useEffect 안에서 불러옵니다(CourseMap 과 같은 방식).
 import "leaflet/dist/leaflet.css";
 import { useEffect, useRef } from "react";
-import { JEJU_BOUNDS, JEJU_MIN_ZOOM } from "@/lib/mapStyle";
+import { JEJU_BOUNDS, JEJU_MIN_ZOOM, isTouchScreen, mapDragOptions } from "@/lib/mapStyle";
+import { MapTouchHint } from "./MapTouchHint";
 
 type Props = {
   path: [number, number][]; // [경도, 위도]
@@ -28,6 +29,7 @@ export function ArtrunMap({ path, target, className = "" }: Props) {
       if (cancelled || !box.current || path.length < 2) return;
       map = L.map(box.current, {
         scrollWheelZoom: false,
+        ...mapDragOptions(isTouchScreen()),
         minZoom: JEJU_MIN_ZOOM,
         maxBounds: L.latLngBounds(JEJU_BOUNDS),
         maxBoundsViscosity: 1,
@@ -55,5 +57,10 @@ export function ArtrunMap({ path, target, className = "" }: Props) {
     };
   }, [path, target]);
 
-  return <div ref={box} className={`z-0 overflow-hidden rounded-card border border-line bg-sand ${className}`} role="img" aria-label="아트런 코스 지도" />;
+  return (
+    <div className={`relative ${className}`}>
+      <div ref={box} className="absolute inset-0 z-0 overflow-hidden rounded-card border border-line bg-sand" role="img" aria-label="아트런 코스 지도" />
+      <MapTouchHint />
+    </div>
+  );
 }

@@ -185,7 +185,7 @@ export function CourseReviews({ courseId }: { courseId: number }) {
                 <LogIn size={16} aria-hidden="true" /> 구글로 로그인하고 후기 쓰기
               </button>
             ) : (
-              <span className="text-xs text-muted">로그인 설정이 아직 없어요.</span>
+              <span className="text-xs text-muted">후기 쓰기는 준비 중이에요. 다른 사람의 후기는 읽을 수 있어요.</span>
             )}
             {auth.canDevLogin && (
               <button type="button" onClick={auth.devSignIn} className={btnOutline}>

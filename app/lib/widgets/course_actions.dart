@@ -163,7 +163,7 @@ class CourseMarkBadges extends StatelessWidget {
                 child: Container(
                   width: 16,
                   height: 16,
-                  decoration: const BoxDecoration(color: AppColors.primary, shape: BoxShape.circle),
+                  decoration: BoxDecoration(color: AppColors.primary, shape: BoxShape.circle),
                   child: const Icon(Icons.check, size: 12, color: Colors.white),
                 ),
               ),

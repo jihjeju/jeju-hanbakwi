@@ -85,7 +85,7 @@ class CourseCard extends StatelessWidget {
                 CircleAvatar(
                   radius: 15,
                   backgroundColor: AppColors.primarySoft,
-                  child: Text('$index', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.primary)),
+                  child: Text('$index', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.primary)),
                 ),
                 const SizedBox(width: 12),
               ],
@@ -119,7 +119,7 @@ class CourseCard extends StatelessWidget {
                       children: [
                         Text(
                           formatDistance(course.distanceM),
-                          style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.primary),
+                          style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.primary),
                         ),
                         // 내 페이스로 다시 계산한 예상 시간
                         ListenableBuilder(

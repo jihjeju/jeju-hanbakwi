@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { chosung, findMatch, splitByMatch, suggest } from "./hangul";
+import { chosung, findMatch, splitByMatch, suggest, withGwa } from "./hangul";
 
 describe("chosung", () => {
   it("한글은 초성만, 다른 글자는 그대로", () => {
@@ -43,5 +43,15 @@ describe("suggest", () => {
     const [s] = suggest(names, "ㅅㅂ");
     expect(splitByMatch(s.name, s.match)).toEqual(["", "새별", "오름"]);
     expect(splitByMatch("아끈다랑쉬", [2, 4])).toEqual(["아끈", "다랑", "쉬"]);
+  });
+});
+
+describe("withGwa", () => {
+  it("받침이 있으면 과, 없으면 와", () => {
+    expect(withGwa("새별오름 둘레길")).toBe("새별오름 둘레길과");
+    expect(withGwa("사라봉 코스")).toBe("사라봉 코스와");
+  });
+  it("한글로 끝나지 않으면 과(와)", () => {
+    expect(withGwa("코스 A")).toBe("코스 A과(와)");
   });
 });

@@ -49,14 +49,31 @@ void main() {
     expect(c.dark, isFalse);
   });
 
-  test('AppColors: 어두우면 바탕·글자 색이 바뀌고 초록·감귤은 그대로', () {
+  test('AppColors: 어두우면 바탕·글자 색이 바뀌고 초록은 밝게, 감귤은 그대로', () {
     AppColors.useDark(true);
     expect(AppColors.sand, const Color(0xFF0F1612));
     expect(AppColors.ink, const Color(0xFFE4EBE6));
+    expect(AppColors.primary, const Color(0xFF2E9E5B));
     expect(buildTheme().colorScheme.brightness, Brightness.dark);
     AppColors.useDark(false);
     expect(AppColors.sand, const Color(0xFFF6F8F6));
-    expect(AppColors.primary, const Color(0xFF2E9E5B));
+    expect(AppColors.primary, const Color(0xFF1F7A45));
+    expect(AppColors.accent, const Color(0xFFF2994A));
+  });
+
+  test('밝은 화면: 초록 글자·초록 버튼 위 흰 글자·난이도 배지 글자가 4.5:1 넘게 보임', () {
+    double ratio(Color a, Color b) {
+      final la = a.computeLuminance(), lb = b.computeLuminance();
+      return ((la > lb ? la : lb) + 0.05) / ((la > lb ? lb : la) + 0.05);
+    }
+
+    // 배지 바탕: 같은 색 10% (웹 bg-easy/10 과 같음)
+    Color tint(Color c) => Color.alphaBlend(c.withValues(alpha: 0.1), Colors.white);
+    AppColors.useDark(false);
+    expect(ratio(AppColors.primary, Colors.white), greaterThanOrEqualTo(4.5));
+    expect(ratio(AppColors.primary, AppColors.primarySoft), greaterThanOrEqualTo(4.5));
+    expect(ratio(AppColors.easy, tint(AppColors.easy)), greaterThanOrEqualTo(4.5));
+    expect(ratio(AppColors.hard, tint(AppColors.hard)), greaterThanOrEqualTo(4.5));
   });
 
   testWidgets('프로필 메뉴의 해·달 스위치를 누르면 화면 전체가 어두워지고 저장됨, 다시 누르면 밝게', (tester) async {

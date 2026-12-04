@@ -35,7 +35,7 @@ class OfflineSaveCard extends StatelessWidget {
           rows = [
             Row(
               children: [
-                const Icon(Icons.download_done, color: AppColors.primary, size: 20),
+                Icon(Icons.download_done, color: AppColors.primary, size: 20),
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(
@@ -90,10 +90,10 @@ class OfflineBanner extends StatelessWidget {
       decoration: BoxDecoration(color: AppColors.primarySoft, borderRadius: BorderRadius.circular(AppRadius.card)),
       child: Row(
         children: [
-          const Icon(Icons.cloud_off, size: 18, color: AppColors.primary),
+          Icon(Icons.cloud_off, size: 18, color: AppColors.primary),
           const SizedBox(width: 8),
           Expanded(
-            child: Text(OfflineText.banner(formatSavedDate(savedAt)), style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.primary)),
+            child: Text(OfflineText.banner(formatSavedDate(savedAt)), style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.primary)),
           ),
         ],
       ),

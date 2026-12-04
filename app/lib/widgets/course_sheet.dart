@@ -40,7 +40,7 @@ Future<void> showCourseSheet(BuildContext context, CourseSummary course, {requir
             const SizedBox(height: 4),
             Text(
               '${formatDistance(course.distanceM)} · ${formatMinutes(personalMinutes(course.distanceM, course.ascentM, AppScope.of(context).profile.profile))} · ${course.difficulty}',
-              style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.primary),
+              style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.primary),
             ),
             const SizedBox(height: 14),
             SizedBox(

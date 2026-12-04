@@ -11,6 +11,7 @@ import '../stamps.dart';
 import '../theme.dart';
 import 'course_map.dart' show Epsg3857NoRepeat, fitWhenSized, jejuCameraConstraint, jejuMinZoom, osmAttribution, osmTiles;
 import 'state_views.dart';
+import 'two_finger_hint.dart';
 
 /// 제주도 섬이 꼭 맞게 들어오는 범위 — 도장 지도를 처음 열 때 (웹 lib/mapStyle.ts 의 JEJU_ISLAND 와 같은 값)
 final LatLngBounds jejuIsland = LatLngBounds(const LatLng(33.19, 126.15), const LatLng(33.57, 126.98));
@@ -263,7 +264,7 @@ class _StampMapState extends State<_StampMap> {
           _ready = true;
           fitWhenSized(_map, CameraFit.bounds(bounds: jejuIsland, padding: const EdgeInsets.all(8)), () => mounted);
         },
-        interactionOptions: const InteractionOptions(flags: InteractiveFlag.all & ~InteractiveFlag.rotate),
+        interactionOptions: mapInScrollInteraction,
       ),
       children: [
         osmTiles(),
@@ -292,6 +293,7 @@ class _StampMapState extends State<_StampMap> {
               ),
           ],
         ),
+        const TwoFingerHint(), // 한 손가락으로 끌면 "두 손가락으로" 안내 (출처·버튼은 위에 그대로)
         osmAttribution,
       ],
     );

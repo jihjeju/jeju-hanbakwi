@@ -10,6 +10,7 @@ import '../format.dart';
 import '../locate.dart';
 import '../models/course.dart';
 import '../theme.dart';
+import 'two_finger_hint.dart';
 
 LatLng _ll(Pt p) => LatLng(p[1], p[0]);
 
@@ -411,7 +412,7 @@ class _CourseMapState extends State<CourseMap> with SingleTickerProviderStateMix
         initialCenter: here,
         initialZoom: 10,
         onMapReady: () => fitWhenSized(_map, fit, () => mounted),
-        interactionOptions: const InteractionOptions(flags: InteractiveFlag.all & ~InteractiveFlag.rotate),
+        interactionOptions: mapInScrollInteraction,
       ),
       children: [
         osmTiles(saved: AppScope.maybeOf(context)?.offline?.savedTile),
@@ -449,6 +450,7 @@ class _CourseMapState extends State<CourseMap> with SingleTickerProviderStateMix
             for (var i = 0; i < courses.length; i++) _pin(courses[i], courseNumber(courses[i].no, i)), // 코스 고유 번호(제주시청에서 가까운 순)
           ],
         ),
+        const TwoFingerHint(), // 한 손가락으로 끌면 "두 손가락으로" 안내 (출처·버튼은 위에 그대로)
         osmAttribution,
         if (widget.onLocate != null)
           Align(

@@ -93,7 +93,7 @@ class _MyCoursesScreenState extends State<MyCoursesScreen> {
                 ),
                 const SizedBox(height: 24),
                 _Group(
-                  icon: const Icon(Icons.check, color: AppColors.primary, size: 20),
+                  icon: Icon(Icons.check, color: AppColors.primary, size: 20),
                   title: '완주한 코스',
                   items: c.ranItems,
                   loading: c.loading,
@@ -103,7 +103,7 @@ class _MyCoursesScreenState extends State<MyCoursesScreen> {
                 if (hasOffline) ...[
                   const SizedBox(height: 24),
                   _Group(
-                    icon: const Icon(Icons.download_done, color: AppColors.primary, size: 20),
+                    icon: Icon(Icons.download_done, color: AppColors.primary, size: 20),
                     title: OfflineText.group,
                     items: c.savedItems,
                     loading: false,

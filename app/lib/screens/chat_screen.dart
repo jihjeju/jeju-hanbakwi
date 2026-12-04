@@ -190,8 +190,8 @@ class _ChatScreenState extends State<ChatScreen> {
                   runSpacing: 4,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    const Icon(Icons.smart_toy_outlined, size: 18, color: AppColors.primary),
-                    const Text(
+                    Icon(Icons.smart_toy_outlined, size: 18, color: AppColors.primary),
+                    Text(
                       '코치',
                       style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.primary),
                     ),
@@ -233,7 +233,7 @@ class _ChatScreenState extends State<ChatScreen> {
       key: ValueKey('key-panel-${c.needKey}'),
       initiallyExpanded: c.needKey,
       shape: const Border(),
-      leading: const Icon(Icons.key, size: 20, color: AppColors.primary),
+      leading: Icon(Icons.key, size: 20, color: AppColors.primary),
       title: Text(
         c.ownKey.isNotEmpty ? '내 Gemini 키 쓰는 중 (${maskKey(c.ownKey)})' : '내 Gemini 키 넣기',
         style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),

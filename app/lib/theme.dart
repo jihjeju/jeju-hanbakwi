@@ -8,7 +8,7 @@ import 'format.dart' show Tone;
 ///
 /// 다크 모드: 밝기에 따라 바뀌는 색은 const 대신 getter 로 두고, 앱(app.dart)이 테마를 바꿀 때 [useDark] 로 알려 줍니다.
 /// 화면 코드는 그대로 AppColors.ink 처럼 쓰고(웹의 var(--color-ink) 와 같은 생각), 바뀐 뒤 앱이 화면 전체를 다시 그립니다.
-/// primary · accent · 난이도 색은 어두운 바탕에서도 읽혀서 그대로 둡니다.
+/// primary · easy · hard 는 밝은 화면에서 글자·흰 글자 버튼이 4.5:1 넘게 진하게, 어두운 화면에서는 밝게 둡니다. accent 는 그대로.
 class AppColors {
   static bool _dark = false;
   static bool get isDark => _dark;
@@ -18,8 +18,8 @@ class AppColors {
 
   static Color _pick(int light, int dark) => Color(_dark ? dark : light);
 
-  static const primary = Color(0xFF2E9E5B); // 오름 초록: 주요 버튼, 선택된 칩, 코스 선
-  static Color get primaryDark => _pick(0xFF23804A, 0xFF4CC47F); // 눌림, 지도 출발점 (어두우면 밝은 초록이 눈에 띔)
+  static Color get primary => _pick(0xFF1F7A45, 0xFF2E9E5B); // 오름 초록: 주요 버튼, 선택된 칩, 코스 선 (밝은 #2E9E5B 는 흰 바탕에서 3.4:1 이라 흐림)
+  static Color get primaryDark => _pick(0xFF18633A, 0xFF4CC47F); // 눌림, 지도 출발점 (어두우면 밝은 초록이 눈에 띔)
   static Color get primarySoft => _pick(0xFFE6F4EC, 0xFF1D3A29); // 옅은 초록 바탕(번호 동그라미, 지나는 오름 칩)
   static const accent = Color(0xFFF2994A); // 감귤: 기준 위치, 출발점 고리, 검색에서 맞은 글자
   static const oreum = Color(0xFF8A5A3B); // 화산송이 갈색: 오름 ▲
@@ -31,10 +31,10 @@ class AppColors {
   static Color get surface => _pick(0xFFFFFFFF, 0xFF18221C); // 카드 바탕
 
   // 난이도 · 경사도 (쉬움/완만 · 보통 · 어려움/가파름)
-  static const easy = Color(0xFF2E9E5B);
+  static Color get easy => _pick(0xFF1F7A45, 0xFF2E9E5B);
   static const normal = Color(0xFFE0A100);
   static Color get normalInk => _pick(0xFF8A6300, 0xFFF0C24A); // 노란 배지 위 글자 (어두우면 밝게)
-  static Color get hard => _pick(0xFFD9480F, 0xFFF0703C); // 어두운 바탕에서 글자로 읽히게 밝게
+  static Color get hard => _pick(0xFFB93D0B, 0xFFF0703C); // 옅은 바탕 위 글자도 4.5:1 넘게, 어두운 바탕에서는 밝게
 
   // 프로필 그림(제주 일러스트, widgets/jeju_avatar.dart)에서만 쓰는 색
   static const stone = Color(0xFF7B8580); // 현무암 회색: 돌하르방

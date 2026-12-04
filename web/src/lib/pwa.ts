@@ -6,7 +6,7 @@ import { BRAND, PWA } from "./brand";
  * 매니페스트·아이콘 그림·주소창 색은 CSS 변수를 읽지 못해 값을 직접 적습니다.
  * globals.css 의 --color-primary · --color-sand 와 같은 값이어야 합니다 (pwa.test.ts 가 확인).
  */
-export const PWA_COLORS = { primary: "#2e9e5b", sand: "#f6f8f6" } as const;
+export const PWA_COLORS = { primary: "#1f7a45", sand: "#f6f8f6" } as const;
 
 /** 아이콘 파일 (app/icons/[name]/route.tsx 가 그림). maskable 은 안드로이드가 동그라미·물방울로 잘라도 산이 남게 여백을 크게 */
 export const PWA_ICONS = [

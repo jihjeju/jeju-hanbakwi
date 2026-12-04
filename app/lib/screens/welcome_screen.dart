@@ -28,7 +28,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(24, 32, 24, 32),
           children: [
-            const Icon(Icons.terrain, size: 56, color: AppColors.primary),
+            Icon(Icons.terrain, size: 56, color: AppColors.primary),
             const SizedBox(height: 12),
             Text(
               _profileStep ? '나에게 맞춰 계산할게요' : '${Brand.name}에 오신 걸 환영해요',

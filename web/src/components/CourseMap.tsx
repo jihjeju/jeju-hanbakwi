@@ -17,7 +17,8 @@ import type { CourseSummary, NearbyPlace } from "@/lib/types";
 import { useProfile } from "@/hooks/useProfile";
 import { ROUTE_MAX_ZOOM, courseNo, coursePopupHtml, difficultyTone, routePoints } from "@/lib/course";
 import { personalMinutes } from "@/lib/profile";
-import { JEJU_BOUNDS, JEJU_MIN_ZOOM, coursePinHtml } from "@/lib/mapStyle";
+import { JEJU_BOUNDS, JEJU_MIN_ZOOM, coursePinHtml, isTouchScreen, mapDragOptions } from "@/lib/mapStyle";
+import { MapTouchHint } from "./MapTouchHint";
 import { NEARBY_KIND, formatNearbyDistance, nearbyPinHtml } from "@/lib/nearby";
 import { arrowGaps, arrowMarks, gradeSegments, kmMarks, metersPerPixel, type LngLat } from "@/lib/route";
 
@@ -115,6 +116,7 @@ export function CourseMap({
       // 줄여도 제주도가 한 번에 다 보이는 데까지만, 끌어도 제주도 밖으로 나가지 않게 (lib/mapStyle.ts)
       const map = L.map(box.current, {
         scrollWheelZoom: false,
+        ...mapDragOptions(isTouchScreen()),
         zoomControl: true,
         minZoom: JEJU_MIN_ZOOM,
         maxBounds: L.latLngBounds(JEJU_BOUNDS),
@@ -328,6 +330,7 @@ export function CourseMap({
     // 그림 지도 클래스는 바깥 상자에 둡니다(지도 상자의 클래스는 Leaflet 이 직접 붙이므로 React 가 덮어쓰면 안 됨)
     <div className={`relative map-illust ${className}`}>
       <div ref={box} className="absolute inset-0 z-0 rounded-card border border-line bg-primary-soft" />
+      <MapTouchHint />
       {/* 지도 출처: OpenStreetMap 라이선스(ODbL)는 지도에 출처를 보이게 하라고 해서, 글줄 대신 ⓘ 를 누르면 보이게 함 */}
       <div className="absolute bottom-2 right-2 z-[500] flex items-center gap-1">
         {creditOpen && (

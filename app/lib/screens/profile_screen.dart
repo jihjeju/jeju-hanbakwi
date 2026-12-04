@@ -45,7 +45,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text.rich(TextSpan(text: '비회원', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700), children: [
-                          if (p.avatar != null) TextSpan(text: '  ${avatarLabel(p.avatar)}', style: const TextStyle(fontSize: 12, color: AppColors.primary)),
+                          if (p.avatar != null) TextSpan(text: '  ${avatarLabel(p.avatar)}', style: TextStyle(fontSize: 12, color: AppColors.primary)),
                         ])),
                         Text('로그인(구글)은 준비 중이에요. 내 정보는 이 휴대폰에만 저장돼요.', style: TextStyle(fontSize: 12, color: AppColors.muted)),
                       ],

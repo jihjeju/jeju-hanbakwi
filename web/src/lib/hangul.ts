@@ -74,3 +74,10 @@ export function splitByMatch(name: string, match: [number, number]): [string, st
   const n = [...name];
   return [n.slice(0, match[0]).join(""), n.slice(match[0], match[1]).join(""), n.slice(match[1]).join("")];
 }
+
+/** 이름 뒤에 "과/와" 를 붙입니다: 받침이 있으면 "과", 없으면 "와". (한글이 아니면 "과(와)") */
+export function withGwa(name: string): string {
+  const p = split(name.trim().slice(-1));
+  if (!p) return `${name}과(와)`;
+  return `${name}${p.jong ? "과" : "와"}`;
+}

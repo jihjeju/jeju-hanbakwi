@@ -138,7 +138,7 @@ class _Body extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
                 decoration: BoxDecoration(color: AppColors.primarySoft, borderRadius: BorderRadius.circular(AppRadius.pill)),
-                child: Text(v, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.primary)),
+                child: Text(v, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.primary)),
               ),
           ],
         ),

@@ -46,7 +46,7 @@ class Coach {
 /// 로그인 문구 (구글 로그인은 후기 쓴 사람을 확인하는 데만 씀)
 class LoginText {
   static const String google = '로그인하고 후기 쓰기';
-  static const String notConfigured = '로그인 설정이 아직 없어요. 후기는 읽을 수 있어요.';
+  static const String notConfigured = '후기 쓰기는 준비 중이에요. 다른 사람의 후기는 읽을 수 있어요.';
   static const String devLogin = '로컬 테스트 로그인';
   static const String openFailed = '로그인 창을 열지 못했어요. 잠시 후 다시 시도해 주세요.';
 }
@@ -69,4 +69,9 @@ class OfflineText {
 /// 첫 화면 "오늘 달리기 좋은 코스" 카드 (웹 brand.ts 의 TODAY_PICK 과 같음)
 class TodayPickText {
   static const String title = '오늘 달리기 좋은 코스';
+}
+
+/// 지도를 한 손가락으로 끌 때 잠깐 뜨는 안내 (웹 brand.ts 의 MAP_HINT 와 같음)
+class MapHintText {
+  static const String twoFingers = '지도는 두 손가락으로 움직여요';
 }
