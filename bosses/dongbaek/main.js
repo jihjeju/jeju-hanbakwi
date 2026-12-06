@@ -120,7 +120,7 @@ function start() {
   mode = 'play';
   needRelease = true;
   sfx.start();
-  hud.toast('꾹 누를수록 높이! 떼면 점프', 1800);
+  hud.toast('점프로 정상을 올라라!', 1800);
 }
 function togglePause() {
   if (mode === 'play') {
