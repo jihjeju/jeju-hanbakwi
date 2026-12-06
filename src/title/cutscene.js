@@ -244,7 +244,7 @@ function buildPanels(env) {
           spirit.root.visible = false;
           if (!dived) {
             dived = true;
-            h.possess();
+            // 눈이 붉게 번쩍이던 h.possess() 는 뺌 — 화난 표정(눈썹·입)만으로 충분
             h.erupt();
             P.particles.burst(top, { count: 40, color: [0x1a0f22, 0x3a1a4a, 0xff2a2a], speed: 4, up: 5, life: 1.2, size: 2.2, gravity: 2 });
             sfx.roar();
