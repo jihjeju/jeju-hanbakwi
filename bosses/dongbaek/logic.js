@@ -4,7 +4,8 @@
 //     누르고 있는 시간(최대 3초)으로 높이가 5단계로 정해짐. 위층 발판이 머리 위로 올 때 맞춰 뛰기.
 //   - 오를 때는 발판을 뚫고 지나가고, 내려올 때 발밑에 발판이 있으면 올라섬(한쪽으로만 막힘).
 //     같은 발판에 다시 내려앉아도 괜찮고, 떨어지다 아래층 발판에 걸리면 거기 섬(체력 그대로).
-//   - 맨 밑 바닥(쉼터 땅)까지 떨어졌을 때만 체력 1 깎이고, 뛰었던 발판 위에서 다시 시작.
+//   - 맨 밑 바닥(0층 흙길)까지 떨어졌을 때만 체력 1 깎이고, 뛰었던 발판 위에서 다시 시작.
+//     중간 쉼터 땅(중간 세이브)에 떨어지면 체력 그대로, 거기 섬.
 //   - 화면에는 성산일출봉 높이(182m)로 보여 주지만, 실제로는 그 열 배(1820) 높이만큼 층을 오름.
 //   - 발판: 돌(보통) · 진흙(누른 것보다 한 단계 덜 뜀) · 나무(올라서고 5초 안에 안 뛰면 부서짐)
 //   - 층마다 높이 LANE_H. 0층(맨 밑 흙길), 쉼터 층, 맨 위(정상)는 움직이지 않는 넓은 땅.
@@ -135,7 +136,7 @@ export function standingKind(s, lv) {
 
 // input: { held: 점프 버튼을 누르고 있음 }
 // 돌려주는 값: 일어난 일 ['charge:<단계>','jump','land','drop','mud','crack','break','fall','respawn','dead','finish']
-//   land: 올라섬(아래층이면 drop 도 같이) · fall: 바닥(쉼터 땅)까지 떨어져 체력 1
+//   land: 올라섬(아래층이면 drop 도 같이) · fall: 맨 밑 바닥(0층)까지 떨어져 체력 1
 export function stepClimb(s, input, dt, lv) {
   const ev = [];
   if (s.dead || s.finished) return ev;
@@ -193,8 +194,8 @@ export function stepClimb(s, input, dt, lv) {
       for (let i = hi; i >= 0 && i * LANE_H >= s.y; i--) {
         const k = platUnder(s, lv, i);
         if (k === null) continue;
-        // 뛰었던 곳보다 아래 바닥(쉼터 땅)에 닿음 → 체력 1, 뛰었던 발판에서 다시
-        if (k < 0 && i < s.from.lane) {
+        // 맨 밑 바닥(0층)에 떨어짐 → 체력 1, 뛰었던 발판에서 다시(중간 쉼터 땅은 그냥 올라섬)
+        if (i === 0 && s.from.lane > 0) {
           s.y = i * LANE_H;
           s.hp -= 1;
           ev.push('fall');

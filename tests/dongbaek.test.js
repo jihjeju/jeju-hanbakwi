@@ -127,7 +127,24 @@ describe('오름을 오르다: 발판', () => {
     expect(s.lane).toBe(1);
     expect(s.hp).toBe(MAX_HP);
   });
-  it('맨 밑 바닥(쉼터 땅)까지 떨어지면 체력 1, 뛰었던 발판에서 다시', () => {
+  it('중간 쉼터 땅(중간 세이브)에 떨어지면 체력 그대로, 거기 섬', () => {
+    const lv = tiny([
+      { ledge: true }, // 1층: 중간 쉼터 땅
+      { plats: [{ x: 0, w: 3, kind: 'stone' }] }, // 2층(여기서 뜀)
+      { plats: [{ x: 6, w: 2, kind: 'stone' }] },
+    ]);
+    const s = newClimber(lv);
+    standOn(s, 2);
+    const ev = run(lv, s, 2, (st) => {
+      if (st.air) lv.lanes[2].plats[0].x = 9;
+      return { held: st.t < 0.05 };
+    });
+    expect(ev).not.toContain('fall');
+    expect(s.hp).toBe(MAX_HP);
+    expect(s.lane).toBe(1);
+    expect(s.plat).toBe(-1);
+  });
+  it('맨 밑 바닥(0층)까지 떨어지면 체력 1, 뛰었던 발판에서 다시', () => {
     const lv = tiny([
       { plats: [{ x: 6, w: 2, kind: 'stone' }] }, // 1층 발판은 옆에
       { plats: [{ x: 0, w: 3, kind: 'stone' }] }, // 2층(여기서 뜀)
