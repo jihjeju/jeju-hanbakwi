@@ -25,8 +25,8 @@ const hold = (secs) => (s) => ({ held: s.t < secs }); // 처음 secs 초 누르�
 const holdFor = (secs) => { let t0 = null; return (s) => { t0 ??= s.t; return { held: s.t - t0 < secs }; }; };
 
 describe('오름을 오르다: 점프 힘', () => {
-  it('누르는 시간 2초 동안 5단계', () => {
-    expect(MAX_CHARGE).toBe(2);
+  it('누르는 시간 1.2초 동안 5단계', () => {
+    expect(MAX_CHARGE).toBe(1.2);
     expect(LEVELS).toBe(5);
     expect(chargeLevel(0)).toBe(1);
     expect(chargeLevel(STEP - 0.01)).toBe(1);

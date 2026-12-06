@@ -1,7 +1,7 @@
 // 「오름을 오르다」(성산일출봉) 규칙. 화면 없이 숫자만 다루는 순수 함수라 tests/ 에서 시험합니다.
 //   - 층(lane)마다 발판이 **하나**씩 있고 좌우로 왔다 갔다 합니다(처음엔 오른쪽에서 왼쪽으로).
 //   - 귤봇은 서 있는 발판을 타고 같이 움직이고, **위로만** 뜁니다(공중에서는 x 그대로).
-//     누르고 있는 시간(최대 2초)으로 높이가 5단계로 정해짐. 위층 발판이 머리 위로 올 때 맞춰 뛰기.
+//     누르고 있는 시간(최대 1.2초)으로 높이가 5단계로 정해짐. 위층 발판이 머리 위로 올 때 맞춰 뛰기.
 //   - 오를 때는 발판을 뚫고 지나가고, 내려올 때 발밑에 발판이 있으면 올라섬(한쪽으로만 막힘).
 //     같은 발판에 다시 내려앉아도 괜찮고, 떨어지다 아래층 발판에 걸리면 거기 섬(체력 그대로).
 //   - 맨 밑 바닥(0층 흙길)까지 떨어졌을 때만 체력 1 깎이고, 뛰었던 발판 위에서 다시 시작.
@@ -14,9 +14,9 @@ import { mulberry32 } from '../../src/shared/logic/scheduler.js';
 
 export const LANE_H = 1.8; // 층 사이 높이
 export const GRAVITY = 30;
-export const MAX_CHARGE = 2; // 최대 누르는 시간(초). 게이지가 빠르게 참
+export const MAX_CHARGE = 1.2; // 최대 누르는 시간(초). 게이지가 빠르게 참
 export const LEVELS = 5; // 점프 힘 단계
-export const STEP = MAX_CHARGE / LEVELS; // 한 단계 = 0.4초
+export const STEP = MAX_CHARGE / LEVELS; // 한 단계 = 0.24초
 export const APEX_PAD = 0.55; // 목표 층보다 이만큼 더 높이 솟음(내려오며 올라서게)
 export const FOOT = 0.25; // 발판 끝에서 이만큼은 걸쳐도 서 있음
 export const SEGMENTS = 5; // 발판을 5칸으로 나눠, 내려앉은 칸 가운데에 섬
