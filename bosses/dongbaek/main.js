@@ -8,8 +8,8 @@ import { toy } from '../../src/shared/engine/materials.js';
 import { sfx, toggleMute } from '../../src/shared/engine/audio.js';
 import { recordClear } from '../../src/shared/logic/clears.js';
 import {
-  makeLevel, newClimber, stepClimb, respawn, chargeLevel, sectionAt, heightM,
-  LANE_H, TOP, LEVELS, MAX_HP,
+  makeLevel, newClimber, stepClimb, respawn, chargeLevel, heightM,
+  LANE_H, TOP, LEDGES, LEVELS, MAX_HP,
 } from './logic.js';
 import { buildOreum } from './oreum.js';
 import './style.css';
@@ -56,7 +56,7 @@ const markAt = (lane) => `${(lane / TOP) * 100}%`;
 info.innerHTML = `
   <img class="climb-goal" src="../../img/boss-dongbaek.png" alt="정상: 검게 물든 동백꽃" />
   <div class="climb-bar"><div class="climb-fill"></div>
-    <i class="climb-mark" style="bottom:${markAt(10)}"></i><i class="climb-mark" style="bottom:${markAt(22)}"></i>
+    ${LEDGES.slice(1, -1).map((i) => `<i class="climb-mark" style="bottom:${markAt(i)}"></i>`).join('')}
     <span class="climb-bot">🤖</span></div>
   <div class="climb-m">0m</div>`;
 document.body.appendChild(info);
@@ -68,7 +68,6 @@ let s = newClimber(level);
 let mode = 'ready'; // ready → play ⇄ paused → dead | ending(동백꽃 연출) → clear
 let endT = 0;
 let cheered = false;
-let lastSection = 'path';
 
 // ── 입력: Space·↑·W·마우스·화면 터치를 누르고 있기 → 떼면 점프 ─────────
 let pointerHeld = false;
@@ -93,12 +92,12 @@ const heldNow = () => pointerHeld || input.jumpHeld() || input.keys.has('ArrowUp
 // ── 화면 흐름 ────────────────────────────────────────
 const toSelect = () => { location.href = '../../index.html#select'; };
 const corner = createCornerButtons({ onPause: () => togglePause(), onHome: toSelect });
-// 시험용: 주소 뒤에 ?lane=22 를 붙이면 22층(정상 구간 쉼터)부터
+// 시험용: 주소 뒤에 ?lane=240 을 붙이면 240층(정상 구간 시작)부터
 const START_LANE = Math.min(TOP - 1, Number(new URLSearchParams(location.search).get('lane')) || 0);
 function reset() {
   s = newClimber(level);
   if (START_LANE > 0) {
-    // 그 층(또는 바로 아래 쉼터)에서 시작
+    // 그 층에서 시작
     const li = START_LANE;
     const lane = level.lanes[li];
     s.from = { lane: li, plat: lane.ledge ? -1 : 0 };
@@ -107,7 +106,7 @@ function reset() {
   }
   endT = 0;
   cheered = false;
-  lastSection = sectionAt(s.lane);
+  camY = s.y;
   oreum.reset();
   hero.armsUp(0);
   hero.root.visible = true;
@@ -156,7 +155,7 @@ function showReady() {
 function reachTop() {
   mode = 'ending';
   endT = 0;
-  oreum.reveal();
+  oreum.reveal(s.x);
   sfx.whoosh();
 }
 function finish(won) {
@@ -210,17 +209,14 @@ function react(events) {
       sfx.land();
       hero.land(1);
       particles.burst(feet(0.05), { count: 6, color: DUST[kindNow()], speed: 1.8, up: 0.6, life: 0.35, size: 0.8, gravity: 6 });
-      const sec = sectionAt(s.lane);
-      if (sec !== lastSection && s.lane < TOP) {
-        lastSection = sec;
-        hud.toast(sec === 'cliff' ? '바다가 보이는 돌 절벽!' : '정상이 코앞이에요!', 1600);
-      }
     } else if (e === 'crack') {
       sfx.warn();
     } else if (e === 'break') {
       sfx.boom();
       stage.shake(0.15);
       particles.burst(feet(-0.1), { count: 16, color: DUST.wood, speed: 3.5, up: 1.5, life: 0.8, size: 1.1, gravity: 14 });
+    } else if (e === 'miss') {
+      sfx.whoosh();
     } else if (e === 'fall') {
       sfx.hurt();
       stage.shake(0.25);
@@ -263,7 +259,6 @@ stage.loop((dt, t) => {
   hero.root.scale.set(HERO_SCALE * (1 + crouch * 0.25), HERO_SCALE * (1 - crouch * 0.4), HERO_SCALE * (1 + crouch * 0.25));
   hero.run(false);
   hero.armsUp(cheered ? 1 : s.air && s.vy > 0 ? 0.6 : 0);
-  if (mode !== 'ending' && mode !== 'clear') hero.lookAt(camera.position);
   hero.update(mode === 'paused' ? 0 : dt, t);
 
   // 힘 모으기 칸
@@ -280,7 +275,7 @@ stage.loop((dt, t) => {
     });
   }
 
-  oreum.update(mode === 'paused' ? 0 : dt, t, s, mode === 'paused' ? null : particles);
+  oreum.update(mode === 'paused' ? 0 : dt, t, s, mode === 'paused' ? null : particles, camY);
   if (mode === 'ending' || mode === 'clear') {
     endT += mode === 'ending' ? dt : 0;
     hero.lookAt(oreum.flowerPos);
@@ -295,7 +290,8 @@ stage.loop((dt, t) => {
   // 카메라: 귤봇을 화면 아래쪽 1/3 에 두고 위쪽(올라갈 곳)을 넓게, 양옆 발판 길이가 다 보이게
   const aspect = camera.aspect || 1.6;
   const dist = THREE.MathUtils.clamp(10.5 / (aspect * tanHalf), 13, 24);
-  const wantY = mode === 'ending' || mode === 'clear' ? TOP * LANE_H + 0.8 : s.y;
+  // 떨어지는 동안은 뛰었던 층에 머물러, 귤봇이 화면 아래로 떨어져 나가는 게 보이게
+  const wantY = mode === 'ending' || mode === 'clear' ? TOP * LANE_H + 0.8 : s.falling > 0 ? level.lanes[s.from.lane].y : s.y;
   camY += (wantY - camY) * Math.min(1, dt * (s.air ? 2.5 : 4));
   camera.position.set(0, camY + 3.4, dist);
   camera.lookAt(0, camY + 2.9, 0);

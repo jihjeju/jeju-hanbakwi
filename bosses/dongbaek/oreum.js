@@ -4,15 +4,16 @@ import { makeCloud } from '../../src/shared/stage.js';
 import { jejuCamellia } from '../../src/title/treasures.js';
 import { questionSprite } from '../../src/title/comic-style.js';
 import { lowPoly } from '../../src/title/lowpoly.js';
-import { LANE_H, TOP, LEDGES, WOOD_TIME, platX, isBroken, sectionAt } from './logic.js';
+import { LANE_H, TOP, LEDGES, SECTIONS, WOOD_TIME, platX, isBroken, sectionAt } from './logic.js';
 
 // 「오름을 오르다」 장면: 네모난 블록으로 쌓은 성산일출봉.
 //   const oreum = buildOreum(scene, level)
-//   oreum.update(dt, t, s, camY, particles)  발판 위치·나무 흔들림·먼 산·구름
+//   oreum.update(dt, t, s, particles, camY)  발판 위치·나무 흔들림·먼 산·구름·바다
 //   oreum.reveal() / oreum.restored          끝: "?" 가 사라지고 검게 물든 동백꽃이 원래 빛깔로(0~1)
-//   oreum.flowerPos, oreum.platTop(s)        동백꽃 자리
+//   oreum.flowerPos                          동백꽃 자리
 //   oreum.reset()
-// 구간: 흙길 평지(0~10층) → 바다가 보이는 돌 절벽 사이 계단(10~22층) → 정상(22~32층)
+// 구간: 흙길 평지(0~120층) → 바다가 보이는 돌 절벽 사이 계단(120~240층) → 정상(240~320층)
+// 움직이지 않는 블록(배경·테두리·쉼터 땅)은 높이 구간마다 InstancedMesh 하나로 묶어 그림(블록이 수천 개라서)
 const TOP_Y = TOP * LANE_H;
 const unit = new THREE.BoxGeometry(1, 1, 1);
 const C = {
@@ -36,23 +37,59 @@ function box(parent, w, h, d, color, x, y, z, { cast = false, receive = true, ma
 }
 const freeze = (g) => g.traverse((o) => { o.updateMatrix(); o.matrixAutoUpdate = false; });
 
+// 움직이지 않는 블록 모음: 높이 BAND 마다·그림자 여부마다 InstancedMesh 하나(화면 밖 구간은 통째로 안 그림)
+const BAND = 24;
+function makeStatic() {
+  const groups = new Map();
+  const m4 = new THREE.Matrix4();
+  const pos = new THREE.Vector3();
+  const quat = new THREE.Quaternion();
+  const scl = new THREE.Vector3();
+  const col = new THREE.Color();
+  return {
+    add(w, h, d, color, x, y, z, { cast = false } = {}) {
+      const key = `${Math.floor(y / BAND)}:${cast ? 1 : 0}`;
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push([w, h, d, color, x, y, z, cast]);
+    },
+    build(parent) {
+      const mat = toy(0xffffff, { cache: false });
+      for (const list of groups.values()) {
+        const im = new THREE.InstancedMesh(unit, mat, list.length);
+        list.forEach(([w, h, d, color, x, y, z], i) => {
+          im.setMatrixAt(i, m4.compose(pos.set(x, y, z), quat, scl.set(w, h, d)));
+          im.setColorAt(i, col.setHex(color));
+        });
+        im.castShadow = list[0][7];
+        im.receiveShadow = true;
+        im.computeBoundingBox();
+        im.computeBoundingSphere();
+        parent.add(im);
+      }
+    },
+  };
+}
+
 export function buildOreum(scene, level) {
   const root = new THREE.Group();
   scene.add(root);
+  const ST = makeStatic();
+  const sbox = (parent, ...args) => ST.add(...args);
   let seed = 9;
   const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
 
   // ── 바다(멀리 넓게) ─────────────────────────────────
   const sea = new THREE.Mesh(new THREE.PlaneGeometry(900, 900), toy(C.sea));
   sea.rotation.x = -Math.PI / 2;
-  sea.position.set(0, -6, -300);
-  root.add(sea);
-  // 물결 블록(옅은 줄)
+  sea.position.set(0, 0, -300);
+  // 물결 블록(옅은 줄). 바다는 늘 화면 아래쪽 멀리 보이게 카메라 높이를 따라감
   const waves = new THREE.Group();
   for (let i = 0; i < 70; i++) {
-    box(waves, 2 + rnd() * 4, 0.1, 0.5, 0x8fe3ef, (rnd() - 0.5) * 220, -5.9, -20 - rnd() * 160, { receive: false });
+    box(waves, 2 + rnd() * 4, 0.1, 0.5, 0x8fe3ef, (rnd() - 0.5) * 220, 0.1, -20 - rnd() * 160, { receive: false });
   }
-  root.add(waves);
+  const seaG = new THREE.Group();
+  seaG.add(sea, waves);
+  root.add(seaG);
 
   // ── 먼 성산일출봉(블록으로 쌓은 왕관 모양 분화구). 올라갈수록 정상이 보임 ─────
   const far = new THREE.Group();
@@ -86,19 +123,19 @@ export function buildOreum(scene, level) {
   const clouds = [];
   for (let i = 0; i < 9; i++) {
     const c = makeCloud(1.4 + rnd() * 1.4);
-    c.position.set(-40 + rnd() * 80, 6 + i * 7 + rnd() * 3, -26 - rnd() * 14);
+    c.position.set(-40 + rnd() * 80, 0, -26 - rnd() * 14);
     c.userData.v = 0.4 + rnd() * 0.5;
+    c.userData.y = i * 7 + rnd() * 3; // 카메라 높이에 따라 천천히 흘러내림(60 마다 되풀이)
     root.add(c);
     clouds.push(c);
   }
 
   // ── 뒤 배경(구간별) ─────────────────────────────────
   // 발판과 헷갈리지 않게 멀찍이(z -7 뒤) 두고, 하늘빛을 섞어 옅게
-  const back = new THREE.Group();
   const HAZE = new THREE.Color(0xd6ecf5);
   const haze = (hex, k = 0.32) => new THREE.Color(hex).lerp(HAZE, k).getHex();
-  const yA = LEDGES[1] * LANE_H; // 흙길 → 절벽
-  const yB = LEDGES[2] * LANE_H; // 절벽 → 정상
+  const yA = SECTIONS[1].from * LANE_H; // 흙길 → 절벽
+  const yB = SECTIONS[2].from * LANE_H; // 절벽 → 정상
   const BZ = -7.5;
   // 흙길 평지: 풀 덮인 언덕 비탈 + 지그재그 흙길 + 유채꽃·나무·돌담
   for (let y = -1; y < yA + 0.6; y += 1.2) {
@@ -107,89 +144,99 @@ export function buildOreum(scene, level) {
       const d = 0.6 + rnd() * 0.8;
       const onPath = Math.abs(x - px) < 1.7;
       const col = onPath ? (rnd() < 0.7 ? C.dirt : C.dirtDark) : rnd() < 0.12 ? C.canola : rnd() < 0.55 ? C.grass : C.grassDark;
-      box(back, 1.65, 1.25, d, haze(col), x, y, BZ - d / 2 + rnd() * 0.3);
+      sbox(null, 1.65, 1.25, d, haze(col), x, y, BZ - d / 2 + rnd() * 0.3);
     }
   }
   // 바닥 풀밭(앞 흙길 땅에서 언덕까지 이어짐: 사이로 바다가 비치지 않게)
-  box(back, 60, 1, 8, haze(C.grass, 0.15), 0, -0.55, -3.6);
+  sbox(null, 60, 1, 8, haze(C.grass, 0.15), 0, -0.55, -3.6);
   const tree = (x, y, z, s = 1) => {
-    box(back, 0.6 * s, 1.6 * s, 0.6 * s, haze(C.trunk, 0.2), x, y + 0.8 * s, z, { cast: true });
-    box(back, 2.2 * s, 1.6 * s, 2.2 * s, haze(C.leaf, 0.2), x, y + 2.2 * s, z, { cast: true });
-    box(back, 1.4 * s, 1 * s, 1.4 * s, haze(C.leafDark, 0.2), x, y + 3.3 * s, z, { cast: true });
+    sbox(null, 0.6 * s, 1.6 * s, 0.6 * s, haze(C.trunk, 0.2), x, y + 0.8 * s, z, { cast: true });
+    sbox(null, 2.2 * s, 1.6 * s, 2.2 * s, haze(C.leaf, 0.2), x, y + 2.2 * s, z, { cast: true });
+    sbox(null, 1.4 * s, 1 * s, 1.4 * s, haze(C.leafDark, 0.2), x, y + 3.3 * s, z, { cast: true });
   };
   for (const [x, z, s] of [[-8.5, -3.6, 1], [8, -4.4, 1.2], [-4.5, -5.6, 0.8], [12.5, -5.2, 1]]) tree(x, -0.05, z, s);
+  // 언덕을 오르는 동안: 비탈 앞 작은 풀 턱에 나무·유채꽃 덤불
+  for (let y = 6; y < yA - 2; y += 4 + rnd() * 3) {
+    const x = (rnd() < 0.5 ? -1 : 1) * (5 + rnd() * 9);
+    sbox(null, 3.2, 0.6, 1.6, haze(C.grassDark, 0.25), x, y - 0.3, BZ + 0.6);
+    if (rnd() < 0.6) tree(x, y, BZ + 0.9, 0.7 + rnd() * 0.3);
+    else for (let k = 0; k < 3; k++) sbox(null, 0.7, 0.6, 0.7, haze(C.canola, 0.2), x - 1 + k, y + 0.3, BZ + 1);
+  }
   for (let k = 0; k < 22; k++) { // 현무암 돌담
-    box(back, 1.1, 0.7 + (k % 3) * 0.15, 0.8, haze(k % 2 ? C.basalt : C.basaltLight, 0.15), -20 + k * 1.9, 0.3, -2.6);
+    sbox(null, 1.1, 0.7 + (k % 3) * 0.15, 0.8, haze(k % 2 ? C.basalt : C.basaltLight, 0.15), -20 + k * 1.9, 0.3, -2.6);
   }
   // 돌 절벽: 가운데는 울퉁불퉁한 응회암 벽 + 지그재그 돌계단, 양옆은 트여 바다가 보임
   for (let y = yA + 0.6; y < yB + 0.6; y += 1.2) {
     for (let x = -8; x <= 8; x += 1.6) {
       const d = 0.6 + rnd() * 1.6;
       const r = rnd();
-      box(back, 1.65, 1.25, d, haze(r < 0.45 ? 0x7a5236 : r < 0.75 ? 0x5e3e2a : 0x946a48, 0.12), x, y, BZ - d / 2 + rnd() * 0.4);
+      sbox(null, 1.65, 1.25, d, haze(r < 0.45 ? 0x7a5236 : r < 0.75 ? 0x5e3e2a : 0x946a48, 0.12), x, y, BZ - d / 2 + rnd() * 0.4);
     }
   }
-  for (let k = 0; k < 30; k++) { // 지그재그 돌계단(벽에 붙은 장식)
-    const y = yA + 0.4 + k * ((yB - yA) / 30);
+  for (let k = 0; k < 300; k++) { // 지그재그 돌계단(벽에 붙은 장식)
+    const y = yA + 0.4 + k * ((yB - yA) / 300);
     const x = ((Math.floor(k / 6) % 2) ? 1 : -1) * (-5 + (k % 6) * 2);
-    box(back, 2, 0.3, 0.7, haze(0x8c7866, 0.1), x, y, BZ + 0.1);
+    sbox(null, 2, 0.3, 0.7, haze(0x8c7866, 0.1), x, y, BZ + 0.1);
   }
   for (const side of [-1, 1]) { // 절벽 양옆 멀리 선 바위 기둥
     for (let y = yA - 3; y < yB + 4; y += 3) {
-      box(back, 3 + rnd() * 2, 3.2, 3, haze(rnd() < 0.5 ? C.tuffDark : C.tuff, 0.45), side * (16 + rnd() * 4), y, -16 - rnd() * 4);
+      sbox(null, 3 + rnd() * 2, 3.2, 3, haze(rnd() < 0.5 ? C.tuffDark : C.tuff, 0.45), side * (16 + rnd() * 4), y, -16 - rnd() * 4);
     }
   }
   // 정상: 풀 덮인 비탈 + 분화구 둘레 왕관 바위
   for (let y = yB + 0.6; y < TOP_Y + 1; y += 1.2) {
-    const wv = 10 - (y - yB) * 0.15;
+    const wv = 10 - ((y - yB) / (TOP_Y - yB)) * 4;
     for (let x = -wv; x <= wv; x += 1.6) {
       const d = 0.5 + rnd() * 1.2;
-      box(back, 1.65, 1.25, d, haze(rnd() < 0.7 ? C.grass : C.grassDark), x, y, BZ - d / 2);
+      sbox(null, 1.65, 1.25, d, haze(rnd() < 0.7 ? C.grass : C.grassDark), x, y, BZ - d / 2);
     }
   }
   for (let j = 0; j < 9; j++) {
     const h = 2.5 + ((j * 5) % 4) * 1.1;
-    box(back, 1.8, h, 1.8, haze(j % 2 ? C.tuff : C.tuffDark, 0.2), -9 + j * 2.25, TOP_Y + 0.4 + h / 2, -4.5, { cast: true });
+    sbox(null, 1.8, h, 1.8, haze(j % 2 ? C.tuff : C.tuffDark, 0.2), -9 + j * 2.25, TOP_Y + 0.4 + h / 2, -4.5, { cast: true });
   }
-  freeze(back);
-  root.add(back);
 
   // ── 양옆 앞쪽 테두리(바위·돌담) ─────────
-  const frame = new THREE.Group();
   for (const side of [-1, 1]) {
     for (let y = -2; y < TOP_Y + 4; y += 1.4) {
       const sec = sectionAt(Math.max(0, Math.floor(y / LANE_H)));
       const col = sec === 'path' ? (rnd() < 0.5 ? C.basalt : C.basaltLight) : sec === 'cliff' ? (rnd() < 0.5 ? C.tuffDark : C.tuff) : (rnd() < 0.6 ? C.grassDark : C.tuff);
       const w = 3 + rnd() * 2;
-      box(frame, w, 1.45, 3.4, col, side * (11.2 + w / 2 + rnd() * 0.6), y, 0.4);
-      if (sec === 'path' && rnd() < 0.25) box(frame, 1.6, 1.2, 1.6, C.leaf, side * (11 + rnd()), y + 1.2, 1.2);
+      sbox(null, w, 1.45, 3.4, col, side * (11.2 + w / 2 + rnd() * 0.6), y, 0.4);
+      if (sec === 'path' && rnd() < 0.25) sbox(null, 1.6, 1.2, 1.6, C.leaf, side * (11 + rnd()), y + 1.2, 1.2);
     }
   }
-  freeze(frame);
-  root.add(frame);
 
   // ── 쉼터 땅(움직이지 않는 넓은 땅) ─────────────────────
-  const ledges = new THREE.Group();
   for (const i of LEDGES) {
     const y = i * LANE_H;
     if (i === 0) { // 흙길
-      box(ledges, 26, 4, 3.4, C.dirtDark, 0, y - 2, 0);
-      box(ledges, 26, 0.3, 3.4, C.dirt, 0, y - 0.15, 0, { receive: true });
-      for (let k = 0; k < 12; k++) box(ledges, 1.2, 0.32, 0.6, C.grass, -12 + k * 2.2, y - 0.1, 1.45);
-      for (let k = 0; k < 8; k++) box(ledges, 0.4, 0.2, 0.4, C.stoneDark, -10 + rnd() * 20, y + 0.05, -0.8 + rnd() * 1.6);
+      sbox(null, 26, 4, 3.4, C.dirtDark, 0, y - 2, 0);
+      sbox(null, 26, 0.3, 3.4, C.dirt, 0, y - 0.15, 0, { receive: true });
+      for (let k = 0; k < 12; k++) sbox(null, 1.2, 0.32, 0.6, C.grass, -12 + k * 2.2, y - 0.1, 1.45);
+      for (let k = 0; k < 8; k++) sbox(null, 0.4, 0.2, 0.4, C.stoneDark, -10 + rnd() * 20, y + 0.05, -0.8 + rnd() * 1.6);
     } else if (i === TOP) { // 정상 풀밭
-      box(ledges, 26, 1.2, 3.4, C.tuff, 0, y - 0.6, 0);
-      box(ledges, 26, 0.3, 3.4, C.grass, 0, y - 0.15, 0);
-      box(ledges, 26, 0.5, 0.3, C.grassDark, 0, y - 0.3, 1.75); // 앞에서 보이는 풀 테두리
-      for (let k = 0; k < 10; k++) box(ledges, 0.5, 0.35, 0.5, k % 3 ? C.grassDark : C.canola, -11 + k * 2.4, y + 0.15, 1.1);
-    } else { // 돌계단 쉼터
-      box(ledges, 26, 0.9, 3.4, C.stoneDark, 0, y - 0.45, 0);
-      box(ledges, 26, 0.22, 3.4, C.stoneTop, 0, y - 0.11, 0);
-      for (let k = 0; k < 6; k++) box(ledges, 1.6, 0.35, 1, C.stone, -9 + k * 3.6, y + 0.17, -1.1);
+      sbox(null, 26, 1.2, 3.4, C.tuff, 0, y - 0.6, 0);
+      sbox(null, 26, 0.3, 3.4, C.grass, 0, y - 0.15, 0);
+      sbox(null, 26, 0.5, 0.3, C.grassDark, 0, y - 0.3, 1.75); // 앞에서 보이는 풀 테두리
+      for (let k = 0; k < 10; k++) sbox(null, 0.5, 0.35, 0.5, k % 3 ? C.grassDark : C.canola, -11 + k * 2.4, y + 0.15, 1.1);
+    } else if (sectionAt(i) === 'path') { // 흙길 중간 쉼터: 풀 덮인 흙 턱
+      sbox(null, 26, 0.9, 3.4, C.dirtDark, 0, y - 0.45, 0);
+      sbox(null, 26, 0.22, 3.4, C.grass, 0, y - 0.11, 0);
+      sbox(null, 26, 0.4, 0.3, C.grassDark, 0, y - 0.25, 1.75);
+      for (let k = 0; k < 6; k++) sbox(null, 0.6, 0.4, 0.6, k % 2 ? C.canola : C.grassDark, -9 + k * 3.6 + rnd(), y + 0.2, -1.1);
+    } else if (sectionAt(i) === 'cliff') { // 돌계단 쉼터
+      sbox(null, 26, 0.9, 3.4, C.stoneDark, 0, y - 0.45, 0);
+      sbox(null, 26, 0.22, 3.4, C.stoneTop, 0, y - 0.11, 0);
+      for (let k = 0; k < 6; k++) sbox(null, 1.6, 0.35, 1, C.stone, -9 + k * 3.6, y + 0.17, -1.1);
+    } else { // 정상 구간 쉼터: 풀 덮인 바위 턱
+      sbox(null, 26, 0.9, 3.4, C.tuff, 0, y - 0.45, 0);
+      sbox(null, 26, 0.22, 3.4, C.grass, 0, y - 0.11, 0);
+      sbox(null, 26, 0.4, 0.3, C.grassDark, 0, y - 0.25, 1.75);
+      for (let k = 0; k < 5; k++) sbox(null, 1.2, 0.5, 1, k % 2 ? C.tuffDark : C.stone, -8 + k * 4, y + 0.25, -1.1);
     }
   }
-  freeze(ledges);
-  root.add(ledges);
+  ST.build(root);
 
   // ── 움직이는 발판 ───────────────────────────────────
   const plats = [];
@@ -235,7 +282,7 @@ export function buildOreum(scene, level) {
   const FLOWER_POS = new THREE.Vector3(3.2, TOP_Y + 1.5, 0.3);
   flowerRoot.position.copy(FLOWER_POS);
   root.add(flowerRoot);
-  box(root, 0.2, 1.3, 0.2, C.leafDark, FLOWER_POS.x, TOP_Y + 0.6, 0.2); // 꽃대
+  const stem = box(root, 0.2, 1.3, 0.2, C.leafDark, FLOWER_POS.x, TOP_Y + 0.6, 0.2); // 꽃대
   const question = questionSprite();
   question.scale.setScalar(1.1);
   root.add(question);
@@ -250,19 +297,30 @@ export function buildOreum(scene, level) {
   return {
     flowerPos: FLOWER_POS,
     get restored() { return restored; },
-    reveal() { reveal = 0; },
+    // 정상에 오른 귤봇(x) 옆 빈자리(가운데 쪽)로 꽃을 옮기고 연출 시작
+    reveal(heroX = 0) {
+      FLOWER_POS.x = heroX > 0 ? heroX - 3.2 : heroX + 3.2;
+      stem.position.x = FLOWER_POS.x;
+      flowerRoot.position.x = FLOWER_POS.x;
+      reveal = 0;
+    },
     reset() {
       reveal = -1;
       restored = 0;
       flower.blacken(1);
       flowerRoot.scale.setScalar(1);
     },
-    update(dt, t, s, particles) {
+    update(dt, t, s, particles, camY = s.y) {
+      // 바다·먼 성산일출봉·구름: 올라갈수록 산 정상이 화면에 내려와 보임
+      const prog = Math.min(1, Math.max(0, camY / TOP_Y));
+      seaG.position.y = camY - 9;
+      far.position.y = camY - 4 - prog * 78;
+      for (const c of clouds) c.position.y = camY - 20 + ((((c.userData.y - camY * 0.35) % 60) + 60) % 60);
       // 발판
       for (const it of plats) {
         const { g, lane, p, k, tint } = it;
         const x = platX(lane, p, s.t);
-        g.visible = !isBroken(s, level, lane.i);
+        g.visible = !isBroken(s, level, lane.i) && Math.abs(lane.y - camY) < 24; // 화면 근처만
         if (!g.visible) continue;
         g.position.x = x;
         g.position.y = lane.y;

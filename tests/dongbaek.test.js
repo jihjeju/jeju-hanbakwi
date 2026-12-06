@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-  makeLevel, newClimber, stepClimb, chargeLevel, jumpV, platX, platDir, platUnder, respawn,
+  makeLevel, newClimber, stepClimb, chargeLevel, jumpV, platX, platDir, platUnder, respawn, SEGMENTS, FALL_SHOW, HEIGHT_M,
   LANE_H, GRAVITY, MAX_CHARGE, LEVELS, STEP, WOOD_TIME, MAX_HP, TOP, LEDGES, SECTIONS, sectionAt, heightM,
 } from '../bosses/dongbaek/logic.js';
 
@@ -95,23 +95,58 @@ describe('오름을 오르다: 발판', () => {
     });
     expect(x0).not.toBeNull();
   });
-  it('위층 발판이 머리 위에 없을 때 뛰면 떨어져 체력 1, 뛰었던 발판에서 다시', () => {
+  it('뛰었는데 위층 발판이 없으면 제 발판에도 못 내려앉고 떨어짐 → 잠깐 뒤 체력 1, 뛰었던 발판에서 다시', () => {
     const lv = tiny([
       { plats: [{ x: 0, w: 3, kind: 'stone' }] },
       { plats: [{ x: 6, w: 2, kind: 'stone' }] }, // 위층 발판은 옆에 있음
     ]);
     const s = newClimber(lv);
     standOn(s, 1);
-    // 같은 발판에 다시 내려앉지 않게 뛰는 사이 발판을 치움
+    let missAt = null;
+    let fallAt = null;
+    let lowest = Infinity;
     const ev = run(lv, s, 2, (st) => {
-      if (st.air && st.vy < 0) lv.lanes[1].plats[0].x = 9;
+      lowest = Math.min(lowest, st.y);
       return { held: st.t < 0.05 };
     });
+    // 언제 일어났는지 다시 재 보기
+    const s2 = newClimber(lv);
+    standOn(s2, 1);
+    for (let i = 0; i < 2 / DT && fallAt === null; i++) {
+      const e = stepClimb(s2, { held: s2.t < 0.05 }, DT, lv);
+      if (e.includes('miss')) missAt = s2.t;
+      if (e.includes('fall')) fallAt = s2.t;
+    }
+    expect(ev).not.toContain('land'); // 제 발판으로 다시 내려앉지 않음
+    expect(ev).toContain('miss');
     expect(ev).toContain('fall');
+    expect(fallAt - missAt).toBeCloseTo(FALL_SHOW, 1); // 떨어지는 모습을 보여 준 뒤
+    expect(lowest).toBeLessThan(LANE_H - 2.5); // 실제로 아래로 떨어짐
     expect(s.hp).toBe(MAX_HP - 1);
     expect(s.lane).toBe(1);
-    expect(s.x).toBe(9); // 발판이 지금 있는 자리로
+    expect(s.air).toBe(false);
     expect(platUnder(s, lv, 1)).toBe(0);
+  });
+  it('발판을 5칸으로 나눠, 내려앉은 칸 가운데에 서서 같이 움직임', () => {
+    expect(SEGMENTS).toBe(5);
+    const w = 3;
+    for (const [x, want] of [[0, 0], [0.5, 0.6], [-0.7, -0.6], [1.0, 1.2], [1.6, 1.2], [-1.7, -1.2]]) {
+      const lv = tiny([{ plats: [{ x, w, kind: 'stone' }] }]); // 발판 가운데가 x → 귤봇(0)은 발판에서 -x 자리
+      const s = newClimber(lv);
+      run(lv, s, 1.2, hold(0.05));
+      expect(s.lane).toBe(1);
+      expect(s.x - x).toBeCloseTo(-want);
+    }
+    // 그 자리 그대로 발판을 타고 움직임
+    const lv = tiny([{ speed: 2, range: 5, plats: [{ base: 5, w, kind: 'stone' }] }]); // t=0 에 x=0, 왼쪽으로
+    const s = newClimber(lv);
+    s.x = 0;
+    run(lv, s, 0.8, hold(0.05)); // 뛰는 사이 발판이 왼쪽으로 → 귤봇은 발판 오른쪽 칸에
+    expect(s.lane).toBe(1);
+    const off = s.x - platX(lv.lanes[1], lv.lanes[1].plats[0], s.t);
+    expect(off).toBeGreaterThan(0);
+    run(lv, s, 1, { held: false });
+    expect(s.x - platX(lv.lanes[1], lv.lanes[1].plats[0], s.t)).toBeCloseTo(off);
   });
   it('쉼터 땅에서 놓치면 땅에 그대로 내려앉음(체력 그대로)', () => {
     const lv = tiny([{ plats: [{ x: 9, w: 2, kind: 'stone' }] }]);
@@ -169,10 +204,15 @@ describe('오름을 오르다: 코스', () => {
     expect(SECTIONS.map((x) => x.name)).toEqual(['path', 'cliff', 'peak']);
     expect(lv.lanes.length).toBe(TOP + 1);
     for (const i of LEDGES) expect(lv.lanes[i].ledge).toBe(true);
-    expect(sectionAt(3)).toBe('path');
-    expect(sectionAt(15)).toBe('cliff');
-    expect(sectionAt(28)).toBe('peak');
+    expect(sectionAt(30)).toBe('path');
+    expect(sectionAt(150)).toBe('cliff');
+    expect(sectionAt(280)).toBe('peak');
+  });
+  it('화면에는 182m 로 보이지만 실제로는 그 열 배를 오름(320층)', () => {
+    expect(HEIGHT_M).toBe(182);
     expect(heightM(TOP * LANE_H)).toBe(182);
+    expect(TOP).toBe(320);
+    expect(LEDGES.length).toBeGreaterThan(4); // 중간 쉼터 땅이 여러 번
   });
   it('쉼터가 아닌 층은 발판 하나가 왔다 갔다, 화면 안(±10.5)에서만, 나무는 흙길엔 없음', () => {
     for (const l of lv.lanes) {
