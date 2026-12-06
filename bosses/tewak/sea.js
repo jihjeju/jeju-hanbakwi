@@ -53,14 +53,17 @@ export function buildSea(scene, level) {
   }
 
   // 먼 해초 그림자(하늘색으로 물들인 해초, 천천히 흐름)
+  // 멀리(z=-14) 있어서 원근 때문에 화면에선 위로 떠 보임 → 밑동을 충분히 낮춰(FAR_FLOOR)
+  // 앞쪽 모래 뒤로 숨겨, 해초 아래 끝선이 보이지 않고 바닥에 붙어 있게 함
   const far = [];
   const FAR_LEN = 48;
+  const FAR_FLOOR = -5.2;
   const weeds = ['seaweed_green_a', 'seaweed_green_c', 'seaweed_grass_a', 'seaweed_pink_a', 'seaweed_green_b', 'rock_a', 'seaweed_pink_c'];
   for (let i = 0; i < 16; i++) {
     const n = weeds[i % weeds.length];
-    const s = 2.4 + ((i * 37) % 10) / 6;
+    const s = 3.6 + ((i * 37) % 10) / 5;
     const m = plane(kenney(n), s, s, { tint: 0x8fcdf0, depthWrite: false, opacity: 0.85 });
-    m.position.set(i * 3.1, -0.3 + s / 2, -14);
+    m.position.set(i * 3.1, FAR_FLOOR + s / 2, -14);
     m.userData.base = i * 3.1;
     root.add(m);
     far.push(m);
