@@ -1,13 +1,306 @@
-// 「오름을 오르다」(성산일출봉) — 이 파일을 진짜 게임으로 바꿔 주세요. (bosses/dongbaek/BRIEF.md 참고)
-import { MOODS } from '../../src/shared/stage.js';
-import { showPlaceholder } from '../../src/shared/placeholder.js';
+// 「오름을 오르다」 — 성산일출봉을 오르는 정밀 플랫포머. 규칙은 logic.js, 장면은 oreum.js.
+import * as THREE from 'three';
+import { createStage } from '../../src/shared/stage.js';
+import { createHud } from '../../src/shared/hud.js';
+import { createCornerButtons } from '../../src/shared/corner.js';
+import { createHero, preloadHero } from '../../src/shared/hero.js';
+import { toy } from '../../src/shared/engine/materials.js';
+import { sfx, toggleMute } from '../../src/shared/engine/audio.js';
+import { recordClear } from '../../src/shared/logic/clears.js';
+import {
+  makeLevel, newClimber, stepClimb, respawn, chargeLevel, sectionAt, heightM,
+  LANE_H, TOP, LEVELS, MAX_HP,
+} from './logic.js';
+import { buildOreum } from './oreum.js';
+import './style.css';
 
-showPlaceholder({
-  mood: MOODS.afternoon,
-  floor: 0x7fbf5a,
-  sea: false,
-  bossColor: 0xe8283a,
-  bossName: '오름을 오르다',
-  place: '성산일출봉',
-  type: '정밀 플랫포머',
+// 맑은 바닷가 오후: 파란 하늘, 바다가 환하게
+const OREUM_SKY = {
+  top: 0x3f9ae6, horizon: 0xdff4ff, bottom: 0x8fd4f0, sun: [0.5, 0.7, 0.6], sunColor: 0xfff0d0, sunIntensity: 2.8,
+  hemiSky: 0xd8eeff, hemiGround: 0x7a6a45, fog: [70, 260],
+};
+const stage = createStage({ mood: OREUM_SKY });
+const { scene, camera, particles, world, input } = stage;
+const hud = createHud();
+preloadHero();
+
+const level = makeLevel({ seed: 5 });
+const oreum = buildOreum(scene, level);
+const hero = createHero();
+hero.root.rotation.y = Math.PI; // 화면 쪽을 봄
+const HERO_SCALE = 1.15;
+scene.add(hero.root);
+
+// 귤봇 머리 위: 힘 모으기 5칸(누를수록 한 칸씩 켜짐)
+const gauge = new THREE.Group();
+const GAUGE_ON = [0x7dffb0, 0xc8ff6a, 0xffe14a, 0xffa53a, 0xff5a3a];
+const gaugeCells = [];
+for (let i = 0; i < LEVELS; i++) {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.34, 0.34), toy(0xffffff, { cache: false, emissive: 0x000000 }));
+  m.position.x = (i - (LEVELS - 1) / 2) * 0.42;
+  gauge.add(m);
+  gaugeCells.push(m);
+}
+const gaugeBack = new THREE.Mesh(new THREE.BoxGeometry(LEVELS * 0.42 + 0.12, 0.46, 0.2), toy(0x2b2233, { cache: false }));
+gaugeBack.position.z = -0.12;
+gauge.add(gaugeBack);
+gauge.traverse((o) => { if (o.isMesh) { o.material.depthTest = false; o.renderOrder = 5; } }); // 발판에 가려지지 않게
+gauge.visible = false;
+scene.add(gauge);
+
+// 화면 왼쪽: 높이 막대(맨 위는 검게 물든 동백꽃), 몇 m 올랐는지
+hud.setHearts(MAX_HP, MAX_HP);
+const info = document.createElement('div');
+info.className = 'climb-info';
+const markAt = (lane) => `${(lane / TOP) * 100}%`;
+info.innerHTML = `
+  <img class="climb-goal" src="../../img/boss-dongbaek.png" alt="정상: 검게 물든 동백꽃" />
+  <div class="climb-bar"><div class="climb-fill"></div>
+    <i class="climb-mark" style="bottom:${markAt(10)}"></i><i class="climb-mark" style="bottom:${markAt(22)}"></i>
+    <span class="climb-bot">🤖</span></div>
+  <div class="climb-m">0m</div>`;
+document.body.appendChild(info);
+const $fill = info.querySelector('.climb-fill');
+const $bot = info.querySelector('.climb-bot');
+const $m = info.querySelector('.climb-m');
+
+let s = newClimber(level);
+let mode = 'ready'; // ready → play ⇄ paused → dead | ending(동백꽃 연출) → clear
+let endT = 0;
+let cheered = false;
+let lastSection = 'path';
+
+// ── 입력: Space·↑·W·마우스·화면 터치를 누르고 있기 → 떼면 점프 ─────────
+let pointerHeld = false;
+let needRelease = false; // 시작 버튼을 누른 그 손으로 바로 힘 모으지 않게
+const canvas = world.renderer.domElement;
+canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+canvas.addEventListener('pointerdown', (e) => {
+  if (e.pointerType === 'mouse' && e.button !== 0) return;
+  pointerHeld = true;
+});
+const up = () => { pointerHeld = false; };
+window.addEventListener('pointerup', up);
+window.addEventListener('pointercancel', up);
+window.addEventListener('blur', up);
+input.onAction((a) => {
+  if (a === 'pause') togglePause();
+  if (a === 'mute') toggleMute();
+  if (a === 'confirm' && mode === 'ready') start();
+});
+const heldNow = () => pointerHeld || input.jumpHeld() || input.keys.has('ArrowUp') || input.keys.has('KeyW');
+
+// ── 화면 흐름 ────────────────────────────────────────
+const toSelect = () => { location.href = '../../index.html#select'; };
+const corner = createCornerButtons({ onPause: () => togglePause(), onHome: toSelect });
+// 시험용: 주소 뒤에 ?lane=22 를 붙이면 22층(정상 구간 쉼터)부터
+const START_LANE = Math.min(TOP - 1, Number(new URLSearchParams(location.search).get('lane')) || 0);
+function reset() {
+  s = newClimber(level);
+  if (START_LANE > 0) {
+    // 그 층(또는 바로 아래 쉼터)에서 시작
+    const li = START_LANE;
+    const lane = level.lanes[li];
+    s.from = { lane: li, plat: lane.ledge ? -1 : 0 };
+    s.best = li;
+    respawn(s, level);
+  }
+  endT = 0;
+  cheered = false;
+  lastSection = sectionAt(s.lane);
+  oreum.reset();
+  hero.armsUp(0);
+  hero.root.visible = true;
+  updateInfo();
+}
+function start() {
+  if (mode === 'play') return;
+  if (mode !== 'paused') reset();
+  hud.hideCard();
+  mode = 'play';
+  needRelease = true;
+  sfx.start();
+  hud.toast('꾹 누를수록 높이! 떼면 점프', 1800);
+}
+function togglePause() {
+  if (mode === 'play') {
+    mode = 'paused';
+    hud.card({
+      kicker: '잠깐 멈춤',
+      title: '쉬는 중',
+      sub: '',
+      buttons: [
+        { label: '계속 오르기', primary: true, onClick: start },
+        { label: '홈', onClick: toSelect },
+      ],
+    });
+  } else if (mode === 'paused') {
+    start();
+  }
+}
+function showReady() {
+  mode = 'ready';
+  hud.card({
+    kicker: '성산일출봉',
+    title: '오름을 오르다',
+    sub: '<b>꾹 누르기</b> Space · ↑ · 클릭 · 화면 터치 — 누른 시간만큼 높이 뛰어요(3초 동안 5단계)<br/>'
+      + '오른쪽에서 왼쪽으로 흘러가는 발판에 맞춰 <b>위로만</b> 뛰어 정상까지!<br/>'
+      + '<b>돌</b> 보통 · <b>진흙</b> 한 단계 덜 뛰어요 · <b>나무</b> 5초 안에 안 뛰면 부서져요<br/>'
+      + '떨어지면 체력이 1 깎이고 뛰었던 발판에서 다시 시작해요.',
+    buttons: [
+      { label: '오르기 시작!', primary: true, onClick: start },
+      { label: '홈', onClick: toSelect },
+    ],
+  });
+}
+function reachTop() {
+  mode = 'ending';
+  endT = 0;
+  oreum.reveal();
+  sfx.whoosh();
+}
+function finish(won) {
+  mode = won ? 'clear' : 'dead';
+  gauge.visible = false;
+  if (won) {
+    sfx.win();
+    recordClear(window.localStorage, 'dongbaek'); // 첫 화면 보스 고르기에 「클리어」 표시
+  } else sfx.lose();
+  hud.card({
+    kicker: won ? '성산일출봉' : '앗, 아야!',
+    title: won ? '동백꽃을 찾았다!' : '체력이 다 떨어졌어요',
+    sub: won ? '검게 물들었던 동백꽃이 제 모습을 되찾았어요.' : '',
+    buttons: won
+      ? [
+        { label: '다음 기억 찾으러 가기 →', primary: true, onClick: toSelect },
+        { label: '다시 하기', onClick: () => { mode = 'ready'; start(); } },
+      ]
+      : [
+        { label: '다시 하기', primary: true, onClick: () => { mode = 'ready'; start(); } },
+        { label: '홈', onClick: toSelect },
+      ],
+  });
+}
+function updateInfo() {
+  const k = Math.min(1, Math.max(0, s.y) / (TOP * LANE_H));
+  $fill.style.height = `${k * 100}%`;
+  $bot.style.bottom = `${k * 100}%`;
+  $m.textContent = `${heightM(s.y)}m`;
+  hud.setHearts(s.hp, MAX_HP);
+}
+
+// ── 일어난 일에 맞춘 연출 ────────────────────────────
+const feet = (dy = 0) => new THREE.Vector3(0, s.y + dy, 0.6);
+const DUST = { stone: [0xdfe3e6, 0xb0b6bb], mud: [0x8e6038, 0x5a3a22], wood: [0xd8a868, 0x8a5a30], ground: [0xe0c08a, 0xb08850] };
+const kindNow = () => (s.plat < 0 ? 'ground' : level.lanes[s.lane].plats[s.plat].kind);
+function react(events) {
+  for (const e of events) {
+    if (e.startsWith('charge:')) {
+      const n = Number(e.slice(7));
+      if (n > 1) sfx.tick();
+      gaugeCells[n - 1].scale.setScalar(1.5);
+    } else if (e === 'jump') {
+      sfx.jump();
+      hero.startle();
+      particles.burst(feet(0.1), { count: 6, color: DUST[kindNow()], speed: 1.6, up: 1, life: 0.4, size: 0.8, gravity: 6 });
+    } else if (e === 'mud') {
+      sfx.splash();
+      particles.burst(feet(0.1), { count: 8, color: DUST.mud, speed: 2, up: 2, life: 0.5, size: 0.9, gravity: 12 });
+    } else if (e === 'land') {
+      sfx.land();
+      hero.land(1);
+      particles.burst(feet(0.05), { count: 6, color: DUST[kindNow()], speed: 1.8, up: 0.6, life: 0.35, size: 0.8, gravity: 6 });
+      const sec = sectionAt(s.lane);
+      if (sec !== lastSection && s.lane < TOP) {
+        lastSection = sec;
+        hud.toast(sec === 'cliff' ? '바다가 보이는 돌 절벽!' : '정상이 코앞이에요!', 1600);
+      }
+    } else if (e === 'crack') {
+      sfx.warn();
+    } else if (e === 'break') {
+      sfx.boom();
+      stage.shake(0.15);
+      particles.burst(feet(-0.1), { count: 16, color: DUST.wood, speed: 3.5, up: 1.5, life: 0.8, size: 1.1, gravity: 14 });
+    } else if (e === 'slip') {
+      sfx.whoosh();
+    } else if (e === 'fall') {
+      sfx.hurt();
+      stage.shake(0.25);
+      stage.hitstop(0.05);
+      if (s.hp === 3) hud.toast('체력이 얼마 안 남았어요!');
+    } else if (e === 'respawn') {
+      particles.burst(feet(0.6), { count: 12, color: [0xffffff, 0xffe08a], speed: 2, up: 1, life: 0.5, size: 0.9, gravity: 0 });
+    } else if (e === 'dead') {
+      finish(false);
+    } else if (e === 'finish') {
+      reachTop();
+    }
+  }
+}
+
+// ── 루프 ─────────────────────────────────────────────
+const sunDir = new THREE.Vector3(...OREUM_SKY.sun).normalize();
+const tanHalf = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+let camY = s.y;
+let crouch = 0;
+reset();
+showReady();
+
+stage.loop((dt, t) => {
+  corner.setPaused(mode === 'paused');
+  let held = heldNow();
+  if (needRelease) {
+    if (!held) needRelease = false;
+    held = false;
+  }
+  if (mode === 'play') {
+    react(stepClimb(s, { held }, dt, level));
+    updateInfo();
+  }
+
+  // 귤봇: 힘을 모으는 동안 웅크림, 공중에선 팔을 위로
+  const charging = mode === 'play' && s.charging;
+  crouch += ((charging ? 0.35 + (chargeLevel(s.charge) / LEVELS) * 0.25 : 0) - crouch) * Math.min(1, dt * 10);
+  hero.root.position.set(0, s.y + (mode === 'ready' ? Math.abs(Math.sin(t * 3)) * 0.15 : 0), 0);
+  hero.root.scale.set(HERO_SCALE * (1 + crouch * 0.25), HERO_SCALE * (1 - crouch * 0.4), HERO_SCALE * (1 + crouch * 0.25));
+  hero.run(false);
+  hero.armsUp(cheered ? 1 : s.air && s.vy > 0 ? 0.6 : 0);
+  if (mode !== 'ending' && mode !== 'clear') hero.lookAt(camera.position);
+  hero.update(mode === 'paused' ? 0 : dt, t);
+
+  // 힘 모으기 칸
+  gauge.visible = charging;
+  if (charging) {
+    const n = chargeLevel(s.charge);
+    gauge.position.set(0, s.y + 2.1 - crouch * 0.7, 1.2);
+    gaugeCells.forEach((m, i) => {
+      const on = i < n;
+      m.material.color.setHex(on ? GAUGE_ON[i] : 0x5a5060);
+      m.material.emissive.setHex(on ? GAUGE_ON[i] : 0x000000);
+      m.material.emissiveIntensity = on ? 0.35 : 0;
+      m.scale.setScalar(THREE.MathUtils.lerp(m.scale.x, 1, Math.min(1, dt * 12)));
+    });
+  }
+
+  oreum.update(mode === 'paused' ? 0 : dt, t, s, mode === 'paused' ? null : particles);
+  if (mode === 'ending' || mode === 'clear') {
+    endT += mode === 'ending' ? dt : 0;
+    hero.lookAt(oreum.flowerPos);
+    if (mode === 'ending' && !cheered && oreum.restored > 0.6) {
+      cheered = true;
+      sfx.heart();
+      hero.startle();
+    }
+    if (mode === 'ending' && endT > 4.2) finish(true);
+  }
+
+  // 카메라: 귤봇을 화면 아래쪽 1/3 에 두고 위쪽(올라갈 곳)을 넓게, 양옆 발판 길이가 다 보이게
+  const aspect = camera.aspect || 1.6;
+  const dist = THREE.MathUtils.clamp(10.5 / (aspect * tanHalf), 13, 24);
+  const wantY = mode === 'ending' || mode === 'clear' ? TOP * LANE_H + 0.8 : s.y;
+  camY += (wantY - camY) * Math.min(1, dt * (s.air ? 2.5 : 4));
+  camera.position.set(0, camY + 3.4, dist);
+  camera.lookAt(0, camY + 2.9, 0);
+  world.sun.target.position.set(0, camY, 0);
+  world.sun.position.copy(world.sun.target.position).addScaledVector(sunDir, 60);
 });
