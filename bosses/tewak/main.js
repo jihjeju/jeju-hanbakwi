@@ -33,7 +33,7 @@ if (heroBlob) heroBlob.visible = false;
 // 화면 위: 체력 게이지 5칸, 진행 막대(돌고래·문어 자리 표시, 끝은 검게 물든 테왁)
 const hpEl = document.createElement('div');
 hpEl.className = 'swim-hp';
-hpEl.innerHTML = `<span>체력</span><div class="swim-hp-bar">${'<i class="swim-hp-cell"></i>'.repeat(MAX_HP)}</div>`;
+hpEl.innerHTML = `<div class="swim-hp-bar" aria-label="체력">${'<i class="swim-hp-cell"></i>'.repeat(MAX_HP)}</div>`;
 document.body.appendChild(hpEl);
 const $hpBar = hpEl.querySelector('.swim-hp-bar');
 const $cells = [...hpEl.querySelectorAll('.swim-hp-cell')];
