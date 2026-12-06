@@ -1,13 +1,240 @@
-// 돌하르방 골렘 — 이 파일을 진짜 보스전으로 바꿔 주세요. (bosses/harubang/BRIEF.md 참고)
-import { MOODS } from '../../src/shared/stage.js';
-import { showPlaceholder } from '../../src/shared/placeholder.js';
+// 「용암을 피해라」 — 만장굴 횡스크롤 런. 규칙은 logic.js, 장면은 cave.js.
+import * as THREE from 'three';
+import { createStage } from '../../src/shared/stage.js';
+import { createHud } from '../../src/shared/hud.js';
+import { createHero, preloadHero } from '../../src/shared/hero.js';
+import { sfx, toggleMute } from '../../src/shared/engine/audio.js';
+import { makeCourse, newRunner, stepRunner, MAX_HP, LENGTH } from './logic.js';
+import { buildCave } from './cave.js';
+import './style.css';
 
-showPlaceholder({
-  mood: MOODS.afternoon,
-  floor: 0x7cc04a,
-  sea: false,
-  bossColor: 0x5b5660,
-  bossName: '돌하르방 골렘',
-  place: '성읍 돌담마을',
-  type: '3D 액션 · 점프와 펀치',
+// 동굴 분위기: 어두운 보라빛, 용암 쪽에서 오는 주황빛
+const CAVE = {
+  top: 0x1a1220, horizon: 0x3a2028, bottom: 0x120c14, sun: [0.3, 0.8, 0.6], sunColor: 0xffe2c0, sunIntensity: 2.2,
+  hemiSky: 0xd8c8e8, hemiGround: 0x4a2a20, hemiIntensity: 1.0, fog: [30, 90], exposure: 1.05, bloom: 0.5,
+};
+const stage = createStage({ mood: CAVE });
+const { scene, camera, particles, world, input } = stage;
+const hud = createHud();
+preloadHero();
+
+const course = makeCourse({ seed: 7 });
+const cave = buildCave(scene, course);
+const hero = createHero();
+hero.root.rotation.y = -Math.PI / 2; // 오른쪽(+x)으로 달림
+scene.add(hero.root);
+
+// 화면 위: 거리·감귤·진행 막대
+const info = document.createElement('div');
+info.className = 'run-info';
+info.innerHTML = `
+  <div class="run-progress"><div class="run-fill"></div><span class="run-bot">🤖</span><span class="run-exit">출구</span></div>
+  <div class="run-nums"><span class="run-dist">0 m</span><span class="run-tang">🍊 0</span></div>`;
+document.body.appendChild(info);
+const $dist = info.querySelector('.run-dist');
+const $tang = info.querySelector('.run-tang');
+const $fill = info.querySelector('.run-fill');
+const $bot = info.querySelector('.run-bot');
+
+let s = newRunner();
+let mode = 'ready'; // ready → play ⇄ paused → dead | clear
+let flip = 0; // 2단 점프 공중제비(0~1)
+
+// ── 입력: 점프(Space·↑·W·클릭·점프 버튼), 슬라이드(↓·S·J·K·슬라이드 버튼, 누르고 있기) ──
+let jumpPressed = false;
+let slidePressed = false;
+let touchSlide = false;
+window.addEventListener('keydown', (e) => {
+  if (e.repeat) return;
+  if (e.code === 'ArrowUp' || e.code === 'KeyW') jumpPressed = true;
+  if (e.code === 'ArrowDown' || e.code === 'KeyS') slidePressed = true;
+});
+world.renderer.domElement.addEventListener('pointerdown', (e) => {
+  if (e.pointerType === 'mouse' && e.button !== 0) return;
+  jumpPressed = true;
+});
+input.onAction((a) => {
+  if (a === 'jump') jumpPressed = true;
+  if (a === 'punch') slidePressed = true; // J·K, 게임패드 X·B, 터치 슬라이드 버튼
+  if (a === 'pause') togglePause();
+  if (a === 'mute') toggleMute();
+  if (a === 'confirm' && mode === 'ready') start();
+});
+const slideBtn = document.getElementById('btn-punch');
+slideBtn.textContent = '슬라이드';
+slideBtn.addEventListener('touchstart', () => { touchSlide = true; });
+slideBtn.addEventListener('touchend', () => { touchSlide = false; });
+slideBtn.addEventListener('touchcancel', () => { touchSlide = false; });
+const slideHeld = () => input.keys.has('ArrowDown') || input.keys.has('KeyS') || input.keys.has('KeyJ') || input.keys.has('KeyK')
+  || touchSlide || !!input.pad?.buttons[1]?.pressed || !!input.pad?.buttons[2]?.pressed;
+
+// ── 화면 흐름 ────────────────────────────────────────
+const toSelect = () => { location.href = '../../index.html#select'; };
+// 시험용: 주소 뒤에 ?at=120 을 붙이면 120m 지점부터 시작
+const START_AT = Number(new URLSearchParams(location.search).get('at')) || 0;
+function reset() {
+  s = newRunner();
+  if (START_AT) s.x = START_AT;
+  cave.reset();
+  flip = 0;
+  hero.land(0);
+  hero.root.visible = true;
+  hero.root.rotation.z = 0;
+  hud.setHearts(s.hp, MAX_HP);
+  updateInfo();
+}
+function start() {
+  if (mode === 'play') return;
+  if (mode !== 'paused') reset();
+  hud.hideCard();
+  mode = 'play';
+  sfx.start();
+  hud.toast('달려라 귤봇! 용암을 피해 출구까지!', 1800);
+}
+function togglePause() {
+  if (mode === 'play') {
+    mode = 'paused';
+    hud.card({
+      kicker: '잠깐 멈춤',
+      title: '쉬는 중',
+      sub: `${Math.floor(s.x)} m 달렸어요.`,
+      buttons: [
+        { label: '계속 달리기', primary: true, onClick: start },
+        { label: '← 보스 고르기', onClick: toSelect },
+      ],
+    });
+  } else if (mode === 'paused') {
+    start();
+  }
+}
+function showReady() {
+  mode = 'ready';
+  hud.card({
+    kicker: '만장굴',
+    title: '용암을 피해라',
+    sub: '귤봇이 저절로 달려요. 용암이 뒤쫓아 와요!<br/>'
+      + '<b>점프</b> Space · ↑ · 클릭 (공중에서 한 번 더 = 2단 점프)<br/>'
+      + '<b>슬라이드</b> ↓ · S 누르고 있기 — 매달린 바위 밑으로<br/>'
+      + `감귤을 모으며 ${LENGTH} m 앞 출구까지 살아남으세요.`,
+    buttons: [
+      { label: '달리기 시작!', primary: true, onClick: start },
+      { label: '← 보스 고르기', onClick: toSelect },
+    ],
+  });
+}
+function finish(won) {
+  mode = won ? 'clear' : 'dead';
+  if (won) sfx.win();
+  else sfx.lose();
+  const best = Math.max(Number(localStorage.getItem('manjang-best') || 0), s.tangerines);
+  if (won) localStorage.setItem('manjang-best', String(best));
+  hud.card({
+    kicker: won ? '탈출 성공!' : '앗, 뜨거워!',
+    title: won ? '만장굴을 빠져나왔어요' : '용암에 잡혔어요',
+    sub: won
+      ? `모은 감귤 <b>${s.tangerines}</b>개 · 남은 하트 ${'♥'.repeat(s.hp)}<br/>최고 기록 감귤 ${best}개`
+      : `${Math.floor(s.x)} m 까지 달렸어요 (출구까지 ${Math.max(0, Math.ceil(LENGTH - s.x))} m)<br/>모은 감귤 ${s.tangerines}개`,
+    buttons: [
+      { label: '다시 하기', primary: true, onClick: () => { mode = 'ready'; start(); } },
+      { label: '← 보스 고르기', onClick: toSelect },
+    ],
+  });
+}
+function updateInfo() {
+  const k = Math.min(1, s.x / LENGTH);
+  $dist.textContent = `${Math.floor(Math.min(s.x, LENGTH))} m`;
+  $tang.textContent = `🍊 ${s.tangerines}`;
+  $fill.style.width = `${k * 100}%`;
+  $bot.style.left = `${k * 100}%`;
+}
+
+// ── 일어난 일에 맞춘 연출 ────────────────────────────
+const at = (dy = 0) => new THREE.Vector3(s.x, s.y + dy, 0);
+function react(events) {
+  for (const e of events) {
+    if (e === 'jump') {
+      sfx.jump();
+      hero.startle();
+      particles.burst(at(0.1), { count: 6, color: [0xc8a080, 0x9a7a60], speed: 1.5, up: 1.5, life: 0.4, size: 0.9 });
+    } else if (e === 'doubleJump') {
+      sfx.doubleJump();
+      flip = 1;
+      particles.burst(at(0.4), { count: 10, color: [0xffffff, 0xffd27a], speed: 2.5, up: 0.5, life: 0.35, size: 0.8, gravity: 0 });
+    } else if (e === 'land') {
+      sfx.land();
+      particles.burst(at(0.05), { count: 8, color: [0xc8a080, 0x9a7a60], speed: 2, up: 1, life: 0.35, size: 0.9, flat: true });
+    } else if (e === 'slideStart') {
+      particles.burst(at(0.05), { count: 6, color: [0xc8a080], speed: 1.5, up: 0.6, life: 0.3, size: 0.8, flat: true });
+    } else if (e === 'hurt') {
+      sfx.hurt();
+      stage.shake(0.35);
+      stage.hitstop(0.07);
+      cave.surge();
+      hud.setHearts(Math.max(0, s.hp), MAX_HP);
+      particles.burst(at(0.7), { count: 18, color: [0xffffff, 0xff8a3a, 0x8a8494], speed: 4, up: 3, life: 0.6, size: 1.1 });
+      if (s.hp === 1) hud.toast('하트가 하나 남았어요!');
+    } else if (e === 'fall') {
+      sfx.splash();
+      particles.burst(at(0.2), { count: 26, color: [0xffdc5a, 0xff8c1e, 0xc83c14], speed: 3.5, up: 7, life: 0.8, size: 1.3, gravity: 12 });
+    } else if (e === 'pickup') {
+      sfx.tick();
+    } else if (e === 'dead') {
+      finish(false);
+    } else if (e === 'finish') {
+      finish(true);
+    }
+  }
+}
+
+// ── 루프 ─────────────────────────────────────────────
+const camPos = new THREE.Vector3();
+const camLook = new THREE.Vector3();
+const sunDir = new THREE.Vector3(...CAVE.sun).normalize();
+let camY = 2.5;
+let runDust = 0;
+reset();
+showReady();
+
+stage.loop((dt, t) => {
+  if (mode === 'play') {
+    const before = s.got.size;
+    const ev = stepRunner(s, { jump: jumpPressed, slide: slidePressed, slideHeld: slideHeld() }, dt, course);
+    if (s.got.size !== before) {
+      for (const i of s.got) {
+        if (!cave.tangerines[i].visible) continue;
+        cave.take(i);
+        particles.burst(cave.tangerines[i].position, { count: 8, color: [0xffb347, 0xffe08a], speed: 2, up: 2, life: 0.4, size: 0.9, gravity: 4 });
+      }
+    }
+    react(ev);
+    updateInfo();
+    runDust -= dt;
+    if (s.grounded && runDust <= 0) {
+      runDust = s.sliding ? 0.04 : 0.12;
+      particles.burst(at(0.05), { count: 1, color: [0xb09070, 0x8a7060], speed: 0.6, up: 0.6, life: 0.35, size: 0.8 });
+    }
+  }
+  jumpPressed = false;
+  slidePressed = false;
+
+  // 귤봇 모습
+  hero.root.position.set(s.x, s.y, 0);
+  hero.run(mode === 'play' && s.grounded);
+  hero.land(s.sliding ? 1 : 0);
+  flip = Math.max(0, flip - dt * 2.6);
+  hero.root.rotation.z = -(1 - flip) * Math.PI * 2 * (flip > 0 ? 1 : 0); // 2단 점프 때 앞으로 한 바퀴
+  hero.root.visible = !(s.inv > 0 && mode === 'play' && Math.floor(t * 14) % 2 === 0);
+  hero.update(mode === 'paused' ? 0 : dt, t);
+
+  cave.update(mode === 'paused' ? 0 : dt, t, s.x);
+
+  // 카메라: 귤봇 오른쪽 앞을 넓게 보며 따라감, 높이 뛰면 살짝 따라 올라감
+  camY += (2.5 + Math.max(0, s.y - 1.4) * 0.5 - camY) * Math.min(1, dt * 4);
+  camPos.set(s.x + 3.4, camY, 7.6);
+  camera.position.copy(camPos);
+  camLook.set(s.x + 4.2, camY - 0.55, 0);
+  camera.lookAt(camLook);
+  // 그림자가 귤봇 주변에 생기도록 햇빛도 따라감
+  world.sun.target.position.set(s.x + 4, 0, 0);
+  world.sun.position.copy(world.sun.target.position).addScaledVector(sunDir, 60);
 });

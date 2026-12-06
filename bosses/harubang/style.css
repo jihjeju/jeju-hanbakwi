@@ -1,0 +1,25 @@
+/* 「용암을 피해라」 화면 위 정보: 진행 막대 + 거리 + 감귤 */
+.run-info {
+  position: fixed; top: 14px; left: 50%; transform: translateX(-50%); z-index: 4;
+  width: min(520px, 60vw); display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none;
+}
+.run-progress {
+  position: relative; width: 100%; height: 14px; border-radius: 999px;
+  background: rgba(20, 12, 24, 0.55); border: 3px solid var(--ink, #2b2233);
+}
+.run-fill {
+  position: absolute; inset: 0 auto 0 0; width: 0; border-radius: 999px;
+  background: linear-gradient(90deg, #ff6a1a, #ffd23f);
+}
+.run-bot { position: absolute; top: 50%; transform: translate(-50%, -55%); font-size: 18px; }
+.run-exit {
+  position: absolute; right: -6px; top: 50%; transform: translate(100%, -50%); padding-left: 6px;
+  font: 900 12px system-ui, sans-serif; color: #fff4d6;
+}
+.run-nums {
+  display: flex; gap: 22px; font: 900 22px system-ui, sans-serif; color: #fff3d8;
+  -webkit-text-stroke: 4px var(--ink, #2b2233); paint-order: stroke fill;
+}
+/* 런 게임은 이동 조이스틱이 필요 없음 */
+#stick-zone, #stick { display: none !important; }
+#btn-punch { right: 112px; bottom: 34px; font-size: 13px; }
