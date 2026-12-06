@@ -2,13 +2,17 @@ import * as THREE from 'three';
 import { mesh } from '../../src/shared/engine/materials.js';
 import { tileMat, lavaTexture } from './tiles.js';
 import { CEIL, HANG_Y } from './logic.js';
+import { jejuHareubang } from '../../src/title/treasures.js';
+import { questionSprite } from '../../src/title/comic-style.js';
+import { lowPoly } from '../../src/title/lowpoly.js';
 
 // 코스 데이터(logic.js 의 makeCourse)로 만장굴 3D 장면을 짓습니다.
 //   const cave = buildCave(scene, course);
-//   cave.update(dt, t, heroX)   용암 흐름·감귤 회전·뒤쫓는 용암 벽
+//   cave.update(dt, t, heroX, particles)   용암 흐름·감귤 회전·뒤쫓는 용암·돌하르방 등장
 //   cave.take(i)                i 번째 감귤 숨기기
 //   cave.reset()                감귤 다시 보이기
-//   cave.surge()                뒤쫓는 용암 벽이 확 다가옴(맞았을 때)
+//   cave.surge()                뒤쫓는 용암이 확 다가옴(맞았을 때)
+//   cave.revealStatue()         동굴 끝: 용암이 멈추고 검게 물든 "?" 돌하르방이 솟아오름
 const box = new THREE.BoxGeometry(1, 1, 1);
 
 // 같은 재질의 블록 여러 개를 한 번에 그리기
@@ -31,7 +35,7 @@ function blocks(scene, mat, cells, { geo = box, cast = true, receive = true } = 
 export function buildCave(scene, course) {
   const { length } = course;
   const X0 = -24;
-  const X1 = length + 40;
+  const X1 = length + 14; // 동굴 끝 벽(length + 10) 너머까지
   const solid = (i) => !course.pits.some((p) => p.x0 <= i && i + 1 <= p.x1);
 
   // 바닥: 갈색 블록 두 층(윗면은 무늬 세 가지를 번갈아)
@@ -133,49 +137,115 @@ export function buildCave(scene, course) {
     return g;
   });
 
-  // 출구: 동굴 끝의 밝은 빛
-  const exitMat = new THREE.MeshBasicMaterial({ color: 0xfff4d6, toneMapped: false });
-  const exit = new THREE.Mesh(new THREE.PlaneGeometry(10, CEIL), exitMat);
-  exit.rotation.y = -Math.PI / 2;
-  exit.position.set(length + 8, CEIL / 2, -0.5);
-  scene.add(exit);
-  const exitLight = new THREE.PointLight(0xfff0c8, 60, 30, 1.4);
-  exitLight.position.set(length + 4, 3.5, 1);
-  scene.add(exitLight);
-  // 출구 앞 바닥에 "출구" 표시 블록(흰 대리석)
-  for (const y of [0.5, 1.5, 2.5]) for (const s of [-1, 1]) {
-    const b = mesh(box, tileMat('marble', 3, 1));
-    b.position.set(length + 7.5, y, s * 2.5 - 0.5);
-    scene.add(b);
-  }
+  // ── 동굴의 끝: 막힌 바위벽 + 검게 물든 "?" 돌하르방 ─────────
+  const END_WALL = length + 10;
+  const endCells = [];
+  for (let y = 0; y < CEIL; y++) for (let z = -2; z <= 1; z++) for (let k = 0; k < 3; k++) endCells.push([END_WALL + k + 0.5, y + 0.5, z]);
+  blocks(scene, tileMat('rock', 3, 1, { color: 0x6a6270 }), endCells);
+  const STATUE_X = length + 6;
+  const statue = jejuHareubang();
+  statue.blacken(1);
+  lowPoly(statue.root);
+  const SCALE = 2.3;
+  const STATUE_Y = 1.25 * SCALE; // 발바닥이 바닥(y=0)에 닿는 높이
+  const statueRoot = new THREE.Group();
+  statueRoot.position.set(STATUE_X, -7, -0.6);
+  statue.root.scale.setScalar(SCALE);
+  statue.root.rotation.y = -Math.PI / 4; // 귤봇과 화면 사이를 바라봄
+  statueRoot.add(statue.root);
+  statueRoot.visible = false;
+  scene.add(statueRoot);
+  const question = questionSprite();
+  question.scale.setScalar(0.001);
+  scene.add(question);
+  const statueGlow = new THREE.PointLight(0x9a4ad0, 0, 14, 1.6);
+  statueGlow.position.set(STATUE_X - 1.5, 3, 2);
+  scene.add(statueGlow);
+  let reveal = -1; // 나타나는 연출 진행(초), -1 이면 아직
 
-  // 뒤쫓는 용암 벽(화면 왼쪽 가장자리에서 끓어오름)
-  const chaseTex = lavaTexture();
-  chaseTex.repeat.set(2, 6);
-  const chase = mesh(new THREE.BoxGeometry(3, CEIL + 2, 5), new THREE.MeshBasicMaterial({ map: chaseTex, toneMapped: false }), { cast: false });
-  chase.position.y = CEIL / 2 - 1;
-  scene.add(chase);
-  const chaseLight = new THREE.PointLight(0xff5a10, 50, 14, 1.5);
-  chaseLight.position.set(0, 2.5, 1.5);
+  // ── 뒤쫓는 용암: 천장에서 쏟아져 내려와 바닥을 따라 밀려옴 ─────
+  const fallTex = lavaTexture();
+  fallTex.repeat.set(2, 7);
+  const fallMat = new THREE.MeshBasicMaterial({ map: fallTex, toneMapped: false });
+  const lavaFall = mesh(new THREE.BoxGeometry(2.4, CEIL, 4.4), fallMat, { cast: false });
+  lavaFall.position.set(0, CEIL / 2, -0.4);
+  scene.add(lavaFall);
+  const floodTex = lavaTexture();
+  floodTex.repeat.set(3, 4);
+  const floodMat = new THREE.MeshBasicMaterial({ map: floodTex, toneMapped: false });
+  const FLOOD = 1.2; // 쏟아진 곳에서 앞으로 밀려온 길이
+  const flood = mesh(new THREE.BoxGeometry(FLOOD, 0.55, 4.4), floodMat, { cast: false });
+  flood.position.set(0, 0.22, -0.4);
+  scene.add(flood);
+  const lip = mesh(new THREE.BoxGeometry(0.7, 0.32, 4.4), floodMat, { cast: false }); // 밀려오는 앞머리
+  lip.position.set(0, 0.11, -0.4);
+  scene.add(lip);
+  const chaseLight = new THREE.PointLight(0xff5a10, 60, 16, 1.5);
+  chaseLight.position.set(0, 2.5, 2);
   scene.add(chaseLight);
-  const GAP = 3.4; // 귤봇 뒤 거리(화면 왼쪽 끝에 살짝 보임)
+  const GAP = 1.5; // 귤봇 뒤 앞머리까지 거리(바로 뒤까지 밀려옴)
   let gap = GAP;
   let surge = 0;
+  let stopped = false;
+  let frontX = 0;
 
   return {
     tangerines,
+    statueX: STATUE_X,
     take(i) { tangerines[i].visible = false; },
-    reset() { for (const g of tangerines) g.visible = true; surge = 0; gap = GAP; },
+    reset() {
+      for (const g of tangerines) g.visible = true;
+      surge = 0;
+      gap = GAP;
+      stopped = false;
+      reveal = -1;
+      statueRoot.visible = false;
+      statueRoot.position.y = -7;
+      question.scale.setScalar(0.001);
+      statueGlow.intensity = 0;
+    },
     surge() { surge = 1; },
-    update(dt, t, heroX) {
+    // 동굴 끝: 용암은 멈추고, 돌하르방이 땅에서 솟아오름
+    revealStatue() { stopped = true; reveal = 0; statueRoot.visible = true; },
+    get revealTime() { return reveal; },
+    statueHead: () => new THREE.Vector3(STATUE_X, STATUE_Y + 1.1 * SCALE, -0.6),
+    update(dt, t, heroX, particles) {
       lavaTex.offset.set(t * 0.12, t * 0.07);
-      chaseTex.offset.set(t * 0.05, -t * 0.25);
+      fallTex.offset.set(t * 0.05, t * 0.9); // 아래로 쏟아짐
+      floodTex.offset.set(-t * 0.6, t * 0.05); // 앞으로 밀려옴
       surge = Math.max(0, surge - dt * 0.6);
-      const want = GAP - surge * 1.3;
-      gap += (want - gap) * Math.min(1, dt * 4);
-      chase.position.x = heroX - gap - 1.5;
-      chaseLight.position.x = heroX - gap + 0.8;
-      chaseLight.intensity = 40 + Math.sin(t * 9) * 8 + surge * 40;
+      if (!stopped) {
+        const want = GAP - surge * 0.9;
+        gap += (want - gap) * Math.min(1, dt * 4);
+        frontX = heroX - gap;
+      }
+      lip.position.x = frontX - 0.35 + Math.sin(t * 6) * 0.08;
+      flood.position.x = frontX - 0.7 - FLOOD / 2;
+      lavaFall.position.x = frontX - 0.7 - FLOOD - 1.0;
+      chaseLight.position.x = frontX - 0.5;
+      chaseLight.intensity = (stopped ? 30 : 55) + Math.sin(t * 9) * 10 + surge * 40;
+      if (particles && Math.random() < (stopped ? 0.2 : 0.6)) {
+        // 앞머리에서 튀는 용암 방울, 쏟아지는 곳의 불티
+        particles.burst(new THREE.Vector3(frontX - 0.3, 0.4, 0.3 + Math.random()), { count: 1, color: [0xffdc5a, 0xff8c1e], speed: 1.2, up: 3, life: 0.5, size: 0.9, gravity: 10 });
+        particles.burst(new THREE.Vector3(lavaFall.position.x + 1.2, 1 + Math.random() * 5, 1.8), { count: 1, color: [0xffb040, 0xff6a1a], speed: 0.6, up: -1, life: 0.6, size: 0.8, gravity: 4 });
+      }
+      // 돌하르방 등장: 흔들리며 솟아오름(0~2.2초) → "?" 펑
+      if (reveal >= 0) {
+        reveal += dt;
+        const k = Math.min(1, reveal / 2.2);
+        const e = 1 - (1 - k) ** 3;
+        statueRoot.position.y = -7 + (STATUE_Y + 7) * e;
+        statueRoot.position.x = STATUE_X + (k < 1 ? Math.sin(reveal * 40) * 0.06 : 0);
+        statueGlow.intensity = 25 * e + Math.sin(t * 3) * 4 * e;
+        if (particles && k < 1 && Math.random() < 0.8) {
+          particles.burst(new THREE.Vector3(STATUE_X + (Math.random() - 0.5) * 3, 0.2, -0.6 + (Math.random() - 0.5) * 2), { count: 2, color: [0x1a0f22, 0x3a1a4a, 0x8a8494], speed: 2.5, up: 4, life: 0.8, size: 1.4, gravity: 3 });
+        }
+        const pop = Math.min(1, Math.max(0, (reveal - 2.3) / 0.35));
+        const back = 1 + 2.7 * (pop - 1) ** 3 + 1.7 * (pop - 1) ** 2;
+        question.scale.setScalar(Math.max(0.001, back * 1.6));
+        // 배 앞(귤봇과 화면 쪽)에 "?"
+        question.position.copy(statueRoot.position).add(new THREE.Vector3(-1.0, -0.7 + Math.sin(t * 3) * 0.08, 1.5));
+      }
       // 매달린 바위 밑을 지나는 중이면 바위를 반투명하게
       const under = course.hangs.some((g) => heroX > g.x0 - 1.2 && heroX < g.x1 + 0.6);
       hangFade += ((under ? 0.35 : 1) - hangFade) * Math.min(1, dt * 12);
@@ -186,6 +256,5 @@ export function buildCave(scene, course) {
         g.rotation.y = t * 2.5 + g.userData.phase;
       }
     },
-    chaseX: () => chase.position.x + 1.5,
   };
 }

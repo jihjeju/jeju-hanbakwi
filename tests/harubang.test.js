@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   makeCourse, speedAt, inPit, supportBelow, hitObstacle, newRunner, stepRunner,
-  LENGTH, MAX_HP, JUMP_V, GRAVITY, HANG_Y, PLATFORM_Y, INVINCIBLE,
+  LENGTH, DISPLAY_LENGTH, displayDist, MAX_HP, JUMP_V, GRAVITY, HANG_Y, PLATFORM_Y, INVINCIBLE,
 } from '../bosses/harubang/logic.js';
 
 const DT = 1 / 60;
@@ -13,11 +13,28 @@ function run(c, seconds, input = () => ({}), s = newRunner()) {
   return { s, events };
 }
 
-describe('용암을 피해라: 속도', () => {
-  it('처음엔 7m/s, 출구 가까이 13m/s', () => {
+describe('용암을 피해라: 속도·거리', () => {
+  it('처음엔 7, 끝 가까이 13', () => {
     expect(speedAt(0)).toBe(7);
     expect(speedAt(LENGTH)).toBe(13);
     expect(speedAt(LENGTH / 2)).toBeGreaterThan(7);
+  });
+  it('안 맞고 달리면 약 60초에 끝(7416 M)에 닿는다', () => {
+    const { s, events } = run(empty({ length: LENGTH }), 62);
+    const r = newRunner();
+    let t = 0;
+    while (!r.finished && t < 70) { stepRunner(r, {}, DT, empty({ length: LENGTH })); t += DT; }
+    expect(t).toBeGreaterThan(59);
+    expect(t).toBeLessThan(61);
+    expect(events).toContain('finish');
+    expect(s.x).toBe(LENGTH); // 끝에서 멈춤
+    expect(displayDist(s.x)).toBe(DISPLAY_LENGTH);
+  });
+  it('화면 거리는 0 ~ 7416 M', () => {
+    expect(DISPLAY_LENGTH).toBe(7416);
+    expect(displayDist(0)).toBe(0);
+    expect(displayDist(LENGTH / 2)).toBe(3708);
+    expect(displayDist(LENGTH * 2)).toBe(7416);
   });
 });
 
@@ -46,7 +63,7 @@ describe('용암을 피해라: 코스', () => {
     for (let i = 1; i < all.length; i++) expect(all[i].x0).toBeGreaterThanOrEqual(all[i - 1].x1);
   });
   it('장애물·감귤이 충분히 있다', () => {
-    expect(c.blocks.length + c.hangs.length + c.pits.length).toBeGreaterThan(40);
+    expect(c.blocks.length + c.hangs.length + c.pits.length).toBeGreaterThan(30);
     expect(c.tangerines.length).toBeGreaterThan(100);
   });
 });
@@ -137,12 +154,13 @@ describe('용암을 피해라: 달리기', () => {
     expect(s.dead).toBe(true);
     expect(events.filter((e) => e === 'hurt').length).toBe(MAX_HP);
   });
-  it('감귤을 줍고, 출구에 닿으면 성공', () => {
+  it('감귤을 줍고, 끝에 닿으면 멈춘다', () => {
     const c = empty({ length: 30, tangerines: [{ x: 6, y: 0.6 }, { x: 9, y: 3 }] });
     const { s, events } = run(c, 5);
     expect(s.tangerines).toBe(1); // 높이 있는 건 못 주움
     expect(events).toContain('finish');
     expect(s.finished).toBe(true);
+    expect(s.x).toBe(30);
   });
 });
 

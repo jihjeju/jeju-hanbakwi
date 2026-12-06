@@ -4,7 +4,7 @@ import { createStage } from '../../src/shared/stage.js';
 import { createHud } from '../../src/shared/hud.js';
 import { createHero, preloadHero } from '../../src/shared/hero.js';
 import { sfx, toggleMute } from '../../src/shared/engine/audio.js';
-import { makeCourse, newRunner, stepRunner, MAX_HP, LENGTH } from './logic.js';
+import { makeCourse, newRunner, stepRunner, MAX_HP, LENGTH, DISPLAY_LENGTH, displayDist } from './logic.js';
 import { buildCave } from './cave.js';
 import './style.css';
 
@@ -28,7 +28,7 @@ scene.add(hero.root);
 const info = document.createElement('div');
 info.className = 'run-info';
 info.innerHTML = `
-  <div class="run-progress"><div class="run-fill"></div><span class="run-bot">🤖</span><span class="run-exit">출구</span></div>
+  <div class="run-progress"><div class="run-fill"></div><span class="run-bot">🤖</span><span class="run-exit">끝</span></div>
   <div class="run-nums"><span class="run-dist">0 m</span><span class="run-tang">🍊 0</span></div>`;
 document.body.appendChild(info);
 const $dist = info.querySelector('.run-dist');
@@ -37,7 +37,8 @@ const $fill = info.querySelector('.run-fill');
 const $bot = info.querySelector('.run-bot');
 
 let s = newRunner();
-let mode = 'ready'; // ready → play ⇄ paused → dead | clear
+let mode = 'ready'; // ready → play ⇄ paused → dead | ending(동굴 끝 연출) → clear
+let endT = 0; // 동굴 끝 연출이 시작된 뒤 지난 시간
 let flip = 0; // 2단 점프 공중제비(0~1)
 
 // ── 입력: 점프(Space·↑·W·클릭·점프 버튼), 슬라이드(↓·S·J·K·슬라이드 버튼, 누르고 있기) ──
@@ -49,10 +50,21 @@ window.addEventListener('keydown', (e) => {
   if (e.code === 'ArrowUp' || e.code === 'KeyW') jumpPressed = true;
   if (e.code === 'ArrowDown' || e.code === 'KeyS') slidePressed = true;
 });
-world.renderer.domElement.addEventListener('pointerdown', (e) => {
+// 마우스: 왼쪽 클릭 = 점프, 오른쪽 클릭(누르고 있기) = 슬라이드
+let rightHeld = false;
+const canvas = world.renderer.domElement;
+canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+canvas.addEventListener('pointerdown', (e) => {
+  if (e.pointerType === 'mouse' && e.button === 2) {
+    slidePressed = true;
+    rightHeld = true;
+    return;
+  }
   if (e.pointerType === 'mouse' && e.button !== 0) return;
   jumpPressed = true;
 });
+window.addEventListener('pointerup', (e) => { if (e.button === 2) rightHeld = false; });
+window.addEventListener('blur', () => { rightHeld = false; });
 input.onAction((a) => {
   if (a === 'jump') jumpPressed = true;
   if (a === 'punch') slidePressed = true; // J·K, 게임패드 X·B, 터치 슬라이드 버튼
@@ -66,7 +78,7 @@ slideBtn.addEventListener('touchstart', () => { touchSlide = true; });
 slideBtn.addEventListener('touchend', () => { touchSlide = false; });
 slideBtn.addEventListener('touchcancel', () => { touchSlide = false; });
 const slideHeld = () => input.keys.has('ArrowDown') || input.keys.has('KeyS') || input.keys.has('KeyJ') || input.keys.has('KeyK')
-  || touchSlide || !!input.pad?.buttons[1]?.pressed || !!input.pad?.buttons[2]?.pressed;
+  || touchSlide || rightHeld || !!input.pad?.buttons[1]?.pressed || !!input.pad?.buttons[2]?.pressed;
 
 // ── 화면 흐름 ────────────────────────────────────────
 const toSelect = () => { location.href = '../../index.html#select'; };
@@ -74,6 +86,7 @@ const toSelect = () => { location.href = '../../index.html#select'; };
 const START_AT = Number(new URLSearchParams(location.search).get('at')) || 0;
 function reset() {
   s = newRunner();
+  endT = 0;
   if (START_AT) s.x = START_AT;
   cave.reset();
   flip = 0;
@@ -89,7 +102,7 @@ function start() {
   hud.hideCard();
   mode = 'play';
   sfx.start();
-  hud.toast('달려라 귤봇! 용암을 피해 출구까지!', 1800);
+  hud.toast(`달려라 귤봇! 용암을 피해 ${DISPLAY_LENGTH} M 끝까지!`, 1800);
 }
 function togglePause() {
   if (mode === 'play') {
@@ -97,7 +110,7 @@ function togglePause() {
     hud.card({
       kicker: '잠깐 멈춤',
       title: '쉬는 중',
-      sub: `${Math.floor(s.x)} m 달렸어요.`,
+      sub: `${displayDist(s.x)} M 달렸어요.`,
       buttons: [
         { label: '계속 달리기', primary: true, onClick: start },
         { label: '← 보스 고르기', onClick: toSelect },
@@ -113,14 +126,26 @@ function showReady() {
     kicker: '만장굴',
     title: '용암을 피해라',
     sub: '귤봇이 저절로 달려요. 용암이 뒤쫓아 와요!<br/>'
-      + '<b>점프</b> Space · ↑ · 클릭 (공중에서 한 번 더 = 2단 점프)<br/>'
-      + '<b>슬라이드</b> ↓ · S 누르고 있기 — 매달린 바위 밑으로<br/>'
-      + `감귤을 모으며 ${LENGTH} m 앞 출구까지 살아남으세요.`,
+      + '<b>점프</b> Space · ↑ · 왼쪽 클릭 (공중에서 한 번 더 = 2단 점프)<br/>'
+      + '<b>슬라이드</b> 오른쪽 클릭 · ↓ · S 누르고 있기 — 매달린 바위 밑으로<br/>'
+      + `감귤을 모으며 ${DISPLAY_LENGTH} M, 동굴 끝까지 살아남으세요.`,
     buttons: [
       { label: '달리기 시작!', primary: true, onClick: start },
       { label: '← 보스 고르기', onClick: toSelect },
     ],
   });
+}
+// 동굴 끝에 닿음: 귤봇이 멈추고, 용암도 멈추고, 검게 물든 "?" 돌하르방이 솟아오름 → 잠시 뒤 카드
+function reachEnd() {
+  mode = 'ending';
+  endT = 0;
+  hero.run(false);
+  hero.land(0);
+  flip = 0;
+  cave.revealStatue();
+  sfx.roar();
+  stage.shake(0.5);
+  hud.toast(`${DISPLAY_LENGTH} M · 동굴의 끝`, 2000);
 }
 function finish(won) {
   mode = won ? 'clear' : 'dead';
@@ -129,11 +154,11 @@ function finish(won) {
   const best = Math.max(Number(localStorage.getItem('manjang-best') || 0), s.tangerines);
   if (won) localStorage.setItem('manjang-best', String(best));
   hud.card({
-    kicker: won ? '탈출 성공!' : '앗, 뜨거워!',
-    title: won ? '만장굴을 빠져나왔어요' : '용암에 잡혔어요',
+    kicker: won ? `${DISPLAY_LENGTH} M · 동굴의 끝` : '앗, 뜨거워!',
+    title: won ? '검게 물든 돌하르방이 나타났다!' : '용암에 잡혔어요',
     sub: won
-      ? `모은 감귤 <b>${s.tangerines}</b>개 · 남은 하트 ${'♥'.repeat(s.hp)}<br/>최고 기록 감귤 ${best}개`
-      : `${Math.floor(s.x)} m 까지 달렸어요 (출구까지 ${Math.max(0, Math.ceil(LENGTH - s.x))} m)<br/>모은 감귤 ${s.tangerines}개`,
+      ? `동굴 끝에서 무언가 기다리고 있었어요…<br/>모은 감귤 <b>${s.tangerines}</b>개 · 남은 하트 ${'♥'.repeat(s.hp)} · 최고 기록 감귤 ${best}개`
+      : `${displayDist(s.x)} M 까지 달렸어요 (끝까지 ${DISPLAY_LENGTH - displayDist(s.x)} M)<br/>모은 감귤 ${s.tangerines}개`,
     buttons: [
       { label: '다시 하기', primary: true, onClick: () => { mode = 'ready'; start(); } },
       { label: '← 보스 고르기', onClick: toSelect },
@@ -142,7 +167,7 @@ function finish(won) {
 }
 function updateInfo() {
   const k = Math.min(1, s.x / LENGTH);
-  $dist.textContent = `${Math.floor(Math.min(s.x, LENGTH))} m`;
+  $dist.textContent = `${displayDist(s.x)} M`;
   $tang.textContent = `🍊 ${s.tangerines}`;
   $fill.style.width = `${k * 100}%`;
   $bot.style.left = `${k * 100}%`;
@@ -181,7 +206,7 @@ function react(events) {
     } else if (e === 'dead') {
       finish(false);
     } else if (e === 'finish') {
-      finish(true);
+      reachEnd();
     }
   }
 }
@@ -226,13 +251,21 @@ stage.loop((dt, t) => {
   hero.root.visible = !(s.inv > 0 && mode === 'play' && Math.floor(t * 14) % 2 === 0);
   hero.update(mode === 'paused' ? 0 : dt, t);
 
-  cave.update(mode === 'paused' ? 0 : dt, t, s.x);
+  cave.update(mode === 'paused' ? 0 : dt, t, s.x, mode === 'paused' ? null : particles);
+  if (mode === 'ending') {
+    endT += dt;
+    hero.lookAt(cave.statueHead());
+    if (endT > 4.2) finish(true);
+  }
 
   // 카메라: 귤봇 오른쪽 앞을 넓게 보며 따라감, 높이 뛰면 살짝 따라 올라감
   camY += (2.5 + Math.max(0, s.y - 1.4) * 0.5 - camY) * Math.min(1, dt * 4);
-  camPos.set(s.x + 3.4, camY, 7.6);
+  // 동굴 끝에선 귤봇과 돌하르방이 함께 보이게 뒤로 물러남
+  const end = mode === 'ending' || (mode === 'clear' && s.finished) ? Math.min(1, endT / 1.5) : 0;
+  const ee = end * end * (3 - 2 * end);
+  camPos.set(s.x + 2.6 + ee * 0.8, camY + ee * 0.9, 7.6 + ee * 3.4);
   camera.position.copy(camPos);
-  camLook.set(s.x + 4.2, camY - 0.55, 0);
+  camLook.set(s.x + 3.6 + ee * 0.6, camY - 0.55 + ee * 1.0, 0);
   camera.lookAt(camLook);
   // 그림자가 귤봇 주변에 생기도록 햇빛도 따라감
   world.sun.target.position.set(s.x + 4, 0, 0);

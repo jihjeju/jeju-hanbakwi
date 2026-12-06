@@ -3,7 +3,11 @@
 //   - 단위: 블록 한 칸 = 1m. 바닥 윗면이 y = 0, 천장 아랫면이 y = CEIL.
 import { mulberry32 } from '../../src/shared/logic/scheduler.js';
 
-export const LENGTH = 800; // 동굴 출구까지 거리(m)
+// 동굴 끝까지 실제 거리(블록 칸 수). 보통 속도로 달리면 약 60초.
+export const LENGTH = 596;
+// 화면에 보여 주는 거리: 끝이 7416 M (블록 한 칸 ≈ 12.4 M)
+export const DISPLAY_LENGTH = 7416;
+export const displayDist = (x, length = LENGTH) => Math.round((Math.min(Math.max(x, 0), length) / length) * DISPLAY_LENGTH);
 export const MAX_HP = 3;
 export const CEIL = 7;
 export const GRAVITY = 34;
@@ -20,7 +24,7 @@ export const SLIDE_H = 0.55; // 슬라이드할 때 판정 키
 export const HANG_Y = 1.0; // 천장에 매달린 블록의 아랫면 높이(서 있으면 부딪힘, 슬라이드로 통과)
 export const PLATFORM_Y = 1.8; // 공중 발판 높이(한 번 점프로 올라감)
 
-// 달리기 속도(m/s): 처음 7 → 출구 가까이 13
+// 달리기 속도(칸/초): 처음 7 → 끝 가까이 13
 export function speedAt(x, length = LENGTH) {
   const k = Math.min(1, Math.max(0, x / (length * 0.9)));
   return 7 + 6 * k;
@@ -264,6 +268,7 @@ export function stepRunner(s, input, dt, c) {
     }
   }
   if (!s.dead && s.x >= c.length) {
+    s.x = c.length; // 동굴 끝에서 멈춤
     s.finished = true;
     ev.push('finish');
   }
