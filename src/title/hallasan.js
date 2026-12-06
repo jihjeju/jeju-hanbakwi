@@ -111,12 +111,12 @@ export function createHallasan({ anger = 1, trees = true } = {}) {
     eyes.push({ g: eye, pupil, brow, side: s });
   }
   const mouthMat = toy(0x2a1010, { rough: 0.4 });
-  const frown = mesh(new THREE.TorusGeometry(1.5, 0.32, 12, 32, Math.PI), mouthMat); // ∩
-  frown.position.set(0, -3.4, 0.2);
+  const frown = mesh(new THREE.TorusGeometry(1.5, 0.36, 12, 32, Math.PI), mouthMat); // ∩
+  frown.position.set(0, -3.4, 1.0); // 산 경사보다 앞으로 빼서 묻히지 않게
   face.add(frown);
-  const smile = mesh(new THREE.TorusGeometry(1.5, 0.32, 12, 32, Math.PI), mouthMat); // ∪
+  const smile = mesh(new THREE.TorusGeometry(1.7, 0.4, 12, 32, Math.PI), mouthMat); // ∪
   smile.rotation.z = Math.PI;
-  smile.position.set(0, -2.6, 0.2);
+  smile.position.set(0, -2.4, 1.1);
   face.add(smile);
   const cheekMat = new THREE.MeshStandardMaterial({ color: 0xff3a2a, emissive: 0xff2a1a, emissiveIntensity: 0.8, transparent: true, opacity: 0.55 });
   for (const s of [-1, 1]) {

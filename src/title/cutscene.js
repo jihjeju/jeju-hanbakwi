@@ -22,14 +22,7 @@ const PANELS = [
   [[0.46, 0.365], [1, 0.325], [1, 0.69], [0.55, 0.647]],
   [[0, 0.635], [1, 0.71], [1, 1], [0, 1]],
 ];
-const CAPTIONS = [
-  '평화롭던 어느 날, 검은 안개를 두른 악령이 한라산에 스며들었어요.',
-  '순하던 한라산이 불같이 화를 내기 시작했어요!',
-  '섬을 지키던 하얀 영혼들은 사방으로 흩어져 버렸고…',
-  '마을의 귤봇 친구들도 허둥지둥 도망쳤어요!',
-  '그때, 한 귤봇이 나타났어요. 흩어진 영혼을 모아 제주를 되찾으러!',
-];
-const DURATION = [5, 4, 4, 4, 5];
+const DURATION = [5, 4, 4, 4, 5.5];
 const BORDER = 4; // 칸 테두리 두께(px)
 
 const ease = {
@@ -385,16 +378,17 @@ function buildPanels(env) {
     const ground = mesh(new THREE.PlaneGeometry(80, 40), toy(0x6aa84a, { matte: true }));
     ground.rotation.x = -Math.PI / 2;
     P.scene.add(ground);
-    const path = mesh(new THREE.PlaneGeometry(80, 2.4), toy(0xc8b08a, { matte: true }));
+    const path = mesh(new THREE.PlaneGeometry(9, 40), toy(0xc8b08a, { matte: true })); // 앞뒤로 난 마을 길
     path.rotation.x = -Math.PI / 2;
-    path.position.set(0, 0.01, 0.6);
+    path.position.set(0.3, 0.01, -6);
     P.scene.add(path);
-    for (const [x, z, s] of [[-6, -3.5, 1.1], [-1.5, -4.2, 1], [3.5, -3.4, 1.15], [8, -4.4, 0.9]]) P.scene.add(house(x, z, s));
+    for (const [x, z, s] of [[-7, -4, 1.1], [-6.5, -10, 1], [7, -5, 1.15], [6.8, -11, 0.9], [-7.5, 1, 1], [7.5, 0.5, 1.05]]) P.scene.add(house(x, z, s));
     // 돌담
     const stone = toy(0x3e3a44, { flat: true, rough: 0.6 });
-    for (let i = 0; i < 24; i++) {
+    for (let i = 0; i < 40; i++) {
+      const side = i % 2 ? 1 : -1;
       const r = mesh(new THREE.DodecahedronGeometry(0.32, 0), stone);
-      r.position.set(-10 + i * 0.85, 0.25 + (i % 2) * 0.12, -1.6);
+      r.position.set(side * (5 + (i % 4 > 1 ? 0.12 : 0)), 0.25 + (i % 3) * 0.1, -16 + (i >> 1) * 0.85);
       r.rotation.set(i, i * 2, 0);
       P.scene.add(r);
     }
@@ -403,13 +397,17 @@ function buildPanels(env) {
     h.root.position.set(5, 0, -26);
     P.scene.add(h.root);
     const accents = [0x4fc3f7, 0xffd23f, 0x8bc34a, 0xff6f91, 0xb388ff];
+    // 마을 깊숙한 곳(뒤)에서 카메라 쪽(앞)으로 달려와 화면 밖으로 사라짐
+    const LANES = [-2.6, 1.8, -0.6, 3.2, 0.6];
     const friends = accents.map((c, i) => {
       const f = createHero({ accent: c });
-      f.root.rotation.y = -Math.PI / 2; // 오른쪽(+x)으로 달림
-      f.root.position.set(-9 + i * 3.6, 0, 0.3 + (i % 2) * 0.7);
-      f.root.scale.setScalar(0.95 + (i % 3) * 0.08);
+      f.root.rotation.y = Math.PI; // 얼굴이 카메라(+z) 쪽
+      f.lane = LANES[i];
+      f.delay = i * 0.55;
+      f.speed = 4.2 + (i % 3) * 0.6;
+      f.root.position.set(f.lane, 0, -12);
+      f.root.visible = false;
       f.run(true);
-      f.speed = 3.4 + (i % 3) * 0.5;
       P.scene.add(f.root);
       return f;
     });
@@ -423,24 +421,29 @@ function buildPanels(env) {
       balls.push(b);
     }
     let next = 0.4;
-    P.camera.position.set(0, 2, 10.5);
-    P.camera.lookAt(0, 1.1, -1);
+    P.camera.position.set(0.3, 2.6, 7.5);
+    P.camera.lookAt(0.3, 0.8, -4);
     panels.push({
       ...P,
       update(dt, t) {
         h.update(dt, t);
         for (const f of friends) {
-          f.root.position.x += f.speed * dt;
-          if (f.root.position.x > 11) f.root.position.x -= 22;
+          // 각자 출발 시간이 다르고, 화면 앞으로 빠져나가면 다시 뒤에서 출발
+          const cycle = 3.6;
+          const k = ((t - f.delay) % cycle + cycle) % cycle;
+          if (t < f.delay) { f.root.visible = false; continue; }
+          f.root.visible = true;
+          f.root.position.set(f.lane + Math.sin(k * 7 + f.lane) * 0.25, 0, -12 + k * f.speed);
           if (Math.random() < dt * 0.8) f.startle();
           f.update(dt, t + f.speed);
-          if (Math.random() < dt * 2) P.particles.burst(f.root.position.clone().add(new THREE.Vector3(0, 1.5, 0)), { count: 1, color: 0x7fd0ff, speed: 1, up: 2, life: 0.5, size: 0.8 });
+          if (Math.random() < dt * 2.5) P.particles.burst(f.root.position.clone().add(new THREE.Vector3(0, 1.5, 0)), { count: 1, color: 0x7fd0ff, speed: 1, up: 2, life: 0.5, size: 0.8 });
+          if (Math.random() < dt * 6) P.particles.burst(f.root.position, { count: 1, color: [0xc8b08a, 0xa89070], speed: 0.6, up: 0.8, life: 0.5, size: 0.9 });
         }
         if (t >= next) {
           next = t + 0.9 + Math.random() * 0.6;
           const b = balls.find((x) => !x.userData.alive);
           if (b) {
-            b.position.set(-8 + Math.random() * 16, 9, -3 - Math.random() * 3);
+            b.position.set((Math.random() < 0.5 ? -1 : 1) * (4 + Math.random() * 5), 9, -4 - Math.random() * 10);
             b.userData.v.set((Math.random() - 0.5) * 2, -2, 0);
             b.userData.alive = true;
             b.visible = true;
@@ -460,65 +463,133 @@ function buildPanels(env) {
     });
   }
 
-  // ⑤ 주인공 등장
+  // ⑤ 주인공 등장: 슈퍼히어로 착지
   {
-    const P = makePanelScene(env, [0x3a5aa0, 0xffb070]);
+    const P = makePanelScene(env, [0x2a3a80, 0xff9a5a]);
     const basalt = toy(0x2e2a33, { flat: true, rough: 0.45, clearcoat: 0.5 });
     const basaltTop = toy(0x4a4552, { flat: true, rough: 0.5 });
-    // 주인공이 내려설 발판: 가운데가 가장 높고(윗면 y=0) 바깥으로 갈수록 낮아짐
-    for (let q = -4; q <= 4; q++) {
-      for (let r = -1; r <= 1; r++) {
+    for (let q = -5; q <= 5; q++) {
+      for (let r = -2; r <= 1; r++) {
         const d = Math.abs(q) + Math.abs(r);
-        hexColumn(P.scene, q * 1.5 + (r % 2) * 0.75, r * 1.3, 1 - Math.min(0.8, d * 0.12), 0.86, basalt, basaltTop);
+        hexColumn(P.scene, q * 1.5 + (r % 2) * 0.75, r * 1.3, 1 - Math.min(0.8, d * 0.1), 0.86, basalt, basaltTop);
       }
     }
-    // 뒤쪽 큰 기둥(주인공을 가리지 않게 멀리, 양옆으로)
     for (let i = 0; i < 12; i++) {
       const s = i % 2 ? 1 : -1;
-      hexColumn(P.scene, s * (4.5 + (i % 6) * 1.7), -6 - (i % 3) * 2, 2.5 + (i % 4) * 1.3, 0.85, basalt, basaltTop);
+      hexColumn(P.scene, s * (4.5 + (i % 6) * 1.7), -7 - (i % 3) * 2, 2.5 + (i % 4) * 1.3, 0.85, basalt, basaltTop);
     }
     const h = createHallasan({ anger: 1, trees: false });
     h.root.scale.setScalar(0.4);
-    h.root.position.set(9, -1, -38);
+    h.root.position.set(9, -1, -40);
     P.scene.add(h.root);
     const hero = createHero();
     hero.root.rotation.y = Math.PI; // 얼굴이 카메라 쪽으로
     P.scene.add(hero.root);
-    const beamMat = new THREE.MeshBasicMaterial({ color: 0xfff0b0, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false });
-    const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 1.1, 16, 32, 1, true), beamMat);
-    beam.position.y = 8;
-    P.scene.add(beam);
-    let landed = false;
+    // 떨어질 때의 빛 꼬리
+    const trailMat = new THREE.MeshBasicMaterial({ color: 0xffd27a, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
+    const trail = new THREE.Mesh(new THREE.ConeGeometry(0.55, 6, 24, 1, true), trailMat);
+    P.scene.add(trail);
+    // 착지 충격파 고리
+    const ringMat = new THREE.MeshBasicMaterial({ color: 0xfff0c0, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false });
+    const ring = new THREE.Mesh(new THREE.RingGeometry(0.85, 1, 64), ringMat);
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.y = 0.04;
+    P.scene.add(ring);
+    const ring2 = ring.clone();
+    ring2.material = ringMat.clone();
+    P.scene.add(ring2);
+    // 땅 갈라짐(빛나는 금)
+    const crackMat = new THREE.MeshBasicMaterial({ color: 0xffa040, transparent: true, opacity: 0, depthWrite: false, toneMapped: false });
+    const cracks = new THREE.Group();
+    for (let i = 0; i < 9; i++) {
+      const len = 1.2 + (i % 3) * 0.7;
+      const c = new THREE.Mesh(new THREE.PlaneGeometry(0.09, len), crackMat);
+      c.rotation.x = -Math.PI / 2;
+      const a = (i / 9) * Math.PI * 2 + (i % 2) * 0.3;
+      c.rotation.z = -a;
+      c.position.set(Math.sin(a) * len * 0.5, 0.03, Math.cos(a) * len * 0.5);
+      cracks.add(c);
+    }
+    P.scene.add(cracks);
+    // 튀는 바위 파편
+    const debris = Array.from({ length: 14 }, () => {
+      const d = mesh(new THREE.DodecahedronGeometry(0.12 + Math.random() * 0.12, 0), basaltTop, { cast: false });
+      d.visible = false;
+      d.userData.v = new THREE.Vector3();
+      P.scene.add(d);
+      return d;
+    });
+    const IMPACT = 1.0;
+    let impacted = false;
     let cheered = false;
-    const camBase = new THREE.Vector3(0, 1.3, 5.4);
+    P.fx = { speed: 0, flash: 0, focus: new THREE.Vector3(0, 0.6, 0) };
     panels.push({
       ...P,
       update(dt, t) {
         h.update(dt, t);
-        beamMat.opacity = 0.45 * seg(t, 0, 0.6) * (1 - seg(t, 2.0, 2.8));
-        beam.scale.x = beam.scale.z = 0.8 + Math.sin(t * 10) * 0.05;
-        if (t < 1.6 && Math.random() < 0.6) P.particles.burst(new THREE.Vector3((Math.random() - 0.5) * 1.6, 3 + Math.random() * 4, 0), { count: 1, color: [0xfff0b0, 0xffd27a], speed: 0.4, up: 0.2, life: 0.8, size: 0.9, gravity: 1 });
-        const fall = ease.inOut(seg(t, 0.7, 1.5));
-        hero.root.position.y = (1 - fall) * 7 + 0.0;
-        hero.root.rotation.y = Math.PI + (1 - fall) * Math.PI * 2;
-        if (!landed && t >= 1.5) {
-          landed = true;
+        // 1) 하늘에서 내리꽂힘
+        const fall = seg(t, 0.45, IMPACT);
+        const y = t < IMPACT ? 16 * (1 - fall * fall) : 0;
+        hero.root.position.set(0, y, 0);
+        trail.visible = t < IMPACT + 0.1;
+        trail.position.set(0, y + 3.4, 0);
+        trailMat.opacity = t < IMPACT ? 0.55 * seg(t, 0.45, 0.6) : 0;
+        if (t > 0.45 && t < IMPACT && Math.random() < 0.9) P.particles.burst(hero.root.position.clone().add(new THREE.Vector3(0, 0.8, 0)), { count: 2, color: [0xffd27a, 0xffffff, 0xff8a1f], speed: 1, up: 2, life: 0.4, size: 1, gravity: -4 });
+        // 2) 쾅! 착지
+        if (!impacted && t >= IMPACT) {
+          impacted = true;
+          hero.land(1);
           sfx.slam();
-          P.particles.burst(new THREE.Vector3(0, 0.1, 0), { count: 30, color: [0xd8d0d8, 0xb8a8b0, 0xfff0b0], speed: 5, up: 2, life: 0.8, size: 1.4, flat: true });
+          sfx.boom();
+          P.particles.burst(new THREE.Vector3(0, 0.1, 0), { count: 50, color: [0xd8d0d8, 0xb8a8b0, 0xfff0b0], speed: 7, up: 2, life: 1.1, size: 1.8, flat: true });
+          P.particles.burst(new THREE.Vector3(0, 0.3, 0), { count: 30, color: [0xffd27a, 0xff8a1f, 0xffffff], speed: 5, up: 6, life: 0.8, size: 1.1 });
+          for (const d of debris) {
+            d.visible = true;
+            d.position.set((Math.random() - 0.5) * 0.6, 0.2, (Math.random() - 0.5) * 0.6);
+            const a = Math.random() * Math.PI * 2;
+            d.userData.v.set(Math.cos(a) * (2 + Math.random() * 3), 4 + Math.random() * 4, Math.sin(a) * (2 + Math.random() * 3));
+          }
         }
-        const squash = landed ? Math.exp(-(t - 1.5) * 6) * Math.cos((t - 1.5) * 18) * 0.3 : 0;
+        const since = t - IMPACT;
+        for (const d of debris) {
+          if (!d.visible) continue;
+          d.userData.v.y -= 16 * dt;
+          d.position.addScaledVector(d.userData.v, dt);
+          d.rotation.x += dt * 8;
+          if (d.position.y < 0.05) { d.position.y = 0.05; d.userData.v.multiplyScalar(0.3); d.userData.v.y = Math.abs(d.userData.v.y) * 0.4; }
+        }
+        // 충격파·갈라짐
+        if (impacted) {
+          const k1 = seg(since, 0, 0.6);
+          ring.scale.setScalar(0.5 + ease.out(k1) * 7);
+          ringMat.opacity = 0.9 * (1 - k1);
+          const k2 = seg(since, 0.12, 0.9);
+          ring2.scale.setScalar(0.5 + ease.out(k2) * 5);
+          ring2.material.opacity = 0.6 * (1 - k2) * (k2 > 0 ? 1 : 0);
+          crackMat.opacity = Math.min(1, since * 8) * (1 - seg(since, 1.5, 3.5));
+          cracks.scale.setScalar(ease.out(seg(since, 0, 0.25)));
+        }
+        // 착지 순간 꾹 눌렸다가 퉁
+        const squash = impacted ? Math.exp(-since * 7) * Math.cos(since * 20) * 0.35 : 0;
         hero.root.scale.set(1 + squash * 0.6, 1 - squash, 1 + squash * 0.6);
-        if (!cheered && t >= 2.2) {
+        // 3) 천천히 일어나 만세
+        if (impacted && since > 1.3) hero.land(0);
+        if (!cheered && since > 2.0) {
           cheered = true;
           hero.armsUp(1);
           sfx.win();
-          P.particles.burst(new THREE.Vector3(0, 1.6, 0), { count: 40, color: [0xffd23f, 0xff8a1f, 0xffffff, 0x7fd6ff], speed: 4, up: 5, life: 1.3, size: 1.2, gravity: 5 });
+          P.particles.burst(new THREE.Vector3(0, 1.6, 0), { count: 50, color: [0xffd23f, 0xff8a1f, 0xffffff, 0x7fd6ff], speed: 5, up: 6, life: 1.4, size: 1.3, gravity: 5 });
         }
         hero.update(dt, t);
-        const shake = landed && t < 1.8 ? 0.15 : 0;
-        const push = ease.out(seg(t, 1.5, 4.5));
-        P.camera.position.set(camBase.x + (Math.random() - 0.5) * shake, camBase.y + (Math.random() - 0.5) * shake, camBase.z - push * 1.2);
-        P.camera.lookAt(0, 0.9 + push * 0.1, 0);
+        // 2D 효과(집중선·번쩍임) 세기
+        P.fx.speed = t < 0.45 ? 0 : t < IMPACT ? 0.9 : 0.9 * (1 - seg(since, 0.3, 1.6));
+        P.fx.flash = impacted ? Math.max(0, 1 - since * 7) : 0;
+        // 카메라: 낮은 앵글로 올려다봄, 착지 때 크게 흔들림
+        const shake = impacted ? 0.35 * Math.exp(-since * 5) : 0;
+        const look = t < IMPACT ? 2.5 + (1 - fall) * 3 : 1.0;
+        const push = ease.out(seg(since, 0.2, 4));
+        P.camera.position.set((Math.random() - 0.5) * shake, 0.7 + (Math.random() - 0.5) * shake, 5.6 - push * 1.3);
+        P.camera.lookAt(0, look, 0);
       },
     });
   }
@@ -575,16 +646,17 @@ export function playCutscene(stage, { onDone } = {}) {
   const comp = new THREE.Scene();
   const compCam = new THREE.OrthographicCamera(0, 1, 0, -1, -10, 10);
   const flat = (color, opacity = 1) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthTest: false, depthWrite: false, toneMapped: false, side: THREE.DoubleSide });
-  const backdrop = new THREE.Mesh(polyGeometry(), flat(0x12080e, lowEnd ? 1 : 0.62));
+  const backdrop = new THREE.Mesh(polyGeometry(), flat(0xffffff)); // 만화가 나오는 동안 뒤는 흰 배경
   const pageBorder = new THREE.Mesh(polyGeometry(), flat(0x1a1420));
-  const page = new THREE.Mesh(polyGeometry(), flat(0xfffaf0));
+  const PAPER = 0xfff3c8; // 연한 노란 만화 종이
+  const page = new THREE.Mesh(polyGeometry(), flat(PAPER));
   const whole = new THREE.Mesh(polyGeometry(), flat(0x1a1420)); // 갈라지기 전의 큰 네모 테두리
-  const wholeIn = new THREE.Mesh(polyGeometry(), flat(0xfffaf0));
+  const wholeIn = new THREE.Mesh(polyGeometry(), flat(PAPER));
   [backdrop, pageBorder, page, whole, wholeIn].forEach((m, i) => { m.renderOrder = i; m.frustumCulled = false; comp.add(m); });
   const views = panels.map((p, i) => {
     const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: lowEnd ? 0 : 4 });
     const outline = new THREE.Mesh(polyGeometry(), flat(0x1a1420));
-    const fill = new THREE.Mesh(polyGeometry(), new THREE.MeshBasicMaterial({ color: 0xfffaf0, transparent: true, depthTest: false, depthWrite: false, side: THREE.DoubleSide }));
+    const fill = new THREE.Mesh(polyGeometry(), new THREE.MeshBasicMaterial({ color: PAPER, transparent: true, depthTest: false, depthWrite: false, side: THREE.DoubleSide }));
     outline.renderOrder = 10 + i * 2;
     fill.renderOrder = 11 + i * 2;
     outline.frustumCulled = fill.frustumCulled = false;
@@ -596,16 +668,15 @@ export function playCutscene(stage, { onDone } = {}) {
   const root = document.createElement('div');
   root.className = 'comic';
   root.innerHTML = `
-    ${CAPTIONS.map((c, i) => `<div class="comic-cap" data-i="${i}">${c}</div>`).join('')}
-    <div class="comic-shout">제주를<br/>찾아서!</div>
+    <div class="comic-fx"><div class="fx-speed"></div><div class="fx-flash"></div></div>
     <button class="comic-skip" type="button">건너뛰기 ▶▶</button>
-    <div class="comic-hint">화면을 누르면 다음 장면</div>
     <button class="comic-go primary" type="button">모험 시작! ▶</button>`;
   document.body.appendChild(root);
-  const caps = [...root.querySelectorAll('.comic-cap')];
-  const shout = root.querySelector('.comic-shout');
   const goBtn = root.querySelector('.comic-go');
-  const hint = root.querySelector('.comic-hint');
+  const fxEl = root.querySelector('.comic-fx');
+  const fxSpeed = root.querySelector('.fx-speed');
+  const fxFlash = root.querySelector('.fx-flash');
+  const ndc = new THREE.Vector3();
 
   let t = 0; // 전체 시간
   const SPLIT = 0.9; // 큰 네모가 5칸으로 갈라지는 시간
@@ -624,7 +695,6 @@ export function playCutscene(stage, { onDone } = {}) {
   function start(i) {
     cur = i;
     startedAt[i] = t;
-    caps[i].classList.add('show');
     sfx.whoosh();
   }
   function finish() {
@@ -668,8 +738,7 @@ export function playCutscene(stage, { onDone } = {}) {
     if (cur < 0 && t >= SPLIT) start(0);
     if (cur >= 0 && cur < panels.length - 1 && t - startedAt[cur] >= DURATION[cur]) start(cur + 1);
     const last = cur === panels.length - 1;
-    if (last && t - startedAt[cur] > 2.6) shout.classList.add('show');
-    if (last && t - startedAt[cur] > DURATION[cur]) { goBtn.classList.add('show'); hint.classList.add('hide'); }
+    if (last && t - startedAt[cur] > DURATION[cur]) goBtn.classList.add('show');
 
     const L = layout();
     compCam.left = 0; compCam.right = L.W; compCam.top = 0; compCam.bottom = -L.H;
@@ -732,24 +801,19 @@ export function playCutscene(stage, { onDone } = {}) {
           v.fill.material.needsUpdate = true;
         }
       }
-      // 말풍선 위치: 칸의 왼쪽 위 꼭짓점 근처
-      const c = caps[i];
-      const [x0, y0] = sp[0];
-      c.style.left = `${x0 + 14}px`;
-      c.style.top = `${y0 + 12}px`;
-      c.style.maxWidth = `${Math.max(130, v.bbox.w * 0.46)}px`;
+      // 마지막 칸의 2D 효과: 칸 모양으로 잘라 집중선·번쩍임을 겹침
+      if (i === 4 && p.fx) {
+        fxEl.style.clipPath = `polygon(${sp.map(([x, y]) => `${x}px ${y}px`).join(',')})`;
+        ndc.copy(p.fx.focus).project(p.camera);
+        const fx = v.bbox.x + ((ndc.x + 1) / 2) * v.bbox.w;
+        const fy = v.bbox.y + ((1 - ndc.y) / 2) * v.bbox.h;
+        fxSpeed.style.setProperty('--fx', `${fx}px`);
+        fxSpeed.style.setProperty('--fy', `${fy}px`);
+        fxSpeed.style.opacity = active ? p.fx.speed : 0;
+        fxFlash.style.opacity = active ? p.fx.flash : 0;
+      }
     });
-    // 외침: 마지막 칸 오른쪽
-    const p5 = PANELS[4].map(([x, y]) => [L.px + x * L.pw, L.py + y * L.ph]);
-    shout.style.left = `${p5[2][0] - Math.min(260, L.pw * 0.3)}px`;
-    shout.style.top = `${(p5[1][1] + p5[2][1]) / 2 - 40}px`;
-
-    // 배경(첫 화면 장면)을 먼저 그리고 그 위에 페이지를 덮음
-    if (!lowEnd) world.render();
-    const ac = renderer.autoClear;
-    renderer.autoClear = lowEnd;
     renderer.render(comp, compCam);
-    renderer.autoClear = ac;
   }
 
   stage.setRender((dt) => draw(dt));

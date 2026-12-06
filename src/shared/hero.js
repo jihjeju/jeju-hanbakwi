@@ -12,6 +12,7 @@ import { toy, mesh } from './engine/materials.js';
 //   hero.lookAt(worldPos)       // 고개를 그쪽으로
 //   hero.armsUp(1)              // 두 팔 번쩍(만세) 유지, 0 이면 내림
 //   hero.run(true)              // 허둥지둥 달리기 모션
+//   hero.land(1)                // 슈퍼히어로 착지 자세(웅크리고 한 주먹은 땅에), 0 이면 일어섬
 //   createHero({ accent: 0x4fc3f7 }) // 귀·신발·배낭 색을 바꾼 친구 귤봇
 
 export function createHero({ accent = 0xff8a1f } = {}) {
@@ -122,6 +123,8 @@ export function createHero({ accent = 0xff8a1f } = {}) {
   let up = 0;
   let upTarget = 0;
   let running = false;
+  let landV = 0;
+  let landTarget = 0;
   const lookTarget = new THREE.Vector3();
   let looking = false;
   const tmp = new THREE.Vector3();
@@ -139,6 +142,9 @@ export function createHero({ accent = 0xff8a1f } = {}) {
     run(on = true) {
       running = on;
     },
+    land(v = 1) {
+      landTarget = v;
+    },
     lookAt(worldPos) {
       lookTarget.copy(worldPos);
       looking = true;
@@ -151,7 +157,9 @@ export function createHero({ accent = 0xff8a1f } = {}) {
       const breathe = Math.sin(t * 2.4) * 0.015;
       const stride = running ? Math.abs(Math.sin(t * 14)) * 0.12 : 0;
       body.position.y = breathe + Math.sin(hop * Math.PI) * 0.22 + stride;
-      body.rotation.x = running ? -0.28 : 0;
+      landV += (landTarget - landV) * Math.min(1, dt * (landTarget > landV ? 30 : 3));
+      body.rotation.x = (running ? -0.28 : 0) - landV * 0.55;
+      body.position.y -= landV * 0.3;
       body.scale.set(1 + breathe * 0.6, 1 - breathe * 0.6, 1 + breathe * 0.6);
       // 팔: 평소엔 살랑, 놀라면 번쩍
       for (const a of arms) {
@@ -159,6 +167,12 @@ export function createHero({ accent = 0xff8a1f } = {}) {
         const raise = Math.max(startle, up);
         a.g.rotation.z = THREE.MathUtils.lerp(idle, a.side * 2.6, raise) + (up > 0.5 ? Math.sin(t * 6 + a.side) * 0.08 : 0);
         a.g.rotation.x = -startle * 0.4 + (running ? Math.sin(t * 14 + a.side * 1.6) * 0.9 : 0);
+        if (landV > 0.01) {
+          // 오른팔: 앞으로 뻗어 주먹을 땅에 / 왼팔: 뒤로 쭉
+          const fist = a.side > 0;
+          a.g.rotation.x = THREE.MathUtils.lerp(a.g.rotation.x, fist ? 0.75 : -1.1, landV);
+          a.g.rotation.z = THREE.MathUtils.lerp(a.g.rotation.z, fist ? 0.15 : a.side * 1.1, landV);
+        }
       }
       // 안테나 잎 흔들림
       antenna.rotation.z = Math.sin(t * 5) * 0.12 + startle * Math.sin(t * 30) * 0.3;
