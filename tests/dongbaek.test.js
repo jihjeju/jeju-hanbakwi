@@ -25,8 +25,8 @@ const hold = (secs) => (s) => ({ held: s.t < secs }); // 처음 secs 초 누르�
 const holdFor = (secs) => { let t0 = null; return (s) => { t0 ??= s.t; return { held: s.t - t0 < secs }; }; };
 
 describe('오름을 오르다: 점프 힘', () => {
-  it('누르는 시간 3초 동안 5단계', () => {
-    expect(MAX_CHARGE).toBe(3);
+  it('누르는 시간 2초 동안 5단계', () => {
+    expect(MAX_CHARGE).toBe(2);
     expect(LEVELS).toBe(5);
     expect(chargeLevel(0)).toBe(1);
     expect(chargeLevel(STEP - 0.01)).toBe(1);
@@ -151,7 +151,7 @@ describe('오름을 오르다: 발판', () => {
     const s = newClimber(lv);
     expect(s.sea).toBe(-SEA_GAP);
     standOn(s, 1);
-    run(lv, s, 4, holdFor(4 * 0.6 + 0.05)); // 5단계 → 6층
+    run(lv, s, 4, holdFor(4 * STEP + 0.05)); // 5단계 → 6층
     expect(s.lane).toBe(6);
     expect(s.sea).toBeCloseTo(6 * LANE_H - SEA_GAP);
     expect(platUnder(s, lv, 2)).toBe(null); // 2층(3.6) 은 바다(4.8) 아래 → 사라짐
