@@ -16,6 +16,7 @@ npm install
 npm run dev      # http://localhost:5173
 npm test         # 로직 테스트
 npm run build    # dist/ 에 배포용 파일
+npm run build:preview  # dist-preview/ 에 claude.ai 미리보기용 파일(귤봇 모델을 스크립트 안에 담음)
 ```
 
 ## 폴더
@@ -31,6 +32,7 @@ npm run build    # dist/ 에 배포용 파일
 | `bosses/<보스>/` | 보스 한 마리 = 페이지 한 장. 각자 `BRIEF.md` 에 만들 내용 |
 | `public/models/` | Sketchfab 등에서 받은 GLB 모델(출처는 `CREDITS.md`) |
 | `tests/` | Vitest 테스트 |
+| `scripts/make-preview.py` | claude.ai 미리보기용 복사본 만들기(미리보기엔 .glb 를 못 올려서 모델을 스크립트에 담음) |
 
 ## 그래픽 방향
 
