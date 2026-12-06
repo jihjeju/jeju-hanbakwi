@@ -20,7 +20,7 @@ describe('보스 깬 기록', () => {
   it('보스마다 따로 남는다', () => {
     const st = fakeStorage();
     recordClear(st, 'harubang', 1);
-    expect(getClear(st, 'octopus')).toBe(null);
+    expect(getClear(st, 'tewak')).toBe(null);
   });
   it('저장소가 없거나 망가진 값이어도 멈추지 않는다', () => {
     expect(getClear(undefined, 'harubang')).toBe(null);

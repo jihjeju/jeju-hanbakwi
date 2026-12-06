@@ -13,7 +13,7 @@ export default defineConfig({
       input: {
         main: page('index.html'),
         harubang: page('bosses/harubang/index.html'),
-        octopus: page('bosses/octopus/index.html'),
+        tewak: page('bosses/tewak/index.html'),
         lava: page('bosses/lava/index.html'),
       },
     },
