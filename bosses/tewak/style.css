@@ -13,8 +13,8 @@
   width: 24px; height: 20px; border-radius: 5px; background: linear-gradient(#7dffb0, #22c46a);
   box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.18); transition: background 0.2s, transform 0.2s;
 }
-/* 쉴드가 있으면(체력이 꽉 찬 채 방패 거품을 먹음) 칸이 파란색 */
-.swim-hp-bar.shielded .swim-hp-cell:not(.empty) { background: linear-gradient(#bfeaff, #2f9bff); }
+/* 쉴드가 있으면(체력이 꽉 찬 채 방패 거품을 먹음) 맨 오른쪽 찬 칸이 파란색 */
+.swim-hp-cell.shield:not(.empty) { background: linear-gradient(#bfeaff, #2f9bff); }
 /* 방패 거품으로 새로 찬 칸 */
 .swim-hp-cell.gain { animation: hpGain 0.45s; }
 @keyframes hpGain { 40% { transform: scale(1.35); } }

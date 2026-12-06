@@ -173,7 +173,7 @@ function updateInfo() {
   $bot.style.left = `${k * 100}%`;
   $cells.forEach((c, i) => c.classList.toggle('empty', i >= s.hp));
   $hpBar.classList.toggle('low', s.hp <= 2);
-  $hpBar.classList.toggle('shielded', s.shield); // 쉴드가 있으면 체력 칸이 파란색
+  $cells.forEach((c, i) => c.classList.toggle('shield', s.shield && i === s.hp - 1)); // 쉴드: 맨 오른쪽 찬 칸이 파란색
 }
 
 // ── 일어난 일에 맞춘 연출 ────────────────────────────
