@@ -1,7 +1,7 @@
 import * as THREE from 'three';
-import { createStage, MOODS, makeCloud } from '../shared/stage.js';
+import { createStage, MOODS, makeCloud, makeSea } from '../shared/stage.js';
 import { toy, mesh } from '../shared/engine/materials.js';
-import { makeLava, lavaGlow } from '../shared/lava.js';
+import { lavaGlow } from '../shared/lava.js';
 import { createHero } from '../shared/hero.js';
 import { sfx } from '../shared/engine/audio.js';
 
@@ -9,9 +9,9 @@ import { sfx } from '../shared/engine/audio.js';
 const stage = createStage({ mood: MOODS.volcano });
 const { scene, camera, particles } = stage;
 
-// ── 용암 바다 ──────────────────────────────────────
-const lava = makeLava({ size: 320, y: -0.4 });
-scene.add(lava);
+// ── 제주 바다 ──────────────────────────────────────
+const sea = makeSea({ size: 320, seg: 90, color: 0x12b0e0, emissive: 0x0a5a8a, y: -0.4, amp: 0.22 }); // 붉은 노을빛에 묻히지 않게 살짝 자체 발광
+scene.add(sea);
 
 // ── 화난 한라산 ────────────────────────────────────
 const MOUNT_Z = -32;
@@ -92,28 +92,25 @@ face.position.set(0, FACE_Y, radiusAt(FACE_Y) + 0.2);
 face.rotation.x = -0.62; // 산 경사만큼 뒤로 눕힘
 mountain.add(face);
 
-const eyeWhite = toy(0xfffaf0, { rough: 0.2, clearcoat: 1 });
-const pupilMat = toy(0x1a1020, { rough: 0.1, clearcoat: 1 });
+// 눈동자 없이 하늘색으로 빛나는 눈
+const eyeGlow = new THREE.MeshStandardMaterial({ color: 0x7fd6ff, emissive: 0x3aa8e8, emissiveIntensity: 0.55, roughness: 0.15 });
 const browMat = toy(0x241818, { rough: 0.5 });
 const eyes = [];
 for (const s of [-1, 1]) {
   const eye = new THREE.Group();
   eye.position.set(s * 3.1, 0, 0);
-  const ball = mesh(new THREE.SphereGeometry(1.9, 40, 28), eyeWhite);
+  const ball = mesh(new THREE.SphereGeometry(1.9, 40, 28), eyeGlow, { cast: false });
   ball.scale.set(1, 1.1, 0.45);
-  const pupil = mesh(new THREE.SphereGeometry(0.85, 32, 20), pupilMat);
-  pupil.scale.set(1, 1.1, 0.4);
-  pupil.position.set(-s * 0.25, -0.25, 0.75);
-  const shine = mesh(new THREE.SphereGeometry(0.22, 16, 12), new THREE.MeshBasicMaterial({ color: 0xffffff }), { cast: false });
-  shine.position.set(0.25, 0.3, 0.32);
-  pupil.add(shine);
+  const shine = mesh(new THREE.SphereGeometry(0.35, 16, 12), new THREE.MeshBasicMaterial({ color: 0xffffff }), { cast: false });
+  shine.scale.set(1, 1.2, 0.3);
+  shine.position.set(-0.6, 0.75, 0.8);
   // 화난 눈썹: 가운데로 갈수록 내려감
   const brow = mesh(new THREE.CapsuleGeometry(0.42, 2.6, 8, 16), browMat);
   brow.rotation.z = Math.PI / 2 + s * 0.42;
   brow.position.set(-s * 0.15, 2.0, 0.55);
-  eye.add(ball, pupil, brow);
+  eye.add(ball, shine, brow);
   face.add(eye);
-  eyes.push({ g: eye, ball, pupil, brow, side: s });
+  eyes.push({ g: eye, ball, brow, side: s });
 }
 // 찡그린 입(∩)
 const mouth = mesh(new THREE.TorusGeometry(1.5, 0.32, 12, 32, Math.PI), toy(0x2a1010, { rough: 0.4 }));
@@ -171,7 +168,7 @@ const hero = createHero();
 hero.root.position.copy(HERO_POS);
 hero.root.rotation.y = 0.12; // 산 쪽을 바라봄(카메라에는 등이 보임)
 scene.add(hero.root);
-const heroGlow = new THREE.PointLight(0xff7a2a, 25, 10, 2); // 용암빛이 주인공을 비춤
+const heroGlow = new THREE.PointLight(0x7fd0ff, 8, 10, 2); // 바다빛이 주인공을 살짝 비춤
 heroGlow.position.set(HERO_POS.x + 1, 0.5, HERO_POS.z - 2.5);
 scene.add(heroGlow);
 
@@ -238,8 +235,12 @@ function launch(count) {
 }
 
 function landed(b) {
-  particles.burst(b.position, { count: 18, color: [0xffd27a, 0xff7a1a, 0xff4a0a], speed: 6, up: 6, life: 0.8, size: 1.4 });
-  if (b.position.distanceTo(hero.root.position) < 9) {
+  // 바다에 떨어진 용암구: 물보라 + 치익 수증기
+  const p = b.position;
+  particles.burst(p, { count: 16, color: [0xffffff, 0xbfefff, 0x5cc8ff], speed: 4, up: 9, life: 0.9, size: 1.3 });
+  particles.burst(p, { count: 10, color: [0xe8e4ea, 0xc8c0c8], speed: 1.2, up: 3, life: 1.4, size: 2.2, gravity: -2 });
+  particles.burst(p, { count: 4, color: [0xffa040], speed: 2, up: 3, life: 0.4, size: 1 });
+  if (p.distanceTo(hero.root.position) < 9) {
     hero.startle();
     stage.shake(0.25);
   }
@@ -288,7 +289,7 @@ let nextBlink = 2;
 let first = true;
 
 stage.loop((dt, t) => {
-  lava.update(t);
+  sea.update(t);
 
   // 분출
   nextErupt -= dt;
@@ -314,7 +315,6 @@ stage.loop((dt, t) => {
   for (const e of eyes) {
     e.g.scale.y = 1 - squint * 0.8;
     e.brow.position.y = 2.0 - pulse * 0.45 + Math.sin(t * 3) * 0.05;
-    e.pupil.position.x = -e.side * 0.25 + Math.sin(t * 0.7) * 0.15;
   }
   mouth.scale.y = 0.6 + pulse * 0.5;
 
