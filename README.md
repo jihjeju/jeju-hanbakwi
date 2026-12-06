@@ -26,6 +26,8 @@ npm run build    # dist/ 에 배포용 파일
 | `src/shared/engine/` | 공통 엔진: 화면·하늘·빛(`world.js`), 재질(`materials.js`), 효과(`particles.js`), 소리(`audio.js`), 입력(`input.js`) |
 | `src/shared/logic/` | 화면 없는 규칙: 충돌(`geom.js`), 체력(`combat.js`), 패턴 고르기(`scheduler.js`), 화면 흐름(`flow.js`) |
 | `src/shared/stage.js`, `hud.js`, `style.css` | 보스 페이지 뼈대, 하트·보스 체력바·안내 카드, 공통 스타일 |
+| `src/shared/hero.js` | 주인공 귤봇(감귤 잎 안테나, 테왁 배낭). 보스 페이지에서 같이 씀 |
+| `src/shared/lava.js` | 흐르는 용암 바다·빛나는 용암 재질(첫 화면, 3번 보스) |
 | `bosses/<보스>/` | 보스 한 마리 = 페이지 한 장. 각자 `BRIEF.md` 에 만들 내용 |
 | `public/models/` | Sketchfab 등에서 받은 GLB 모델(출처는 `CREDITS.md`) |
 | `tests/` | Vitest 테스트 |

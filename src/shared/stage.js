@@ -78,12 +78,21 @@ export const MOODS = {
     sunColor: 0xffa060, sunIntensity: 2.6, hemiSky: 0xffc2a0, hemiGround: 0x40202a, fog: [40, 160],
     exposure: 1.1,
   },
+  // 화난 한라산: 용광로처럼 뜨거운 붉은 하늘. 용암이 빛나도록 빛 번짐을 세게.
+  volcano: {
+    top: 0x2a1030, horizon: 0xff6a2a, bottom: 0x3a0d0d, sun: [-0.5, 0.35, -0.6],
+    sunColor: 0xff9a50, sunIntensity: 2.2, hemiSky: 0xff9a70, hemiGround: 0x3a1010, hemiIntensity: 0.8,
+    fog: [35, 140], exposure: 1.05, bloom: 0.55,
+  },
 };
 
 // 몽글몽글한 구름(공 몇 개를 뭉친 것).
-export function makeCloud(scale = 1) {
+// opts.color / opts.glow 로 연기 구름(어두운 회색 + 아래쪽 용암빛)도 만들 수 있습니다.
+export function makeCloud(scale = 1, opts = {}) {
   const g = new THREE.Group();
-  const mat = toy(0xffffff, { matte: true, rough: 1, emissive: 0xffffff, emissiveIntensity: 0.35 });
+  const mat = toy(opts.color ?? 0xffffff, {
+    matte: true, rough: 1, emissive: opts.glow ?? opts.color ?? 0xffffff, emissiveIntensity: opts.glowIntensity ?? 0.35,
+  });
   const blobs = [[0, 0, 0, 1.6], [1.6, -0.2, 0.3, 1.2], [-1.5, -0.3, -0.2, 1.1], [0.6, 0.7, 0, 1.0]];
   for (const [x, y, z, r] of blobs) {
     const m = mesh(new THREE.SphereGeometry(r, 24, 16), mat, { cast: false });
