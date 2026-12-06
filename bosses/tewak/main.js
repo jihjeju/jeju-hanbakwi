@@ -29,7 +29,7 @@ scene.add(hero.root);
 const heroBlob = hero.root.children.find((o) => o.isMesh); // 발밑 그림자(물속에선 숨김)
 if (heroBlob) heroBlob.visible = false;
 
-// 화면 위: 체력 게이지 10칸, 진행 막대(상어·문어 자리 표시, 끝은 검게 물든 테왁)
+// 화면 위: 체력 게이지 5칸, 진행 막대(돌고래·문어 자리 표시, 끝은 검게 물든 테왁)
 const hpEl = document.createElement('div');
 hpEl.className = 'swim-hp';
 hpEl.innerHTML = `<span>체력</span><div class="swim-hp-bar">${'<i class="swim-hp-cell"></i>'.repeat(MAX_HP)}</div>`;
@@ -41,7 +41,7 @@ info.className = 'swim-info';
 const markAt = (name) => `${(PHASES.find((p) => p.name === name).t0 / END_T) * 100}%`;
 info.innerHTML = `
   <div class="swim-progress"><div class="swim-fill"></div>
-    <span class="swim-mark" style="left:${markAt('shark')}">🦈</span><span class="swim-mark" style="left:${markAt('octopus')}">🐙</span>
+    <span class="swim-mark" style="left:${markAt('dolphin')}">🐬</span><span class="swim-mark" style="left:${markAt('octopus')}">🐙</span>
     <span class="swim-bot">🤖</span><img class="swim-exit" src="../../img/boss-tewak.png" alt="끝: 검게 물든 테왁" /></div>`;
 document.body.appendChild(info);
 const $fill = info.querySelector('.swim-fill');
@@ -116,8 +116,9 @@ function showReady() {
     kicker: '협재 해수욕장',
     title: '바다 생물을 넘어서',
     sub: '<b>위로</b> Space · ↑ · 클릭 · 화면 터치 — 가만히 있으면 가라앉아요<br/>'
-      + '물고기·해파리 사이를 지나고, 상어가 던지는 전복·성게·해삼과<br/>'
-      + '문어의 다리 휘두르기를 피하세요. 바닥·수면에 닿아도 체력이 깎여요.',
+      + '물고기·해파리 사이를 지나고, 돌고래가 던지는 전복·성게·해삼,<br/>'
+      + '빨간 조준 뒤 돌진하는 상어, 문어의 다리 휘두르기를 피하세요.<br/>'
+      + '바닥·수면에 닿아도 체력이 깎여요.',
     buttons: [
       { label: '헤엄치기 시작!', primary: true, onClick: start },
       { label: '← 보스 고르기', onClick: toSelect },
@@ -158,14 +159,14 @@ function updateInfo() {
   $fill.style.width = `${k * 100}%`;
   $bot.style.left = `${k * 100}%`;
   $cells.forEach((c, i) => c.classList.toggle('empty', i >= s.hp));
-  $hpBar.classList.toggle('low', s.hp <= 3);
+  $hpBar.classList.toggle('low', s.hp <= 2);
 }
 
 // ── 일어난 일에 맞춘 연출 ────────────────────────────
 const at = (dy = 0) => new THREE.Vector3(0, s.y + dy, 0.5);
 function bossBar() {
   const p = phaseAt(s.t);
-  if (p === 'shark' || p === 'octopus') {
+  if (p === 'dolphin' || p === 'octopus') {
     const ph = PHASES.find((q) => q.name === p);
     hud.setBossHp(ph.t1 - s.t, ph.t1 - ph.t0); // 남은 시간만큼(다 버티면 물러감)
   }
@@ -184,23 +185,29 @@ function react(events) {
       void $hpBar.offsetWidth;
       $hpBar.classList.add('hit');
       particles.burst(at(0.3), { count: 14, color: [0xffffff, 0xff8a3a, 0x9ef0ff], speed: 3.5, up: 1.5, life: 0.5, size: 1, gravity: 0 });
-      if (s.hp === 3) hud.toast('체력이 얼마 안 남았어요!');
+      if (s.hp === 2) hud.toast('체력이 얼마 안 남았어요!');
     } else if (e === 'edge') {
       sfx.splash();
       particles.burst(new THREE.Vector3(0, s.y < H / 2 ? 0.1 : H - 0.1, 0.5), { count: 10, color: [0xf0e0b0, 0xffffff], speed: 2.5, up: s.y < H / 2 ? 2 : -2, life: 0.5, size: 1, gravity: 0 });
     } else if (e === 'throw') {
       sfx.whoosh();
       sea.lunge();
+    } else if (e === 'lock') {
+      sfx.warn();
+    } else if (e === 'dash') {
+      sfx.whoosh();
+      stage.shake(0.1);
     } else if (e === 'warn') {
       sfx.warn();
     } else if (e === 'sweep') {
       sfx.slam();
       stage.shake(0.15);
-    } else if (e === 'phase:shark') {
-      hud.showBoss('상어');
+    } else if (e === 'phase:dolphin') {
+      hud.showBoss('돌고래');
       sfx.roar();
     } else if (e === 'phase:wave2') {
       hud.hideBoss();
+      hud.toast('상어가 노려봐요! 빨간 조준을 피하세요');
     } else if (e === 'phase:octopus') {
       hud.showBoss('문어');
       sfx.roar();
@@ -219,7 +226,7 @@ let tilt = 0;
 reset();
 showReady();
 // 시험용 ?at= 으로 보스 구간에서 시작하면 보스 막대도 바로
-if (phaseAt(START_AT) === 'shark') hud.showBoss('상어');
+if (phaseAt(START_AT) === 'dolphin') hud.showBoss('돌고래');
 if (phaseAt(START_AT) === 'octopus') hud.showBoss('문어');
 
 stage.loop((dt, t) => {

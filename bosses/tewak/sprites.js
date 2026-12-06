@@ -2,7 +2,7 @@ import * as THREE from 'three';
 
 // 그림(스프라이트) 모음.
 //   kenney(name)        Kenney "Fish Pack"(CC0) 그림 public/models/tewak/<name>.png
-//   drawn.<이름>()       묶음에 없는 것(해파리·상어·문어·전복·성게·해삼·거품)을 같은 그림체로 직접 그림
+//   drawn.<이름>()       묶음에 없는 것(해파리·돌고래·상어·문어·전복·성게·해삼·거품·조준)을 같은 그림체로 직접 그림
 //   plane(tex, w, h)    그림을 붙인 납작한 판(카메라가 정면에서 보므로 그대로 보임)
 const BASE = new URL(import.meta.env?.DEV ? '/models/tewak/' : '../models/tewak/', import.meta.url);
 const loader = new THREE.TextureLoader();
@@ -88,6 +88,98 @@ export const drawn = {
     g.fillStyle = 'rgba(255,255,255,0.9)';
     g.beginPath();
     g.arc(23, 22, 5, 0, Math.PI * 2);
+    g.fill();
+  })),
+  // 회색 돌고래(왼쪽을 봄): 회색 몸 + 밝은 배 + 주둥이 + 휘어진 등지느러미 + 가로 꼬리
+  dolphin: memo(() => canvasTex(512, 256, (g) => {
+    const grey = '#8d99a8';
+    const dark = '#76838f';
+    // 꼬리(옆에서 본 초승달 꼬리지느러미)
+    g.beginPath();
+    g.moveTo(410, 120);
+    g.quadraticCurveTo(450, 70, 498, 52);
+    g.quadraticCurveTo(476, 104, 470, 128);
+    g.quadraticCurveTo(480, 160, 500, 202);
+    g.quadraticCurveTo(450, 180, 410, 138);
+    g.closePath();
+    fillStroke(g, dark, 10);
+    // 휘어진 등지느러미
+    g.beginPath();
+    g.moveTo(228, 82);
+    g.quadraticCurveTo(262, 50, 268, 14);
+    g.quadraticCurveTo(300, 50, 312, 92);
+    g.closePath();
+    fillStroke(g, dark, 10);
+    // 몸(둥근 이마 + 길쭉한 몸)
+    g.beginPath();
+    g.moveTo(26, 142);
+    g.quadraticCurveTo(50, 128, 86, 124);
+    g.bezierCurveTo(100, 82, 170, 70, 250, 78);
+    g.bezierCurveTo(340, 86, 400, 108, 430, 128);
+    g.bezierCurveTo(400, 150, 350, 172, 280, 178);
+    g.bezierCurveTo(190, 188, 110, 180, 80, 162);
+    g.quadraticCurveTo(48, 160, 26, 142);
+    g.closePath();
+    fillStroke(g, grey, 10);
+    // 밝은 배
+    g.beginPath();
+    g.moveTo(40, 150);
+    g.quadraticCurveTo(70, 156, 96, 158);
+    g.bezierCurveTo(170, 176, 260, 172, 340, 160);
+    g.bezierCurveTo(270, 184, 150, 190, 92, 168);
+    g.quadraticCurveTo(60, 164, 40, 150);
+    g.closePath();
+    g.fillStyle = '#e4e9ef';
+    g.fill();
+    // 반짝임
+    g.fillStyle = 'rgba(255,255,255,0.35)';
+    g.beginPath();
+    g.ellipse(170, 100, 46, 10, -0.12, 0, Math.PI * 2);
+    g.fill();
+    // 가슴지느러미
+    g.beginPath();
+    g.moveTo(150, 160);
+    g.quadraticCurveTo(160, 214, 200, 230);
+    g.quadraticCurveTo(200, 190, 188, 162);
+    g.closePath();
+    fillStroke(g, dark, 9);
+    // 눈, 웃는 입, 숨구멍
+    g.fillStyle = INK;
+    g.beginPath();
+    g.arc(112, 122, 10, 0, Math.PI * 2);
+    g.fill();
+    g.fillStyle = '#fff';
+    g.beginPath();
+    g.arc(109, 119, 3.5, 0, Math.PI * 2);
+    g.fill();
+    g.lineWidth = 6;
+    g.strokeStyle = INK;
+    g.beginPath();
+    g.moveTo(34, 146);
+    g.quadraticCurveTo(70, 156, 102, 146);
+    g.stroke();
+    g.beginPath();
+    g.moveTo(150, 84);
+    g.quadraticCurveTo(160, 78, 170, 84);
+    g.stroke();
+  })),
+  // 락온 조준(빨간 고리 + 십자)
+  reticle: memo(() => canvasTex(128, 128, (g) => {
+    g.strokeStyle = '#ff3b30';
+    g.lineWidth = 9;
+    g.beginPath();
+    g.arc(64, 64, 44, 0, Math.PI * 2);
+    g.stroke();
+    g.lineWidth = 8;
+    for (const [x0, y0, x1, y1] of [[64, 4, 64, 34], [64, 94, 64, 124], [4, 64, 34, 64], [94, 64, 124, 64]]) {
+      g.beginPath();
+      g.moveTo(x0, y0);
+      g.lineTo(x1, y1);
+      g.stroke();
+    }
+    g.fillStyle = '#ff3b30';
+    g.beginPath();
+    g.arc(64, 64, 6, 0, Math.PI * 2);
     g.fill();
   })),
   // 상어(왼쪽을 봄)

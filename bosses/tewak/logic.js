@@ -1,7 +1,7 @@
 // 「바다 생물을 넘어서」(협재 해수욕장) 규칙. 화면 없이 숫자만 다루는 순수 함수라 tests/ 에서 시험합니다.
 //   - 귤봇은 바닷속 x = 0 에 있고, 누르면 위로 솟고(FLAP_V) 가만히 있으면 가라앉습니다(GRAVITY).
 //   - 해양생물·보스 공격은 오른쪽(SPAWN_X)에서 왼쪽으로 옵니다.
-//   - 단위: 바닥(모래) y = 0, 수면 y = H. 바닥·수면에 닿거나 무언가에 부딪히면 체력 1 깎임(체력 10).
+//   - 단위: 바닥(모래) y = 0, 수면 y = H. 바닥·수면에 닿거나 무언가에 부딪히면 체력 1 깎임(체력 5).
 import { mulberry32 } from '../../src/shared/logic/scheduler.js';
 
 export const H = 9; // 바다 높이
@@ -10,12 +10,16 @@ export const START_Y = 4.5;
 export const GRAVITY = 18;
 export const FLAP_V = 6.6; // 한 번 누르면 약 1.2 솟음
 export const MAX_FALL = 8;
-export const MAX_HP = 10;
+export const MAX_HP = 5;
 export const INVINCIBLE = 1.2; // 맞은 뒤 무적 시간
 export const SPAWN_X = 16; // 오른쪽 화면 밖(넓은 화면에서도 갑자기 나타나지 않게)
 export const GONE_X = -7; // 왼쪽 화면 밖
 export const COL_W = 0.6; // 해양생물 기둥 반폭
-export const SHARK_X = 9;
+export const DOLPHIN_X = 9; // 중간보스 돌고래 자리
+export const SHARK_START_X = 12.5; // 상어가 나타나는 자리(화면 오른쪽 끝)
+export const SHARK_LOCK = 1.0; // 상어가 귤봇을 겨누는(락온) 시간
+export const SHARK_V = 10; // 상어가 일자로 돌진하는 빠르기
+export const SHARK_R = 0.55; // 상어 판정 크기
 export const SHOT_V = 7; // 상어가 던진 것의 속도
 export const SHOT_R = { abalone: 0.38, urchin: 0.42, cucumber: 0.36 }; // 전복·성게·해삼
 
@@ -23,8 +27,8 @@ export const SHOT_R = { abalone: 0.38, urchin: 0.42, cucumber: 0.36 }; // 전복
 export const PHASES = [
   { name: 'intro', t0: 0, t1: 3 },
   { name: 'wave1', t0: 3, t1: 30 }, // 물고기·해파리 사이 지나기
-  { name: 'shark', t0: 30, t1: 50 }, // 중간보스 상어: 전복·성게·해삼 던지기
-  { name: 'wave2', t0: 50, t1: 70 }, // 더 빠르고 좁게
+  { name: 'dolphin', t0: 30, t1: 50 }, // 중간보스 회색 돌고래: 전복·성게·해삼 던지기
+  { name: 'wave2', t0: 50, t1: 70 }, // 더 빠르고 좁게 + 미사일처럼 돌진하는 상어
   { name: 'octopus', t0: 70, t1: 92 }, // 최종보스 문어: 가로로 다리 휘두르기
 ];
 export const END_T = PHASES[PHASES.length - 1].t1;
@@ -37,28 +41,37 @@ export function phaseAt(t) {
 // ── 코스 만들기 ──────────────────────────────────────
 // 돌려주는 값:
 //   gates:  [{ t, gapY, gapH, kind:'fish'|'jelly', speed }]   위아래 해양생물 기둥 사이 틈(t 에 SPAWN_X 에서 출발)
-//   throws: [{ t, kind:'abalone'|'urchin'|'cucumber' }]       상어가 던지는 때
+//   throws: [{ t, kind:'abalone'|'urchin'|'cucumber' }]       돌고래가 던지는 때
+//   sharks: [{ t }]                                           상어가 나타나 겨누기 시작하는 때(SHARK_LOCK 뒤 돌진)
 //   sweeps: [{ t, warn, active, bands:[{ y, h }] }]          문어 다리: t 부터 warn 초 경고, 그다음 active 초 휘두름
 export function makeLevel({ seed = 11 } = {}) {
   const rnd = mulberry32(seed);
   const between = (a, b) => a + (b - a) * rnd();
-  const lv = { gates: [], throws: [], sweeps: [] };
+  const lv = { gates: [], throws: [], sweeps: [], sharks: [] };
   const P = Object.fromEntries(PHASES.map((p) => [p.name, p]));
 
-  const wave = (p, { speed, gapH, every, lo, hi, step }) => {
+  // 상어가 나타나서(겨누기 SHARK_LOCK) 귤봇 줄(x=0)에 닿기까지
+  const sharkArrive = SHARK_LOCK + SHARK_START_X / SHARK_V;
+  // sharkEvery: 관문 자리 몇 개마다 하나를 상어로 바꿈(앞뒤 관문 사이가 넓어 피할 틈이 있음)
+  const wave = (p, { speed, gapH, every, lo, hi, step, sharkEvery = 0 }) => {
     let gapY = START_Y;
+    let slot = 0;
     // 마지막 관문도 구간이 끝나기 전에 귤봇을 지나가게
-    for (let t = p.t0 + 0.5; t + SPAWN_X / speed < p.t1 - 0.4; t += every) {
+    for (let t = p.t0 + 0.5; t + SPAWN_X / speed < p.t1 - 0.4; t += every, slot++) {
       gapY = Math.min(hi, Math.max(lo, gapY + between(-step, step)));
+      if (sharkEvery && slot % sharkEvery === 1) {
+        lv.sharks.push({ t: +(t + SPAWN_X / speed - sharkArrive).toFixed(3) });
+        continue;
+      }
       lv.gates.push({ t: +t.toFixed(3), gapY: +gapY.toFixed(3), gapH, kind: rnd() < 0.5 ? 'fish' : 'jelly', speed });
     }
   };
   wave(P.wave1, { speed: 4.2, gapH: 3.6, every: 2.4, lo: 2.6, hi: 6.4, step: 2.4 });
-  wave(P.wave2, { speed: 5.0, gapH: 3.1, every: 2.1, lo: 2.4, hi: 6.6, step: 2.6 });
+  wave(P.wave2, { speed: 5.0, gapH: 3.1, every: 2.1, lo: 2.4, hi: 6.6, step: 2.6, sharkEvery: 3 });
 
   const kinds = ['abalone', 'urchin', 'cucumber'];
   let k = Math.floor(rnd() * 3);
-  for (let t = P.shark.t0 + 2; t < P.shark.t1 - 2; t += 1.15) {
+  for (let t = P.dolphin.t0 + 2; t < P.dolphin.t1 - 2; t += 1.15) {
     k = (k + 1 + Math.floor(rnd() * 2)) % 3;
     lv.throws.push({ t: +t.toFixed(3), kind: kinds[k] });
   }
@@ -70,8 +83,8 @@ export function makeLevel({ seed = 11 } = {}) {
     if (t + warn + active >= P.octopus.t1 - 1) break;
     let bands;
     if (double) {
-      const gy = between(3.5, 5.5); // 두 다리 사이 틈의 가운데
-      bands = [{ y: gy - 2.05, h: 0.75 }, { y: gy + 2.05, h: 0.75 }];
+      const gy = between(3.8, 5.2); // 두 다리 사이 틈의 가운데(틈을 넉넉히)
+      bands = [{ y: gy - 2.6, h: 0.75 }, { y: gy + 2.6, h: 0.75 }];
     } else {
       bands = [{ y: between(1.2, 7.8), h: 0.75 }];
     }
@@ -81,15 +94,15 @@ export function makeLevel({ seed = 11 } = {}) {
 }
 
 export const gateX = (g, t) => SPAWN_X - g.speed * (t - g.t);
-export const sharkY = (t) => START_Y + 2.6 * Math.sin((t - PHASES[2].t0) * 1.3);
+export const dolphinY = (t) => START_Y + 2.6 * Math.sin((t - PHASES[2].t0) * 1.3);
 
 // ── 한 프레임 ────────────────────────────────────────
 export function newSwimmer() {
-  return { t: 0, y: START_Y, vy: 0, hp: MAX_HP, inv: 0, shots: [], dead: false, finished: false };
+  return { t: 0, y: START_Y, vy: 0, hp: MAX_HP, inv: 0, shots: [], sharks: [], dead: false, finished: false };
 }
 
 // input: { flap: 이번에 누름 }
-// 돌려주는 값: 일어난 일 ['flap','edge','hurt','throw','warn','sweep','phase:<이름>','dead','finish']
+// 돌려주는 값: 일어난 일 ['flap','edge','hurt','throw','lock','dash','warn','sweep','phase:<이름>','dead','finish']
 export function stepSwim(s, input, dt, lv) {
   const ev = [];
   if (s.dead || s.finished) return ev;
@@ -139,12 +152,12 @@ export function stepSwim(s, input, dt, lv) {
     if (s.y - forgive < g.gapY - g.gapH / 2 || s.y + forgive > g.gapY + g.gapH / 2) hurt();
   }
 
-  // 상어가 던지기: 던질 때 귤봇이 있던 높이를 겨눔
+  // 돌고래가 던지기: 던질 때 귤봇이 있던 높이를 겨눔
   for (const th of lv.throws) {
     if (!crossed(th.t)) continue;
-    const sy = sharkY(th.t);
-    const travel = SHARK_X / SHOT_V;
-    s.shots.push({ x: SHARK_X, y: sy, vy: (s.y - sy) / travel, kind: th.kind, r: SHOT_R[th.kind] });
+    const sy = dolphinY(th.t);
+    const travel = DOLPHIN_X / SHOT_V;
+    s.shots.push({ x: DOLPHIN_X, y: sy, vy: (s.y - sy) / travel, kind: th.kind, r: SHOT_R[th.kind] });
     ev.push('throw');
   }
   for (const p of s.shots) {
@@ -156,6 +169,36 @@ export function stepSwim(s, input, dt, lv) {
     }
   }
   s.shots = s.shots.filter((p) => !p.hit && p.x > GONE_X);
+
+  // 상어: 오른쪽 끝에 나타나 귤봇 높이를 따라가며 겨눔(락온) → 그때 귤봇 쪽으로 일자 돌진
+  for (const sk of lv.sharks ?? []) {
+    if (!crossed(sk.t)) continue;
+    s.sharks.push({ x: SHARK_START_X, y: s.y, vx: 0, vy: 0, lock: SHARK_LOCK, dashing: false });
+    ev.push('lock');
+  }
+  for (const k of s.sharks) {
+    if (!k.dashing) {
+      k.y += (s.y - k.y) * Math.min(1, dt * 5); // 따라가며 겨눔
+      k.lock -= dt;
+      if (k.lock <= 0) {
+        const dx = 0 - k.x;
+        const dy = s.y - k.y;
+        const d = Math.hypot(dx, dy) || 1;
+        k.vx = (dx / d) * SHARK_V;
+        k.vy = (dy / d) * SHARK_V;
+        k.dashing = true;
+        ev.push('dash');
+      }
+    } else {
+      k.x += k.vx * dt;
+      k.y += k.vy * dt;
+      if (Math.hypot(k.x, k.y - s.y) < SHARK_R + forgive) {
+        k.hit = true;
+        hurt();
+      }
+    }
+  }
+  s.sharks = s.sharks.filter((k) => !k.hit && k.x > GONE_X);
 
   // 문어 다리 휘두르기
   for (const sw of lv.sweeps) {

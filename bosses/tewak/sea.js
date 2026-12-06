@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { kenney, drawn, plane } from './sprites.js';
-import { H, PHASES, END_T, SHARK_X, gateX, sharkY } from './logic.js';
+import { H, PHASES, END_T, DOLPHIN_X, gateX, dolphinY } from './logic.js';
 import { jejuTewak } from '../../src/title/treasures.js';
 import { questionSprite } from '../../src/title/comic-style.js';
 import { lowPoly } from '../../src/title/lowpoly.js';
@@ -171,13 +171,32 @@ export function buildSea(scene, level) {
     return { g, grp, parts };
   });
 
-  // ── 중간보스 상어 ─────────────────────────────────
-  const shark = plane(drawn.shark(), 4.4, 2.2, { depthWrite: false });
-  shark.visible = false;
-  root.add(shark);
-  let sharkLunge = 0;
+  // ── 중간보스 회색 돌고래 ───────────────────────────
+  const dolphin = plane(drawn.dolphin(), 4.4, 2.2, { depthWrite: false });
+  dolphin.visible = false;
+  root.add(dolphin);
+  let lungeK = 0;
 
-  // 상어가 던진 것(전복·성게·해삼)
+  // ── 미사일 상어(둘째 구간): 몸 + 조준 고리 + 겨누는 줄 ─────
+  const sharkMeshes = new Map();
+  const lineMat = new THREE.MeshBasicMaterial({ color: 0xff3b30, transparent: true, opacity: 0.5, depthWrite: false, toneMapped: false });
+  const sharkMesh = (k) => {
+    if (!sharkMeshes.has(k)) {
+      const body = plane(drawn.shark(), 3, 1.5, { depthWrite: false });
+      const mark = plane(drawn.reticle(), 1.6, 1.6, { depthWrite: false });
+      const line = new THREE.Mesh(new THREE.PlaneGeometry(1, 0.07), lineMat);
+      root.add(body, mark, line);
+      sharkMeshes.set(k, { body, mark, line, age: 0 });
+    }
+    return sharkMeshes.get(k);
+  };
+  const dropShark = (k) => {
+    const m = sharkMeshes.get(k);
+    root.remove(m.body, m.mark, m.line);
+    sharkMeshes.delete(k);
+  };
+
+  // 돌고래가 던진 것(전복·성게·해삼)
   const shotMeshes = new Map();
   const shotMesh = (p) => {
     if (!shotMeshes.has(p)) {
@@ -259,8 +278,8 @@ export function buildSea(scene, level) {
     get restored() { return restored; },
     tewakPos: TEWAK_POS,
     reveal() { reveal = 0; tewakRoot.visible = true; },
-    lunge() { sharkLunge = 1; }, // 상어가 던질 때 앞으로 움찔
-    get sharkMouth() { return v3.set(SHARK_X, shark.position.y, 0.3).clone(); },
+    lunge() { lungeK = 1; }, // 돌고래가 던질 때 앞으로 움찔
+    get dolphinMouth() { return v3.set(DOLPHIN_X, dolphin.position.y, 0.3).clone(); },
     reset() {
       scroll = 0;
       reveal = -1;
@@ -271,6 +290,7 @@ export function buildSea(scene, level) {
       glow.intensity = 0;
       for (const m of shotMeshes.values()) root.remove(m);
       shotMeshes.clear();
+      for (const k of [...sharkMeshes.keys()]) dropShark(k);
     },
     update(dt, t, s, particles) {
       const ending = reveal >= 0;
@@ -306,18 +326,47 @@ export function buildSea(scene, level) {
         }
       }
 
-      // 상어: 들어와서(2초) 위아래로 오가며 던지고, 끝나면 나감
-      const sk = P.shark;
-      shark.visible = t > sk.t0 - 0.2 && t < sk.t1 + 1.6;
-      if (shark.visible) {
-        const inK = Math.min(1, (t - sk.t0 + 0.2) / 2);
-        const outK = Math.max(0, (t - sk.t1 + 0.5) / 2);
+      // 돌고래: 들어와서(2초) 위아래로 오가며 던지고, 끝나면 나감
+      const dp = P.dolphin;
+      dolphin.visible = t > dp.t0 - 0.2 && t < dp.t1 + 1.6;
+      if (dolphin.visible) {
+        const inK = Math.min(1, (t - dp.t0 + 0.2) / 2);
+        const outK = Math.max(0, (t - dp.t1 + 0.5) / 2);
         const ease = (k) => 1 - (1 - k) ** 3;
-        shark.position.set(SHARK_X + 1.7 + (1 - ease(inK)) * 9 + outK * outK * 12, sharkY(t), 0);
-        sharkLunge = Math.max(0, sharkLunge - dt * 4);
-        shark.position.x -= sharkLunge * 0.6;
-        shark.rotation.z = Math.cos((t - sk.t0) * 1.3) * 0.12; // 오르내릴 때 고개 숙이기
-        shark.scale.y = 1 + Math.sin(t * 8) * 0.025;
+        dolphin.position.set(DOLPHIN_X + 1.7 + (1 - ease(inK)) * 9 + outK * outK * 12, dolphinY(t), 0);
+        lungeK = Math.max(0, lungeK - dt * 4);
+        dolphin.position.x -= lungeK * 0.6;
+        dolphin.rotation.z = Math.cos((t - dp.t0) * 1.3) * 0.12; // 오르내릴 때 고개 숙이기
+        dolphin.scale.y = 1 + Math.sin(t * 8) * 0.025;
+      }
+
+      // 미사일 상어: 겨누는 동안 귤봇에 빨간 조준 고리 + 줄, 돌진하면 고리·줄은 사라지고 몸만 일자로
+      const liveSharks = new Set(s.sharks);
+      for (const k of [...sharkMeshes.keys()]) if (!liveSharks.has(k)) dropShark(k);
+      for (const k of s.sharks) {
+        const m = sharkMesh(k);
+        m.age += dt;
+        // 오른쪽 끝에서 미끄러져 들어오며 등장
+        const slide = k.dashing ? 0 : (1 - Math.min(1, m.age / 0.35)) ** 2 * 3;
+        m.body.position.set(k.x + slide, k.y, 0.35);
+        const dx = k.dashing ? k.vx : -k.x;
+        const dy = k.dashing ? k.vy : s.y - k.y;
+        m.body.rotation.z = Math.atan2(dy, dx) - Math.PI; // 그림은 왼쪽을 봄
+        m.body.scale.y = 1 + Math.sin(t * (k.dashing ? 22 : 9)) * 0.04;
+        m.mark.visible = m.line.visible = !k.dashing;
+        if (!k.dashing) {
+          const blink = Math.sin(m.age * 18) > -0.3 ? 1 : 0.35;
+          const tight = 1.5 - Math.min(1, m.age / 0.9) * 0.6; // 점점 좁혀 조임
+          m.mark.position.set(0, s.y, 0.6);
+          m.mark.scale.setScalar(tight);
+          m.mark.rotation.z = m.age * 2.5;
+          m.mark.material.opacity = blink;
+          const len = Math.hypot(k.x, s.y - k.y);
+          m.line.position.set(k.x / 2, (k.y + s.y) / 2, 0.3);
+          m.line.scale.x = len;
+          m.line.rotation.z = Math.atan2(s.y - k.y, -k.x);
+          lineMat.opacity = 0.25 + 0.35 * blink;
+        }
       }
 
       // 던진 것
