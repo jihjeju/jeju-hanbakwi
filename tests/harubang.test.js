@@ -99,13 +99,13 @@ describe('용암을 피해라: 달리기', () => {
     expect(events).toContain('land');
     expect(s.hp).toBe(MAX_HP);
   });
-  it('2칸 높이 블록은 2단 점프로 넘는다', () => {
-    const c = empty({ blocks: [{ x0: 10, x1: 11, h: 2 }] });
-    const one = run(c, 2, (r) => ({ jump: r.x > 7 && r.jumps === 0 }));
-    expect(one.events).toContain('hurt');
-    const two = run(c, 2, (r) => ({ jump: (r.x > 7 && r.jumps === 0) || (r.jumps === 1 && r.vy < 4) }));
-    expect(two.events).toContain('doubleJump');
-    expect(two.events).not.toContain('hurt');
+  it('2단 점프는 없다: 공중에서 다시 눌러도 더 뛰지 않는다', () => {
+    const { events } = run(empty(), 1.2, (r, t) => ({ jump: t < 0.02 || (t > 0.3 && t < 0.5) }));
+    expect(events.filter((e) => e === 'jump').length).toBe(1);
+    expect(events).not.toContain('doubleJump');
+  });
+  it('코스에는 한 번 점프로 넘을 수 있는 1칸 블록만 있다', () => {
+    expect(makeCourse({ seed: 7 }).blocks.every((b) => b.h === 1)).toBe(true);
   });
   it('매달린 블록은 서 있으면 부딪히고, 슬라이드로 지나간다', () => {
     const c = empty({ hangs: [{ x0: 8, x1: 10 }] });
@@ -173,13 +173,10 @@ describe('용암을 피해라: 실제 코스를 끝까지 달릴 수 있다', ()
       const look = (o, lead) => o.x0 - r.x > 0 && o.x0 - r.x < lead;
       const hang = c.hangs.find((o) => o.x1 > r.x - 0.5 && o.x0 - r.x < v * 0.25);
       if (hang) return { slideHeld: true };
-      const tall = c.blocks.find((o) => o.h === 2 && look(o, v * 0.42));
-      const low = c.blocks.find((o) => o.h === 1 && look(o, v * 0.3));
+      const low = c.blocks.find((o) => look(o, v * 0.3));
       const pit = c.pits.find((o) => look(o, v * 0.12));
       const plat = c.platforms.find((o) => look(o, v * 0.2));
-      const jump = r.grounded && (tall || low || pit || plat);
-      const dbl = r.jumps === 1 && r.vy < 3 && c.blocks.some((o) => o.h === 2 && o.x1 > r.x && o.x0 - r.x < v * 0.3);
-      return { jump: !!(jump || dbl) };
+      return { jump: !!(r.grounded && (low || pit || plat)) };
     };
     const { s } = run(c, 120, auto);
     expect(s.finished).toBe(true);

@@ -22,7 +22,11 @@ const course = makeCourse({ seed: 7 });
 const cave = buildCave(scene, course);
 const hero = createHero();
 hero.root.rotation.y = -Math.PI / 2; // 오른쪽(+x)으로 달림
+// 슬라이드 때 몸을 뒤로 눕히려고: 먼저 오른쪽을 보게 돌린 뒤(y) 화면 기준(z)으로 눕힘
+hero.root.rotation.order = 'ZYX';
 scene.add(hero.root);
+const heroBlob = hero.root.children.find((o) => o.isMesh); // 발밑 둥근 그림자(누우면 숨김)
+const LIE = 1.32; // 슬라이드 때 뒤로 눕는 각도(라디안, 약 76°)
 
 // 화면 위: 거리·감귤·진행 막대
 const info = document.createElement('div');
@@ -39,7 +43,8 @@ const $bot = info.querySelector('.run-bot');
 let s = newRunner();
 let mode = 'ready'; // ready → play ⇄ paused → dead | ending(동굴 끝 연출) → clear
 let endT = 0; // 동굴 끝 연출이 시작된 뒤 지난 시간
-let flip = 0; // 2단 점프 공중제비(0~1)
+let lie = 0; // 슬라이드 자세(0 서 있음 ~ 1 누움)
+let cheered = false; // 돌하르방이 돌아왔을 때 만세 했는지
 
 // ── 입력: 점프(Space·↑·W·클릭·점프 버튼), 슬라이드(↓·S·J·K·슬라이드 버튼, 누르고 있기) ──
 let jumpPressed = false;
@@ -89,8 +94,10 @@ function reset() {
   endT = 0;
   if (START_AT) s.x = START_AT;
   cave.reset();
-  flip = 0;
+  lie = 0;
+  cheered = false;
   hero.land(0);
+  hero.armsUp(0);
   hero.root.visible = true;
   hero.root.rotation.z = 0;
   hud.setHearts(s.hp, MAX_HP);
@@ -126,8 +133,8 @@ function showReady() {
     kicker: '만장굴',
     title: '용암을 피해라',
     sub: '귤봇이 저절로 달려요. 용암이 뒤쫓아 와요!<br/>'
-      + '<b>점프</b> Space · ↑ · 왼쪽 클릭 (공중에서 한 번 더 = 2단 점프)<br/>'
-      + '<b>슬라이드</b> 오른쪽 클릭 · ↓ · S 누르고 있기 — 매달린 바위 밑으로<br/>'
+      + '<b>점프</b> Space · ↑ · 왼쪽 클릭<br/>'
+      + '<b>슬라이드</b> 오른쪽 클릭 · ↓ · S 누르고 있기 — 누워서 매달린 바위 밑으로<br/>'
       + `감귤을 모으며 ${DISPLAY_LENGTH} M, 동굴 끝까지 살아남으세요.`,
     buttons: [
       { label: '달리기 시작!', primary: true, onClick: start },
@@ -135,13 +142,13 @@ function showReady() {
     ],
   });
 }
-// 동굴 끝에 닿음: 귤봇이 멈추고, 용암도 멈추고, 검게 물든 "?" 돌하르방이 솟아오름 → 잠시 뒤 카드
+// 동굴 끝에 닿음: 귤봇이 멈추고, 용암도 멈추고, 검게 물든 "?" 돌하르방이 솟아오름
+// → 검은 기운이 빠지며 원래 돌하르방으로 돌아옴 → 귤봇 만세 → 카드
 function reachEnd() {
   mode = 'ending';
   endT = 0;
   hero.run(false);
   hero.land(0);
-  flip = 0;
   cave.revealStatue();
   sfx.roar();
   stage.shake(0.5);
@@ -155,14 +162,19 @@ function finish(won) {
   if (won) localStorage.setItem('manjang-best', String(best));
   hud.card({
     kicker: won ? `${DISPLAY_LENGTH} M · 동굴의 끝` : '앗, 뜨거워!',
-    title: won ? '검게 물든 돌하르방이 나타났다!' : '용암에 잡혔어요',
+    title: won ? '돌하르방을 찾았다!' : '용암에 잡혔어요',
     sub: won
-      ? `동굴 끝에서 무언가 기다리고 있었어요…<br/>모은 감귤 <b>${s.tangerines}</b>개 · 남은 하트 ${'♥'.repeat(s.hp)} · 최고 기록 감귤 ${best}개`
+      ? `검게 물들었던 돌하르방이 제 모습을 되찾았어요.<br/>모은 감귤 <b>${s.tangerines}</b>개 · 남은 하트 ${'♥'.repeat(s.hp)} · 최고 기록 감귤 ${best}개`
       : `${displayDist(s.x)} M 까지 달렸어요 (끝까지 ${DISPLAY_LENGTH - displayDist(s.x)} M)<br/>모은 감귤 ${s.tangerines}개`,
-    buttons: [
-      { label: '다시 하기', primary: true, onClick: () => { mode = 'ready'; start(); } },
-      { label: '← 보스 고르기', onClick: toSelect },
-    ],
+    buttons: won
+      ? [
+        { label: '다음 기억 찾으러 가기 →', primary: true, onClick: toSelect },
+        { label: '다시 하기', onClick: () => { mode = 'ready'; start(); } },
+      ]
+      : [
+        { label: '다시 하기', primary: true, onClick: () => { mode = 'ready'; start(); } },
+        { label: '← 보스 고르기', onClick: toSelect },
+      ],
   });
 }
 function updateInfo() {
@@ -181,15 +193,12 @@ function react(events) {
       sfx.jump();
       hero.startle();
       particles.burst(at(0.1), { count: 6, color: [0xc8a080, 0x9a7a60], speed: 1.5, up: 1.5, life: 0.4, size: 0.9 });
-    } else if (e === 'doubleJump') {
-      sfx.doubleJump();
-      flip = 1;
-      particles.burst(at(0.4), { count: 10, color: [0xffffff, 0xffd27a], speed: 2.5, up: 0.5, life: 0.35, size: 0.8, gravity: 0 });
     } else if (e === 'land') {
       sfx.land();
       particles.burst(at(0.05), { count: 8, color: [0xc8a080, 0x9a7a60], speed: 2, up: 1, life: 0.35, size: 0.9, flat: true });
     } else if (e === 'slideStart') {
-      particles.burst(at(0.05), { count: 6, color: [0xc8a080], speed: 1.5, up: 0.6, life: 0.3, size: 0.8, flat: true });
+      sfx.whoosh();
+      particles.burst(at(0.05), { count: 10, color: [0xc8a080, 0x9a7a60], speed: 2.2, up: 0.8, life: 0.35, size: 0.9, flat: true });
     } else if (e === 'hurt') {
       sfx.hurt();
       stage.shake(0.35);
@@ -235,8 +244,10 @@ stage.loop((dt, t) => {
     updateInfo();
     runDust -= dt;
     if (s.grounded && runDust <= 0) {
-      runDust = s.sliding ? 0.04 : 0.12;
-      particles.burst(at(0.05), { count: 1, color: [0xb09070, 0x8a7060], speed: 0.6, up: 0.6, life: 0.35, size: 0.8 });
+      runDust = s.sliding ? 0.03 : 0.12;
+      // 슬라이드 중엔 등이 바닥을 쓸며 흙먼지가 더 많이 일어남
+      const p = s.sliding ? new THREE.Vector3(s.x - 0.5, 0.08, 0) : at(0.05);
+      particles.burst(p, { count: s.sliding ? 2 : 1, color: [0xb09070, 0x8a7060], speed: s.sliding ? 1.2 : 0.6, up: s.sliding ? 1.2 : 0.6, life: 0.35, size: 0.8 });
     }
   }
   jumpPressed = false;
@@ -244,10 +255,16 @@ stage.loop((dt, t) => {
 
   // 귤봇 모습
   hero.root.position.set(s.x, s.y, 0);
-  hero.run(mode === 'play' && s.grounded);
-  hero.land(s.sliding ? 1 : 0);
-  flip = Math.max(0, flip - dt * 2.6);
-  hero.root.rotation.z = -(1 - flip) * Math.PI * 2 * (flip > 0 ? 1 : 0); // 2단 점프 때 앞으로 한 바퀴
+
+  // 슬라이드: 쪼그려 앉지 않고 발을 앞으로 뻗은 채 뒤로 누워 미끄러짐(팔은 머리 위로)
+  const sliding = mode === 'play' && s.sliding;
+  lie += ((sliding ? 1 : 0) - lie) * Math.min(1, dt * (sliding ? 18 : 10));
+  hero.run(mode === 'play' && s.grounded && !sliding);
+  hero.land(0);
+  hero.armsUp(sliding ? 0.75 : cheered ? 1 : 0);
+  hero.root.rotation.z = lie * LIE; // +z 로 돌리면 머리가 뒤(-x)로 넘어감, 발끝이 회전축
+  hero.root.position.y = s.y + lie * 0.22 + (sliding ? Math.sin(t * 40) * 0.01 : 0); // 등이 바닥에 묻히지 않게
+  if (heroBlob) heroBlob.visible = lie < 0.3;
   hero.root.visible = !(s.inv > 0 && mode === 'play' && Math.floor(t * 14) % 2 === 0);
   hero.update(mode === 'paused' ? 0 : dt, t);
 
@@ -255,7 +272,14 @@ stage.loop((dt, t) => {
   if (mode === 'ending') {
     endT += dt;
     hero.lookAt(cave.statueHead());
-    if (endT > 4.2) finish(true);
+    if (!cheered && cave.restored > 0.6) {
+      // 돌하르방이 돌아오면 만세
+      cheered = true;
+      sfx.heart();
+      hero.startle();
+      hud.toast('돌하르방이 돌아왔어요!', 1600);
+    }
+    if (endT > 5.8) finish(true);
   }
 
   // 카메라: 귤봇 오른쪽 앞을 넓게 보며 따라감, 높이 뛰면 살짝 따라 올라감

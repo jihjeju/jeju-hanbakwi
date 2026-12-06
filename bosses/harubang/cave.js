@@ -13,6 +13,8 @@ import { lowPoly } from '../../src/title/lowpoly.js';
 //   cave.reset()                감귤 다시 보이기
 //   cave.surge()                뒤쫓는 용암이 확 다가옴(맞았을 때)
 //   cave.revealStatue()         동굴 끝: 용암이 멈추고 검게 물든 "?" 돌하르방이 솟아오름
+//                               → "?" 가 사라지며 검은 기운이 빠지고 원래 돌하르방으로 돌아옴
+//   cave.restored               되돌아온 정도(0~1)
 const box = new THREE.BoxGeometry(1, 1, 1);
 
 // 같은 재질의 블록 여러 개를 한 번에 그리기
@@ -162,6 +164,12 @@ export function buildCave(scene, course) {
   statueGlow.position.set(STATUE_X - 1.5, 3, 2);
   scene.add(statueGlow);
   let reveal = -1; // 나타나는 연출 진행(초), -1 이면 아직
+  let restored = 0; // 검은 기운이 빠진 정도(0 검음 ~ 1 원래 돌하르방)
+  const PURPLE = new THREE.Color(0x9a4ad0);
+  const WARM = new THREE.Color(0xffd890);
+  // 연출 시간표(초): 솟아오름 0~2.2 → "?" 펑 2.3 → "?" 사라짐 3.0~3.35 → 되돌아옴 3.2~4.8
+  const RESTORE_AT = 3.2;
+  const RESTORE_LEN = 1.6;
 
   // ── 뒤쫓는 용암: 천장에서 쏟아져 내려와 바닥을 따라 밀려옴 ─────
   const fallTex = lavaTexture();
@@ -199,6 +207,10 @@ export function buildCave(scene, course) {
       gap = GAP;
       stopped = false;
       reveal = -1;
+      restored = 0;
+      statue.blacken(1);
+      statueGlow.color.copy(PURPLE);
+      statue.root.scale.setScalar(SCALE);
       statueRoot.visible = false;
       statueRoot.position.y = -7;
       question.scale.setScalar(0.001);
@@ -208,6 +220,7 @@ export function buildCave(scene, course) {
     // 동굴 끝: 용암은 멈추고, 돌하르방이 땅에서 솟아오름
     revealStatue() { stopped = true; reveal = 0; statueRoot.visible = true; },
     get revealTime() { return reveal; },
+    get restored() { return restored; },
     statueHead: () => new THREE.Vector3(STATUE_X, STATUE_Y + 1.1 * SCALE, -0.6),
     update(dt, t, heroX, particles) {
       lavaTex.offset.set(t * 0.12, t * 0.07);
@@ -236,13 +249,30 @@ export function buildCave(scene, course) {
         const e = 1 - (1 - k) ** 3;
         statueRoot.position.y = -7 + (STATUE_Y + 7) * e;
         statueRoot.position.x = STATUE_X + (k < 1 ? Math.sin(reveal * 40) * 0.06 : 0);
-        statueGlow.intensity = 25 * e + Math.sin(t * 3) * 4 * e;
+        // 되돌아오기: 검은 기운이 빠지며 보랏빛 → 따뜻한 빛, 반짝이
+        const r = Math.min(1, Math.max(0, (reveal - RESTORE_AT) / RESTORE_LEN));
+        restored = r * r * (3 - 2 * r);
+        statue.blacken(1 - restored);
+        statueGlow.color.copy(PURPLE).lerp(WARM, restored);
+        const flash = r > 0 && r < 1 ? Math.sin(r * Math.PI) * 30 : 0;
+        statueGlow.intensity = 25 * e + Math.sin(t * 3) * 4 * e + flash;
+        // 돌아오는 순간 "통" 하고 살짝 커졌다 돌아옴
+        const bump = r > 0 && r < 1 ? Math.sin(r * Math.PI) * 0.06 : 0;
+        statue.root.scale.setScalar(SCALE * (1 + bump));
+        if (particles && r > 0 && r < 1 && Math.random() < 0.9) {
+          // 몸에서 빠져나가는 검은 기운 + 반짝이
+          const px = STATUE_X + (Math.random() - 0.5) * 2.2;
+          const py = 0.5 + Math.random() * 3.2;
+          particles.burst(new THREE.Vector3(px, py, -0.6 + (Math.random() - 0.5) * 1.6), { count: 1, color: [0x2a1a3a, 0x5a2a6a], speed: 0.8, up: 2.5, life: 0.9, size: 1.3, gravity: -2 });
+          particles.burst(new THREE.Vector3(px, py, 0.6), { count: 2, color: [0xffffff, 0xffe08a, 0xfff2c0], speed: 2.2, up: 1.5, life: 0.6, size: 0.8, gravity: 0 });
+        }
         if (particles && k < 1 && Math.random() < 0.8) {
           particles.burst(new THREE.Vector3(STATUE_X + (Math.random() - 0.5) * 3, 0.2, -0.6 + (Math.random() - 0.5) * 2), { count: 2, color: [0x1a0f22, 0x3a1a4a, 0x8a8494], speed: 2.5, up: 4, life: 0.8, size: 1.4, gravity: 3 });
         }
         const pop = Math.min(1, Math.max(0, (reveal - 2.3) / 0.35));
         const back = 1 + 2.7 * (pop - 1) ** 3 + 1.7 * (pop - 1) ** 2;
-        question.scale.setScalar(Math.max(0.001, back * 1.6));
+        const gone = Math.min(1, Math.max(0, (reveal - 3.0) / 0.35)); // "?" 가 쏙 사라짐
+        question.scale.setScalar(Math.max(0.001, back * 1.6 * (1 - gone * gone)));
         // 배 앞(귤봇과 화면 쪽)에 "?"
         question.position.copy(statueRoot.position).add(new THREE.Vector3(-1.0, -0.7 + Math.sin(t * 3) * 0.08, 1.5));
       }
