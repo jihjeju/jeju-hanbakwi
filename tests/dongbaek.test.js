@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-  makeLevel, newClimber, stepClimb, chargeLevel, jumpV, platX, platDir, platUnder, respawn, SEGMENTS, FALL_SHOW, HEIGHT_M,
+  makeLevel, newClimber, stepClimb, chargeLevel, jumpV, platX, platDir, platUnder, respawn, SEGMENTS, HEIGHT_M,
   LANE_H, GRAVITY, MAX_CHARGE, LEVELS, STEP, WOOD_TIME, MAX_HP, TOP, LEDGES, SECTIONS, sectionAt, heightM,
 } from '../bosses/dongbaek/logic.js';
 
@@ -95,37 +95,58 @@ describe('오름을 오르다: 발판', () => {
     });
     expect(x0).not.toBeNull();
   });
-  it('뛰었는데 위층 발판이 없으면 제 발판에도 못 내려앉고 떨어짐 → 잠깐 뒤 체력 1, 뛰었던 발판에서 다시', () => {
+  it('뛰었는데 위층 발판이 없으면 같은 발판에 다시 내려앉음(체력 그대로)', () => {
     const lv = tiny([
       { plats: [{ x: 0, w: 3, kind: 'stone' }] },
       { plats: [{ x: 6, w: 2, kind: 'stone' }] }, // 위층 발판은 옆에 있음
     ]);
     const s = newClimber(lv);
     standOn(s, 1);
-    let missAt = null;
-    let fallAt = null;
+    const ev = run(lv, s, 2, (st) => ({ held: st.t < 0.05 }));
+    expect(ev).toContain('jump');
+    expect(ev).toContain('land');
+    expect(ev).not.toContain('fall');
+    expect(s.lane).toBe(1);
+    expect(s.hp).toBe(MAX_HP);
+  });
+  it('놓쳐서 떨어지다 아래층 발판에 걸리면 거기 섬(체력 그대로)', () => {
+    const lv = tiny([
+      { plats: [{ x: 0, w: 3, kind: 'stone' }] }, // 1층
+      { plats: [{ x: 0, w: 3, kind: 'stone' }] }, // 2층(여기서 뜀)
+      { plats: [{ x: 6, w: 2, kind: 'stone' }] },
+    ]);
+    const s = newClimber(lv);
+    standOn(s, 2);
+    // 뛰는 사이 2층 발판을 치움 → 1층 발판에 걸림
+    const ev = run(lv, s, 2, (st) => {
+      if (st.air) lv.lanes[2].plats[0].x = 9;
+      return { held: st.t < 0.05 };
+    });
+    expect(ev).toContain('drop');
+    expect(ev).not.toContain('fall');
+    expect(s.lane).toBe(1);
+    expect(s.hp).toBe(MAX_HP);
+  });
+  it('맨 밑 바닥(쉼터 땅)까지 떨어지면 체력 1, 뛰었던 발판에서 다시', () => {
+    const lv = tiny([
+      { plats: [{ x: 6, w: 2, kind: 'stone' }] }, // 1층 발판은 옆에
+      { plats: [{ x: 0, w: 3, kind: 'stone' }] }, // 2층(여기서 뜀)
+      { plats: [{ x: 6, w: 2, kind: 'stone' }] },
+    ]);
+    const s = newClimber(lv);
+    standOn(s, 2);
     let lowest = Infinity;
     const ev = run(lv, s, 2, (st) => {
       lowest = Math.min(lowest, st.y);
+      if (st.air) lv.lanes[2].plats[0].x = 9;
       return { held: st.t < 0.05 };
     });
-    // 언제 일어났는지 다시 재 보기
-    const s2 = newClimber(lv);
-    standOn(s2, 1);
-    for (let i = 0; i < 2 / DT && fallAt === null; i++) {
-      const e = stepClimb(s2, { held: s2.t < 0.05 }, DT, lv);
-      if (e.includes('miss')) missAt = s2.t;
-      if (e.includes('fall')) fallAt = s2.t;
-    }
-    expect(ev).not.toContain('land'); // 제 발판으로 다시 내려앉지 않음
-    expect(ev).toContain('miss');
+    expect(lowest).toBeLessThan(0.5); // 바닥까지 실제로 떨어짐
     expect(ev).toContain('fall');
-    expect(fallAt - missAt).toBeCloseTo(FALL_SHOW, 1); // 떨어지는 모습을 보여 준 뒤
-    expect(lowest).toBeLessThan(LANE_H - 2.5); // 실제로 아래로 떨어짐
     expect(s.hp).toBe(MAX_HP - 1);
-    expect(s.lane).toBe(1);
-    expect(s.air).toBe(false);
-    expect(platUnder(s, lv, 1)).toBe(0);
+    expect(s.lane).toBe(2);
+    expect(s.x).toBe(9); // 뛰었던 발판이 지금 있는 자리
+    expect(platUnder(s, lv, 2)).toBe(0);
   });
   it('발판을 5칸으로 나눠, 내려앉은 칸 가운데에 서서 같이 움직임', () => {
     expect(SEGMENTS).toBe(5);

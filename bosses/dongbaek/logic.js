@@ -2,9 +2,9 @@
 //   - 층(lane)마다 발판이 **하나**씩 있고 좌우로 왔다 갔다 합니다(처음엔 오른쪽에서 왼쪽으로).
 //   - 귤봇은 서 있는 발판을 타고 같이 움직이고, **위로만** 뜁니다(공중에서는 x 그대로).
 //     누르고 있는 시간(최대 3초)으로 높이가 5단계로 정해짐. 위층 발판이 머리 위로 올 때 맞춰 뛰기.
-//   - 오를 때는 발판을 뚫고 지나가고, 내려올 때 발밑에 **위층** 발판이 있으면 올라섬(한쪽으로만 막힘).
-//     뛰었던 발판으로는 다시 못 내려앉음 → 뛰었는데 위에 발판이 없으면 떨어짐(쉼터 땅은 예외).
-//   - 떨어지면 잠깐 아래로 떨어지는 모습을 보인 뒤 체력 1 깎이고, 뛰었던 발판 위에서 다시 시작.
+//   - 오를 때는 발판을 뚫고 지나가고, 내려올 때 발밑에 발판이 있으면 올라섬(한쪽으로만 막힘).
+//     같은 발판에 다시 내려앉아도 괜찮고, 떨어지다 아래층 발판에 걸리면 거기 섬(체력 그대로).
+//   - 맨 밑 바닥(쉼터 땅)까지 떨어졌을 때만 체력 1 깎이고, 뛰었던 발판 위에서 다시 시작.
 //   - 화면에는 성산일출봉 높이(182m)로 보여 주지만, 실제로는 그 열 배(1820) 높이만큼 층을 오름.
 //   - 발판: 돌(보통) · 진흙(누른 것보다 한 단계 덜 뜀) · 나무(올라서고 5초 안에 안 뛰면 부서짐)
 //   - 층마다 높이 LANE_H. 0층(맨 밑 흙길), 쉼터 층, 맨 위(정상)는 움직이지 않는 넓은 땅.
@@ -19,8 +19,7 @@ export const APEX_PAD = 0.55; // 목표 층보다 이만큼 더 높이 솟음(�
 export const FOOT = 0.25; // 발판 끝에서 이만큼은 걸쳐도 서 있음
 export const SEGMENTS = 5; // 발판을 5칸으로 나눠, 내려앉은 칸 가운데에 섬
 export const WOOD_TIME = 5; // 나무 발판이 버티는 시간
-export const FALL_DEPTH = 1.4; // 뛰었던 발판보다 이만큼 아래로 내려가면 떨어진 것
-export const FALL_SHOW = 0.7; // 떨어지는 모습을 보여 주는 시간(초). 그 뒤 체력 1 깎이고 다시
+export const MAX_FALL = 26; // 떨어지는 가장 빠른 속도
 export const MAX_HP = 10;
 export const HEIGHT_M = 182; // 성산일출봉 높이(화면에 m 로 보여 줌)
 
@@ -105,7 +104,6 @@ export function newClimber(lv) {
     charge: 0, charging: false,
     standT: 0, // 지금 발판에 서 있은 시간(나무 발판용)
     hp: MAX_HP, best: 0, dead: false, finished: false,
-    falling: 0, // 떨어지는 중이면 지난 시간(0 이면 아님)
     broken: new Set(), // 부서진 나무 발판(층 번호). 그 발판에서 다시 시작하면 멀쩡해짐
   };
 }
@@ -136,7 +134,8 @@ export function standingKind(s, lv) {
 }
 
 // input: { held: 점프 버튼을 누르고 있음 }
-// 돌려주는 값: 일어난 일 ['charge:<단계>','jump','land','mud','crack','break','miss','fall','respawn','dead','finish']
+// 돌려주는 값: 일어난 일 ['charge:<단계>','jump','land','drop','mud','crack','break','fall','respawn','dead','finish']
+//   land: 올라섬(아래층이면 drop 도 같이) · fall: 바닥(쉼터 땅)까지 떨어져 체력 1
 export function stepClimb(s, input, dt, lv) {
   const ev = [];
   if (s.dead || s.finished) return ev;
@@ -186,32 +185,31 @@ export function stepClimb(s, input, dt, lv) {
 
   if (s.air) {
     const y0 = s.y;
-    s.vy -= GRAVITY * dt;
+    s.vy = Math.max(-MAX_FALL, s.vy - GRAVITY * dt);
     s.y += s.vy * dt;
-    // 떨어지는 중: 아무 데도 못 올라서고 잠깐 떨어지는 모습 → 체력 1, 뛰었던 발판에서 다시
-    if (s.falling > 0) {
-      s.falling += dt;
-      if (s.falling >= FALL_SHOW) {
-        s.falling = 0;
-        s.hp -= 1;
-        ev.push('fall');
-        if (s.hp <= 0) {
-          s.dead = true;
-          ev.push('dead');
-          return ev;
-        }
-        respawn(s, lv);
-        ev.push('respawn');
-      }
-      return ev;
-    }
-    // 내려오는 중이면 지나친 층 중 가장 높은 곳의 발판에 올라섬(뛰었던 층보다 위만, 쉼터 땅은 그 층도)
+    // 내려오는 중이면 지나친 층 중 가장 높은 곳의 발판(또는 쉼터 땅)에 올라섬
     if (s.vy < 0) {
       const hi = Math.min(TOP, Math.floor(y0 / LANE_H + 1e-6));
-      for (let i = hi; i >= s.from.lane && i * LANE_H >= s.y; i--) {
-        if (i === s.from.lane && !lv.lanes[i].ledge) break;
+      for (let i = hi; i >= 0 && i * LANE_H >= s.y; i--) {
         const k = platUnder(s, lv, i);
         if (k === null) continue;
+        // 뛰었던 곳보다 아래 바닥(쉼터 땅)에 닿음 → 체력 1, 뛰었던 발판에서 다시
+        if (k < 0 && i < s.from.lane) {
+          s.y = i * LANE_H;
+          s.hp -= 1;
+          ev.push('fall');
+          if (s.hp <= 0) {
+            s.dead = true;
+            s.air = false;
+            s.vy = 0;
+            ev.push('dead');
+            return ev;
+          }
+          respawn(s, lv);
+          ev.push('respawn');
+          break;
+        }
+        if (i < s.from.lane) ev.push('drop');
         s.y = i * LANE_H;
         s.vy = 0;
         s.air = false;
@@ -229,11 +227,6 @@ export function stepClimb(s, input, dt, lv) {
         }
         break;
       }
-    }
-    // 뛰었던 발판보다 아래로 내려감 → 떨어지기 시작
-    if (s.air && s.y < lv.lanes[s.from.lane].y - FALL_DEPTH) {
-      s.falling = dt;
-      ev.push('miss');
     }
   }
   return ev;
@@ -256,7 +249,6 @@ export function respawn(s, lv) {
   s.standT = 0;
   s.charging = false;
   s.charge = 0;
-  s.falling = 0;
 }
 
 export const heightM = (y) => Math.round((Math.max(0, y) / (TOP * LANE_H)) * HEIGHT_M);

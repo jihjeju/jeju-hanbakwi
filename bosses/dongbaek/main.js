@@ -145,7 +145,7 @@ function showReady() {
     sub: '<b>꾹 누르기</b> Space · ↑ · 클릭 · 화면 터치 — 누른 시간만큼 높이 뛰어요(3초 동안 5단계)<br/>'
       + '층마다 하나씩 <b>왔다 갔다 하는 발판</b>을 타고, 위층 발판이 머리 위로 올 때 <b>위로만</b> 뛰어 정상까지!<br/>'
       + '<b>돌</b> 보통 · <b>진흙</b> 한 단계 덜 뛰어요 · <b>나무</b> 5초 안에 안 뛰면 부서져요<br/>'
-      + '떨어지면 체력이 1 깎이고 뛰었던 발판에서 다시 시작해요.',
+      + '발판을 놓치면 아래로 떨어져요. <b>맨 밑 바닥</b>까지 떨어지면 체력이 1 깎이고 뛰었던 발판에서 다시 시작해요.',
     buttons: [
       { label: '오르기 시작!', primary: true, onClick: start },
       { label: '홈', onClick: toSelect },
@@ -215,7 +215,7 @@ function react(events) {
       sfx.boom();
       stage.shake(0.15);
       particles.burst(feet(-0.1), { count: 16, color: DUST.wood, speed: 3.5, up: 1.5, life: 0.8, size: 1.1, gravity: 14 });
-    } else if (e === 'miss') {
+    } else if (e === 'drop') {
       sfx.whoosh();
     } else if (e === 'fall') {
       sfx.hurt();
@@ -290,9 +290,8 @@ stage.loop((dt, t) => {
   // 카메라: 귤봇을 화면 아래쪽 1/3 에 두고 위쪽(올라갈 곳)을 넓게, 양옆 발판 길이가 다 보이게
   const aspect = camera.aspect || 1.6;
   const dist = THREE.MathUtils.clamp(10.5 / (aspect * tanHalf), 13, 24);
-  // 떨어지는 동안은 뛰었던 층에 머물러, 귤봇이 화면 아래로 떨어져 나가는 게 보이게
-  const wantY = mode === 'ending' || mode === 'clear' ? TOP * LANE_H + 0.8 : s.falling > 0 ? level.lanes[s.from.lane].y : s.y;
-  camY += (wantY - camY) * Math.min(1, dt * (s.air ? 2.5 : 4));
+  const wantY = mode === 'ending' || mode === 'clear' ? TOP * LANE_H + 0.8 : s.y;
+  camY += (wantY - camY) * Math.min(1, dt * (s.air ? (s.vy < -12 ? 6 : 2.5) : 4)); // 빨리 떨어질 땐 빨리 따라감
   camera.position.set(0, camY + 3.4, dist);
   camera.lookAt(0, camY + 2.9, 0);
   world.sun.target.position.set(0, camY, 0);

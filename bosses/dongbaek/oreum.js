@@ -4,6 +4,7 @@ import { makeCloud } from '../../src/shared/stage.js';
 import { jejuCamellia } from '../../src/title/treasures.js';
 import { questionSprite } from '../../src/title/comic-style.js';
 import { lowPoly } from '../../src/title/lowpoly.js';
+import { brickBox, brickRow, plantSprite } from './bricks.js';
 import { LANE_H, TOP, LEDGES, SECTIONS, WOOD_TIME, platX, isBroken, sectionAt } from './logic.js';
 
 // 「오름을 오르다」 장면: 네모난 블록으로 쌓은 성산일출봉.
@@ -208,32 +209,43 @@ export function buildOreum(scene, level) {
   }
 
   // ── 쉼터 땅(움직이지 않는 넓은 땅) ─────────────────────
+  // 윗면은 Kenney 블록(풀·돌)을 가로로 이어 붙이고, 그 밑 몸통·장식은 블록 묶음으로
+  const ledgeTop = (kind, y, h = 0.5) => {
+    const [L, M, R] = { grass: ['grassLeft', 'grassMid', 'grassRight'], stone: ['stoneLeft', 'stoneMid', 'stoneRight'] }[kind];
+    const T = 1.3;
+    const n = 18; // 가운데 칸 수(26 / 1.3 = 20 칸 중 양 끝 2 칸 빼고)
+    const mid = brickBox(M, T * n, h, 3.4, { repeat: n });
+    mid.position.set(0, y - h / 2, 0);
+    const l = brickBox(L, T, h, 3.4);
+    l.position.set(-(n + 1) * T / 2, y - h / 2, 0);
+    const r = brickBox(R, T, h, 3.4);
+    r.position.set((n + 1) * T / 2, y - h / 2, 0);
+    root.add(mid, l, r);
+  };
+  const plants = (y, name, count) => {
+    for (let k = 0; k < count; k++) {
+      const sp = plantSprite(name);
+      sp.position.set(-11 + rnd() * 22, y, 0.6 + rnd() * 0.8);
+      root.add(sp);
+    }
+  };
   for (const i of LEDGES) {
     const y = i * LANE_H;
-    if (i === 0) { // 흙길
-      sbox(null, 26, 4, 3.4, C.dirtDark, 0, y - 2, 0);
-      sbox(null, 26, 0.3, 3.4, C.dirt, 0, y - 0.15, 0, { receive: true });
-      for (let k = 0; k < 12; k++) sbox(null, 1.2, 0.32, 0.6, C.grass, -12 + k * 2.2, y - 0.1, 1.45);
+    const sec = i === TOP ? 'top' : sectionAt(i);
+    if (i === 0) { // 흙길: 풀 덮인 땅 + 아래 흙
+      ledgeTop('grass', y, 0.5);
+      sbox(null, 26, 3.5, 3.4, C.dirtDark, 0, y - 2.25, 0);
       for (let k = 0; k < 8; k++) sbox(null, 0.4, 0.2, 0.4, C.stoneDark, -10 + rnd() * 20, y + 0.05, -0.8 + rnd() * 1.6);
-    } else if (i === TOP) { // 정상 풀밭
-      sbox(null, 26, 1.2, 3.4, C.tuff, 0, y - 0.6, 0);
-      sbox(null, 26, 0.3, 3.4, C.grass, 0, y - 0.15, 0);
-      sbox(null, 26, 0.5, 0.3, C.grassDark, 0, y - 0.3, 1.75); // 앞에서 보이는 풀 테두리
-      for (let k = 0; k < 10; k++) sbox(null, 0.5, 0.35, 0.5, k % 3 ? C.grassDark : C.canola, -11 + k * 2.4, y + 0.15, 1.1);
-    } else if (sectionAt(i) === 'path') { // 흙길 중간 쉼터: 풀 덮인 흙 턱
-      sbox(null, 26, 0.9, 3.4, C.dirtDark, 0, y - 0.45, 0);
-      sbox(null, 26, 0.22, 3.4, C.grass, 0, y - 0.11, 0);
-      sbox(null, 26, 0.4, 0.3, C.grassDark, 0, y - 0.25, 1.75);
-      for (let k = 0; k < 6; k++) sbox(null, 0.6, 0.4, 0.6, k % 2 ? C.canola : C.grassDark, -9 + k * 3.6 + rnd(), y + 0.2, -1.1);
-    } else if (sectionAt(i) === 'cliff') { // 돌계단 쉼터
-      sbox(null, 26, 0.9, 3.4, C.stoneDark, 0, y - 0.45, 0);
-      sbox(null, 26, 0.22, 3.4, C.stoneTop, 0, y - 0.11, 0);
+      plants(y, 'plant', 7);
+    } else if (sec === 'cliff') { // 돌계단 쉼터
+      ledgeTop('stone', y, 0.6);
+      sbox(null, 26, 0.5, 3.2, C.stoneDark, 0, y - 0.85, -0.05);
       for (let k = 0; k < 6; k++) sbox(null, 1.6, 0.35, 1, C.stone, -9 + k * 3.6, y + 0.17, -1.1);
-    } else { // 정상 구간 쉼터: 풀 덮인 바위 턱
-      sbox(null, 26, 0.9, 3.4, C.tuff, 0, y - 0.45, 0);
-      sbox(null, 26, 0.22, 3.4, C.grass, 0, y - 0.11, 0);
-      sbox(null, 26, 0.4, 0.3, C.grassDark, 0, y - 0.25, 1.75);
-      for (let k = 0; k < 5; k++) sbox(null, 1.2, 0.5, 1, k % 2 ? C.tuffDark : C.stone, -8 + k * 4, y + 0.25, -1.1);
+    } else { // 흙길·정상 구간 쉼터, 정상: 풀 덮인 턱
+      ledgeTop('grass', y, 0.6);
+      sbox(null, 26, i === TOP ? 1 : 0.5, 3.2, sec === 'path' ? C.dirtDark : C.tuff, 0, y - (i === TOP ? 1.1 : 0.85), -0.05);
+      for (let k = 0; k < 5; k++) sbox(null, 0.6, 0.4, 0.6, k % 2 ? C.canola : C.grassDark, -9 + k * 4.5 + rnd(), y + 0.2, -1.2);
+      plants(y, 'plant', i === TOP ? 6 : 4);
     }
   }
   ST.build(root);
@@ -246,16 +258,10 @@ export function buildOreum(scene, level) {
       const g = new THREE.Group();
       const w = p.w;
       let tint = null;
-      if (p.kind === 'stone') {
-        box(g, w, 0.45, 2.2, C.stone, 0, -0.225, 0, { cast: true });
-        box(g, w, 0.14, 2.2, C.stoneTop, 0, -0.07, 0);
-        box(g, 0.4, 0.18, 0.4, C.stoneDark, -w * 0.25, 0.05, -0.5);
-        box(g, 0.3, 0.14, 0.3, C.stoneDark, w * 0.3, 0.04, 0.6);
-      } else if (p.kind === 'mud') {
-        box(g, w, 0.45, 2.2, C.mud, 0, -0.225, 0, { cast: true });
-        box(g, w, 0.14, 2.2, C.mudTop, 0, -0.07, 0);
-        box(g, w * 0.4, 0.04, 0.9, C.mudWet, -w * 0.15, 0.01, 0.3);
-        box(g, 0.5, 0.16, 0.5, C.mudWet, w * 0.32, 0.05, -0.5);
+      if (p.kind === 'stone' || p.kind === 'mud') { // Kenney 돌·진흙 블록 5칸(왼쪽 끝 + 가운데 3 + 오른쪽 끝)
+        const row = brickRow(p.kind, w, 0.45, 2.2);
+        row.position.y = -0.225;
+        g.add(row);
       } else { // 나무: 널빤지 세 장 + 아래 받침
         tint = toy(C.wood, { cache: false });
         const dark = toy(C.woodDark, { cache: false });
