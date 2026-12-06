@@ -2,14 +2,17 @@ import * as THREE from 'three';
 import { toy, mesh } from '../shared/engine/materials.js';
 import { Particles } from '../shared/engine/particles.js';
 import { sfx } from '../shared/engine/audio.js';
-import { createHero } from '../shared/hero.js';
-import { createHallasan } from './hallasan.js';
+import { createRoundHero } from './hero-round.js';
+import { createRoundHallasan } from './hallasan-round.js';
+import { illustrate, makeIsland, glowSprite, questionSprite } from './comic-style.js';
 import './cutscene.css';
 
 // GAME START 뒤에 나오는 오프닝 만화 한 페이지.
-// 네모 하나가 사선으로 4칸으로 갈라지고, 칸마다 3D 장면이 차례로 재생됩니다.
-//   ① 악령이 순한 한라산에 씌워 화난 얼굴로 변함  ② 한라산이 불같이 화냄
-//   ③ 계속 분출하는 한라산을 피해 친구 귤봇들이 마을에서 도망  ④ 주인공 등장
+// 네모 하나가 사선으로 5칸으로 갈라지고, 칸마다 3D 장면이 차례로 재생됩니다.
+//   ① 악령이 씌우면 웃던 한라산이 화나고, 빠져나가면 다시 웃음(반복)  ② 한라산이 불같이 화냄
+//   ③ 제주의 보물(감귤·동백꽃·해녀의 테왁·돌하르방)이 검게 물들고 "?"가 뜸
+//   ④ 계속 분출하는 한라산을 피해 친구 귤봇들이 마을에서 도망  ⑤ 주인공 등장
+// 만화만 제주 일러스트 지도 같은 매끈한 그림체(comic-style.js). 첫 화면은 블록 그래픽.
 //
 // 그리는 방법: 칸마다 장면을 렌더 타깃(텍스처)에 그린 뒤, 사선 칸 모양의 면에 붙여 페이지를 만듭니다.
 
@@ -17,10 +20,13 @@ import './cutscene.css';
 const PANELS = [
   [[0, 0], [0.545, 0], [0.47, 0.345], [0, 0.37]],
   [[0.565, 0], [1, 0], [1, 0.305], [0.49, 0.343]],
-  [[0, 0.39], [1, 0.325], [1, 0.655], [0, 0.615]],
-  [[0, 0.635], [1, 0.675], [1, 1], [0, 1]],
+  [[0, 0.39], [0.44, 0.366], [0.53, 0.645], [0, 0.615]],
+  [[0.46, 0.365], [1, 0.325], [1, 0.69], [0.55, 0.647]],
+  [[0, 0.635], [1, 0.71], [1, 1], [0, 1]],
 ];
-const DURATION = [6.5, 4, 5, 5.5];
+const DURATION = [7.5, 4, 5, 5, 5.5];
+// 칸 하늘색: 맑음 / 악령이 올 때 / 화남
+const SKY = { calm: [0x8fdcf7, 0xeaf9ff], dusk: [0x8a78c0, 0xe6c8e0], angry: [0xff7a5a, 0xffd2a8] };
 const LAST = PANELS.length - 1;
 const BORDER = 4; // 칸 테두리 두께(px)
 
@@ -58,12 +64,12 @@ function makePanelScene(env, bg) {
   scene.background = grad.tex;
   scene.environment = env;
   scene.environmentIntensity = 0.45;
-  scene.add(new THREE.HemisphereLight(0xffffff, 0x6a5a5a, 1.1));
-  const sun = new THREE.DirectionalLight(0xfff0dd, 2.2);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0xc8dce8, 1.0));
+  const sun = new THREE.DirectionalLight(0xfff6e8, 1.8);
   sun.position.set(5, 10, 8);
   scene.add(sun);
   const camera = new THREE.PerspectiveCamera(40, 1.5, 0.1, 300);
-  const particles = new Particles(scene);
+  const particles = new Particles(scene, { round: true });
   const c1 = new THREE.Color();
   const c2 = new THREE.Color();
   return {
@@ -82,27 +88,26 @@ function makePanelScene(env, bg) {
 function createSpirit() {
   const g = new THREE.Group();
   const dark = new THREE.MeshStandardMaterial({ color: 0x140a1c, emissive: 0x2a0a3a, emissiveIntensity: 0.5, roughness: 0.9 });
-  const core = mesh(new THREE.BoxGeometry(1.9, 1.9, 1.9), dark, { cast: false });
+  const core = mesh(new THREE.SphereGeometry(1.1, 32, 20), dark, { cast: false });
   core.scale.set(1, 1.15, 1);
   g.add(core);
   const blobs = [];
   for (let i = 0; i < 7; i++) {
-    const r = 0.7 + (i % 3) * 0.25;
-    const b = mesh(new THREE.BoxGeometry(r, r, r), dark, { cast: false });
+    const b = mesh(new THREE.SphereGeometry(0.4 + (i % 3) * 0.15, 16, 12), dark, { cast: false });
     g.add(b);
     blobs.push(b);
   }
   // 뾰족한 머리 뿔 두 개
   for (const s of [-1, 1]) {
-    const horn = mesh(new THREE.BoxGeometry(0.4, 0.8, 0.4), dark, { cast: false });
+    const horn = mesh(new THREE.ConeGeometry(0.28, 0.9, 12), dark, { cast: false });
     horn.position.set(s * 0.55, 1.15, 0);
     horn.rotation.z = -s * 0.4;
     g.add(horn);
   }
   const eyeMat = new THREE.MeshBasicMaterial({ color: 0xff2a2a, toneMapped: false });
   for (const s of [-1, 1]) {
-    const eye = mesh(new THREE.BoxGeometry(0.55, 0.22, 0.1), eyeMat, { cast: false });
-    eye.rotation.z = -s * 0.4;
+    const eye = mesh(new THREE.CapsuleGeometry(0.14, 0.3, 6, 12), eyeMat, { cast: false });
+    eye.rotation.z = Math.PI / 2 + s * 0.45;
     eye.position.set(s * 0.38, 0.25, 0.95);
     g.add(eye);
   }
@@ -121,7 +126,7 @@ function createSpirit() {
 // 검은 안개 꼬리(어두운 공이 커졌다가 사라짐)
 function createFog(scene, n = 60) {
   const mat = new THREE.MeshStandardMaterial({ color: 0x1a0f22, emissive: 0x1a0626, emissiveIntensity: 0.4, roughness: 1, transparent: true, opacity: 0.85, depthWrite: false });
-  const geo = new THREE.BoxGeometry(1, 1, 1);
+  const geo = new THREE.SphereGeometry(0.6, 14, 10);
   const items = Array.from({ length: n }, () => {
     const m = new THREE.Mesh(geo, mat);
     m.visible = false;
@@ -151,7 +156,7 @@ function createFog(scene, n = 60) {
 }
 
 function hexColumn(scene, x, z, h, r, mat, capMat) {
-  const geo = new THREE.BoxGeometry(1.6, 1, 1.6);
+  const geo = new THREE.CylinderGeometry(1, 1, 1, 6);
   const c = mesh(geo, mat);
   c.scale.set(r, h, r);
   c.position.set(x, h / 2 - 1, z);
@@ -164,36 +169,119 @@ function hexColumn(scene, x, z, h, r, mat, capMat) {
 
 function house(x, z, s = 1) {
   const g = new THREE.Group();
-  const wall = mesh(new THREE.BoxGeometry(2, 1.1, 2), toy(0x8a8290));
+  // 제주 초가집: 둥근 돌벽 + 둥근 초가지붕
+  const wall = mesh(new THREE.CylinderGeometry(1.1, 1.15, 1.1, 24), toy(0x9a94a4));
   wall.position.y = 0.55;
-  // 초가지붕: 블록 두 단
-  const roofMat = toy(0xe0b060);
-  const roof = mesh(new THREE.BoxGeometry(2.5, 0.5, 2.5), roofMat);
-  roof.position.y = 1.35;
-  const roofTop = mesh(new THREE.BoxGeometry(1.6, 0.4, 1.6), roofMat);
-  roofTop.position.y = 1.8;
-  g.add(roofTop);
-  const door = mesh(new THREE.BoxGeometry(0.5, 0.7, 0.1), toy(0x5a3a26));
-  door.position.set(0, 0.35, 1.02);
+  const roof = mesh(new THREE.SphereGeometry(1.35, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), toy(0xf0c070));
+  roof.position.y = 1.05;
+  roof.scale.y = 0.7;
+  const door = mesh(new THREE.BoxGeometry(0.5, 0.7, 0.1), toy(0x7a4a2e));
+  door.position.set(0, 0.35, 1.12);
   g.add(wall, roof, door);
   g.position.set(x, 0, z);
   g.scale.setScalar(s);
   return g;
 }
 
-// ── 네 장면 ────────────────────────────────────────
+// ── 제주의 보물(③ 장면) ───────────────────────────────
+// 각각 { root, center(“?” 자리), blacken(0~1) } 를 돌려줌. blacken 으로 검게 물듦.
+const BLACK = new THREE.Color(0x1c1626);
+function treasure(build) {
+  const root = new THREE.Group();
+  const mats = [];
+  const part = (geo, color, x = 0, y = 0, z = 0, opts = {}) => {
+    const m = new THREE.MeshStandardMaterial({ color, emissive: 0x3a0a4a, emissiveIntensity: 0, ...opts });
+    mats.push({ m, base: new THREE.Color(color) });
+    const o = new THREE.Mesh(geo, m);
+    o.position.set(x, y, z);
+    root.add(o);
+    return o;
+  };
+  const center = build(part) ?? new THREE.Vector3();
+  return {
+    root,
+    center,
+    blacken(k) {
+      for (const { m, base } of mats) {
+        m.color.copy(base).lerp(BLACK, k);
+        m.emissiveIntensity = k * 0.3;
+      }
+    },
+  };
+}
+
+// 감귤
+function jejuTangerine() {
+  return treasure((part) => {
+    part(new THREE.SphereGeometry(0.75, 28, 20), 0xff9a1f).scale.set(1, 0.86, 1);
+    part(new THREE.CylinderGeometry(0.05, 0.07, 0.2, 8), 0x5a7a2a, 0, 0.68, 0);
+    const leaf = part(new THREE.SphereGeometry(0.28, 16, 10), 0x3fae4a, 0.22, 0.74, 0);
+    leaf.scale.set(1, 0.22, 0.5);
+    leaf.rotation.z = 0.4;
+  });
+}
+
+// 동백꽃: 빨간 꽃잎 여섯 장 + 노란 꽃술 + 초록 잎
+function jejuCamellia() {
+  return treasure((part) => {
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2;
+      const p = part(new THREE.SphereGeometry(0.42, 20, 12), 0xe8283a, Math.cos(a) * 0.42, Math.sin(a) * 0.42, 0);
+      p.scale.set(1, 0.75, 0.35);
+      p.rotation.z = a;
+    }
+    part(new THREE.SphereGeometry(0.24, 16, 12), 0xffd23f, 0, 0, 0.12);
+    for (const s of [-1, 1]) {
+      const l = part(new THREE.SphereGeometry(0.4, 16, 10), 0x2f8a3e, s * 0.75, -0.6, -0.1);
+      l.scale.set(1, 0.4, 0.2);
+      l.rotation.z = s * 0.6;
+    }
+  });
+}
+
+// 해녀의 테왁(주황 부표)
+function jejuTewak() {
+  return treasure((part) => {
+    part(new THREE.SphereGeometry(0.6, 28, 20), 0xff7a1a, 0, 0.3, 0);
+    part(new THREE.TorusGeometry(0.6, 0.04, 8, 32), 0xffffff, 0, 0.3, 0).rotation.y = Math.PI / 2;
+    part(new THREE.TorusGeometry(0.6, 0.035, 8, 32), 0xffffff, 0, 0.3, 0).rotation.x = Math.PI / 2;
+    return new THREE.Vector3(0, 0.3, 0);
+  });
+}
+
+// 돌하르방: 벙거지 모자, 툭 튀어나온 눈, 큰 코, 배 위에 얹은 두 손
+function jejuHareubang() {
+  return treasure((part) => {
+    const stone = 0x8e8e96;
+    part(new THREE.CapsuleGeometry(0.5, 0.6, 8, 20), stone, 0, -0.45, 0);
+    part(new THREE.SphereGeometry(0.5, 24, 18), stone, 0, 0.45, 0).scale.set(1, 1.12, 0.95);
+    part(new THREE.CylinderGeometry(0.62, 0.62, 0.07, 28), 0x76767e, 0, 0.92, 0);
+    part(new THREE.SphereGeometry(0.4, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2), 0x76767e, 0, 0.95, 0).scale.y = 0.9;
+    for (const s of [-1, 1]) {
+      part(new THREE.SphereGeometry(0.13, 14, 10), 0x6a6a72, s * 0.2, 0.56, 0.41);
+      part(new THREE.CapsuleGeometry(0.1, 0.36, 6, 10), 0x7e7e86, s * 0.1, s > 0 ? -0.45 : -0.2, 0.45).rotation.z = Math.PI / 2;
+    }
+    part(new THREE.SphereGeometry(0.17, 14, 10), 0x7e7e86, 0, 0.35, 0.47).scale.set(1, 1.3, 0.9);
+    part(new THREE.BoxGeometry(0.3, 0.05, 0.05), 0x5a5a62, 0, 0.12, 0.46);
+    return new THREE.Vector3(0, 0.1, 0);
+  });
+}
+
+// ── 다섯 장면 ────────────────────────────────────────
 function buildPanels(env) {
   const panels = [];
 
-  // ① 악령이 순한 한라산에 씌움 → 화난 얼굴로 변해 그대로
+  // ① 악령이 씌우면 웃던 한라산이 화나고, 악령이 빠져나가면 다시 웃음 → 계속 반복
   {
-    const P = makePanelScene(env, [0x7ccfff, 0xe0f6ff]);
-    const h = createHallasan({ anger: 0 });
+    const P = makePanelScene(env, SKY.calm);
+    P.scene.add(makeIsland({ radius: 13 }));
+    const glow = glowSprite();
+    glow.scale.set(26, 26, 1);
+    glow.position.set(0, 5, -8);
+    P.scene.add(glow);
+    const h = createRoundHallasan({ anger: 0 });
     h.root.scale.setScalar(0.35);
     P.scene.add(h.root);
-    const ground = mesh(new THREE.BoxGeometry(80, 0.2, 80), toy(0x5cb84a));
-    ground.position.y = -0.4;
-    P.scene.add(ground);
     const spirit = createSpirit();
     P.scene.add(spirit.root);
     const fog = createFog(P.scene);
@@ -203,15 +291,21 @@ function buildPanels(env) {
     const above = top.clone().add(new THREE.Vector3(0, 2.2, 0));
     const pos = new THREE.Vector3();
     const curve = new THREE.QuadraticBezierCurve3(from, mid, above);
+    const CYCLE = 7.5;
+    let cycle = -1;
     let dived = false;
+    let left = false;
     let nextPuff = 0;
     P.camera.position.set(0, 4.6, 15);
     P.camera.lookAt(0, 5.2, 0);
     panels.push({
       ...P,
-      update(dt, t) {
-        h.update(dt, t);
-        spirit.update(t);
+      update(dt, T) {
+        const c = Math.floor(T / CYCLE);
+        const t = T - c * CYCLE;
+        if (c !== cycle) { cycle = c; dived = false; left = false; nextPuff = 0; }
+        h.update(dt, T);
+        spirit.update(T);
         if (t < 1.8) {
           curve.getPoint(ease.inOut(t / 1.8), pos);
           pos.y += Math.sin(t * 5) * 0.4;
@@ -239,17 +333,25 @@ function buildPanels(env) {
           }
           if (t < 4.2) fog.emit(top, 1.5);
         }
-        // 위를 올려다보며 불안해함 → 씌인 뒤엔 화난 얼굴로 변해서 계속 화난 채로
+        // 악령이 빠져나감 → 다시 순한 웃는 얼굴
+        if (t >= 6.3 && !left) {
+          left = true;
+          P.particles.burst(top, { count: 30, color: [0x1a0f22, 0x3a1a4a], speed: 5, up: 7, life: 1, size: 2, gravity: -1 });
+          sfx.whoosh();
+        }
+        if (t > 6.3 && t < 6.9) fog.emit(new THREE.Vector3(top.x, top.y + (t - 6.3) * 8, top.z), 1);
         h.lookDir(t < 3.5 ? THREE.MathUtils.clamp(pos.x / 8, -1, 1) : 0, t < 3.5 ? 0.9 : 0);
-        const mad = ease.inOut(seg(t, 3.6, 4.8));
+        const mad = ease.inOut(seg(t, 3.6, 4.8)) * (1 - ease.inOut(seg(t, 6.3, 7.2)));
         h.setAnger(mad);
-        if (t > 4.8 && t >= nextPuff) {
-          nextPuff = t + 0.9;
+        if (t > 4.8 && t < 6.3 && t >= nextPuff) {
+          nextPuff = t + 0.75;
           h.erupt();
           P.particles.burst(top, { count: 18, color: [0xffe08a, 0xff8a2a, 0xff3a0a], speed: 2, up: 5, life: 0.9, size: 1.1, gravity: 6 });
         }
-        if (t < 3.6) P.lerpBg([0x7ccfff, 0xe0f6ff], [0x3a2050, 0x9a6a8a], ease.inOut(seg(t, 0.4, 3.2)));
-        else P.lerpBg([0x3a2050, 0x9a6a8a], [0xa0180a, 0xff9a3a], mad);
+        if (t < 3.6) P.lerpBg(SKY.calm, SKY.dusk, ease.inOut(seg(t, 0.4, 3.2)));
+        else if (t < 6.3) P.lerpBg(SKY.dusk, SKY.angry, mad);
+        else P.lerpBg(SKY.calm, SKY.angry, mad);
+        glow.material.opacity = 0.9 - h.anger * 0.7;
         fog.update(dt);
         const shake = t > 3.5 && t < 4.1 ? 0.25 : t > 3.6 && t < 4.8 ? 0.08 : 0;
         P.camera.position.set((Math.random() - 0.5) * shake, 4.6 + (Math.random() - 0.5) * shake, 15);
@@ -260,14 +362,15 @@ function buildPanels(env) {
 
   // ② 한라산이 불같이 화냄
   {
-    const P = makePanelScene(env, [0x3a2050, 0x9a6a8a]);
-    const h = createHallasan({ anger: 0.3 });
+    const P = makePanelScene(env, SKY.dusk);
+    P.scene.add(makeIsland({ radius: 13, seed: 5 }));
+    const h = createRoundHallasan({ anger: 0.3 });
     h.root.scale.setScalar(0.35);
     P.scene.add(h.root);
     const balls = [];
     const ballMat = new THREE.MeshStandardMaterial({ color: 0xff5a00, emissive: 0xff3a00, emissiveIntensity: 3, roughness: 0.5 });
     for (let i = 0; i < 16; i++) {
-      const b = mesh(new THREE.BoxGeometry(0.55, 0.55, 0.55), ballMat, { cast: false });
+      const b = mesh(new THREE.IcosahedronGeometry(0.35, 2), ballMat, { cast: false });
       b.visible = false;
       b.userData = { v: new THREE.Vector3(), alive: false };
       P.scene.add(b);
@@ -303,7 +406,7 @@ function buildPanels(env) {
           if (b.position.y < 0) { b.userData.alive = false; b.visible = false; }
         }
         h.update(dt, t);
-        P.lerpBg([0x3a2050, 0x9a6a8a], [0xa0180a, 0xff9a3a], a);
+        P.lerpBg(SKY.dusk, SKY.angry, a);
         const shake = t > 0.3 && t < 1.5 ? 0.18 * (1 - seg(t, 0.3, 1.5)) + 0.05 : 0.02;
         P.camera.position.set((Math.random() - 0.5) * shake, 4.6 + (Math.random() - 0.5) * shake, 12.5);
         P.camera.lookAt(0, 5.2, 0);
@@ -311,27 +414,81 @@ function buildPanels(env) {
     });
   }
 
-  // ③ 계속 분출하는 한라산을 피해 친구 귤봇들이 마을에서 도망
+  // ③ 제주의 보물들이 둥둥 떠다니다 검은 안개에 물들고, 검게 된 것 가운데에 "?"가 뜸
   {
-    const P = makePanelScene(env, [0x5a1a2a, 0xff9a4a]);
-    const ground = mesh(new THREE.PlaneGeometry(80, 40), toy(0x6aa84a, { matte: true }));
+    const P = makePanelScene(env, SKY.calm);
+    const isle = makeIsland({ radius: 7, seed: 9 });
+    isle.position.set(0, -2, -8);
+    P.scene.add(isle);
+    const fog = createFog(P.scene, 70);
+    const items = [
+      [jejuTangerine(), -3.4, 3.9, 0],
+      [jejuCamellia(), -1.1, 2.3, 1],
+      [jejuTewak(), 1.2, 4.0, 0],
+      [jejuHareubang(), 3.4, 2.6, 0.6],
+    ].map(([item, x, y, z], i) => {
+      item.root.position.set(x, y, z);
+      P.scene.add(item.root);
+      const q = questionSprite();
+      q.scale.setScalar(0.001);
+      P.scene.add(q);
+      return { ...item, base: new THREE.Vector3(x, y, z), q, i, done: false };
+    });
+    P.camera.position.set(0, 3, 9.5);
+    P.camera.lookAt(0, 2.8, 0);
+    panels.push({
+      ...P,
+      update(dt, t) {
+        let dark = 0;
+        for (const it of items) {
+          const { root, base, q, i } = it;
+          // 둥둥: 위아래로 출렁이며 천천히 흔들림
+          root.position.set(base.x + Math.sin(t * 0.9 + i) * 0.2, base.y + Math.sin(t * 1.7 + i * 1.3) * 0.3, base.z);
+          root.rotation.y = Math.sin(t * 0.8 + i) * 0.6;
+          root.rotation.z = Math.sin(t * 1.1 + i * 2) * 0.12;
+          // 차례로 검게 물듦
+          const k = ease.inOut(seg(t, 1.4 + i * 0.18, 2.6 + i * 0.18));
+          it.blacken(k);
+          dark += k / items.length;
+          if (k > 0 && k < 1 && Math.random() < 0.7) fog.emit(root.position, 1.4);
+          if (k >= 1 && !it.done) {
+            it.done = true;
+            P.particles.burst(root.position, { count: 10, color: [0x1a0f22, 0x3a1a4a], speed: 2, up: 2, life: 0.7, size: 1.2 });
+            if (i === 0) sfx.tick();
+          }
+          // 검게 된 것 가운데에 "?"
+          const pop = ease.back(seg(t, 2.7 + i * 0.18, 3.1 + i * 0.18));
+          q.scale.setScalar(Math.max(0.001, pop * 0.8));
+          q.position.copy(root.position).add(it.center);
+          q.position.y += Math.sin(t * 4 + i) * 0.06;
+        }
+        P.lerpBg(SKY.calm, SKY.dusk, dark);
+        fog.update(dt);
+      },
+    });
+  }
+
+  // ④ 계속 분출하는 한라산을 피해 친구 귤봇들이 마을에서 도망
+  {
+    const P = makePanelScene(env, [0xff8a6a, 0xffdcb0]);
+    const ground = mesh(new THREE.PlaneGeometry(80, 40), toy(0x7ccd5a));
     ground.rotation.x = -Math.PI / 2;
     P.scene.add(ground);
-    const path = mesh(new THREE.PlaneGeometry(9, 40), toy(0xc8b08a, { matte: true })); // 앞뒤로 난 마을 길
+    const path = mesh(new THREE.PlaneGeometry(9, 40), toy(0xf2dcae)); // 앞뒤로 난 마을 길
     path.rotation.x = -Math.PI / 2;
     path.position.set(0.3, 0.01, -6);
     P.scene.add(path);
     for (const [x, z, s] of [[-7, -4, 1.1], [-6.5, -10, 1], [7, -5, 1.15], [6.8, -11, 0.9], [-7.5, 1, 1], [7.5, 0.5, 1.05]]) P.scene.add(house(x, z, s));
     // 돌담
-    const stone = toy(0x3e3a44, { flat: true, rough: 0.6 });
+    const stone = toy(0x5a5866);
     for (let i = 0; i < 40; i++) {
       const side = i % 2 ? 1 : -1;
-      const r = mesh(new THREE.BoxGeometry(0.5, 0.45, 0.5), stone);
+      const r = mesh(new THREE.DodecahedronGeometry(0.32, 0), stone);
       r.position.set(side * (5 + (i % 4 > 1 ? 0.12 : 0)), 0.25 + (i % 3) * 0.1, -16 + (i >> 1) * 0.85);
       r.rotation.set(i, i * 2, 0);
       P.scene.add(r);
     }
-    const h = createHallasan({ anger: 1, trees: false });
+    const h = createRoundHallasan({ anger: 1, trees: false });
     h.root.scale.setScalar(0.62); // 마을 뒤로 크게 버티고 선 화산
     h.root.position.set(3, 0, -40);
     P.scene.add(h.root);
@@ -340,7 +497,7 @@ function buildPanels(env) {
     const LANES = [-2.6, 1.8, -0.6, 3.2, 0.6];
     const STOP = [-1.2, -0.4, 0.4, -2.2, -3];
     const friends = accents.map((c, i) => {
-      const f = createHero({ accent: c });
+      const f = createRoundHero({ accent: c });
       f.root.rotation.y = Math.PI; // 얼굴이 카메라(+z) 쪽
       f.lane = LANES[i];
       f.delay = i * 0.55;
@@ -356,7 +513,7 @@ function buildPanels(env) {
     const ballMat = new THREE.MeshStandardMaterial({ color: 0xff5a00, emissive: 0xff3a00, emissiveIntensity: 3, roughness: 0.5 });
     const crater = h.craterTop();
     for (let i = 0; i < 14; i++) {
-      const b = mesh(new THREE.BoxGeometry(0.6, 0.6, 0.6), ballMat, { cast: false });
+      const b = mesh(new THREE.IcosahedronGeometry(0.4, 2), ballMat, { cast: false });
       b.visible = false;
       b.userData = { v: new THREE.Vector3(), alive: false };
       P.scene.add(b);
@@ -415,11 +572,11 @@ function buildPanels(env) {
     });
   }
 
-  // ④ 주인공 등장: 슈퍼히어로 착지
+  // ⑤ 주인공 등장: 슈퍼히어로 착지
   {
-    const P = makePanelScene(env, [0x2a3a80, 0xff9a5a]);
-    const basalt = toy(0x2e2a33, { flat: true, rough: 0.45, clearcoat: 0.5 });
-    const basaltTop = toy(0x4a4552, { flat: true, rough: 0.5 });
+    const P = makePanelScene(env, [0x6a8ad8, 0xffd0a0]);
+    const basalt = toy(0x4a4e5a);
+    const basaltTop = toy(0x6a6f7c);
     for (let q = -5; q <= 5; q++) {
       for (let r = -2; r <= 1; r++) {
         const d = Math.abs(q) + Math.abs(r);
@@ -430,11 +587,11 @@ function buildPanels(env) {
       const s = i % 2 ? 1 : -1;
       hexColumn(P.scene, s * (4.5 + (i % 6) * 1.7), -7 - (i % 3) * 2, 2.5 + (i % 4) * 1.3, 0.85, basalt, basaltTop);
     }
-    const h = createHallasan({ anger: 1, trees: false });
+    const h = createRoundHallasan({ anger: 1, trees: false });
     h.root.scale.setScalar(0.4);
     h.root.position.set(9, -1, -40);
     P.scene.add(h.root);
-    const hero = createHero();
+    const hero = createRoundHero();
     hero.root.rotation.y = Math.PI; // 얼굴이 카메라 쪽으로
     P.scene.add(hero.root);
     // 떨어질 때의 빛 꼬리
@@ -465,8 +622,7 @@ function buildPanels(env) {
     P.scene.add(cracks);
     // 튀는 바위 파편
     const debris = Array.from({ length: 14 }, () => {
-      const ds = 0.2 + Math.random() * 0.2;
-      const d = mesh(new THREE.BoxGeometry(ds, ds, ds), basaltTop, { cast: false });
+      const d = mesh(new THREE.DodecahedronGeometry(0.12 + Math.random() * 0.12, 0), basaltTop, { cast: false });
       d.visible = false;
       d.userData.v = new THREE.Vector3();
       P.scene.add(d);
@@ -547,6 +703,8 @@ function buildPanels(env) {
     });
   }
 
+  // 만화 그림체: 모든 칸의 재질을 단계 음영으로
+  for (const p of panels) illustrate(p.scene);
   return panels;
 }
 
@@ -632,7 +790,7 @@ export function playCutscene(stage, { onDone } = {}) {
   const ndc = new THREE.Vector3();
 
   let t = 0; // 전체 시간
-  const SPLIT = 0.9; // 큰 네모가 4칸으로 갈라지는 시간
+  const SPLIT = 0.9; // 큰 네모가 5칸으로 갈라지는 시간
   let cur = -1; // 지금 재생 중인 칸
   const startedAt = []; // 칸별 시작 시간
   let running = true;
