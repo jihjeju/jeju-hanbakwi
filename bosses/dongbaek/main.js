@@ -8,7 +8,7 @@ import { toy } from '../../src/shared/engine/materials.js';
 import { sfx, toggleMute } from '../../src/shared/engine/audio.js';
 import { recordClear } from '../../src/shared/logic/clears.js';
 import {
-  makeLevel, newClimber, stepClimb, respawn, chargeLevel, heightM,
+  makeLevel, newClimber, stepClimb, respawn, raiseSea, chargeLevel, heightM,
   LANE_H, TOP, LEDGES, LEVELS, MAX_HP,
 } from './logic.js';
 import { buildOreum } from './oreum.js';
@@ -102,6 +102,7 @@ function reset() {
     const lane = level.lanes[li];
     s.from = { lane: li, plat: lane.ledge ? -1 : 0 };
     s.best = li;
+    raiseSea(s, level);
     respawn(s, level);
   }
   endT = 0;

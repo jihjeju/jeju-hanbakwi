@@ -321,8 +321,8 @@ export function buildOreum(scene, level) {
     update(dt, t, s, particles, camY = s.y) {
       // 바다·먼 성산일출봉·구름: 올라갈수록 산 정상이 화면에 내려와 보임
       const prog = Math.min(1, Math.max(0, camY / TOP_Y));
-      // 바다는 올라갈 때만 따라 올라오고 내려가지 않음(뛰었다 내려앉아도 그대로). 단, 화면 위로 덮이지는 않게
-      seaTop = Math.min(Math.max(seaTop, camY - 9), camY - 4);
+      // 바다: 가장 높이 올라선 곳을 따라 천천히 차오름(내려가지 않음). 잠긴 발판은 사라짐
+      seaTop = seaTop === -Infinity ? s.sea : seaTop + (s.sea - seaTop) * Math.min(1, dt * 1.5);
       seaG.position.y = seaTop;
       far.position.y = camY - 4 - prog * 78;
       for (const c of clouds) c.position.y = camY - 20 + ((((c.userData.y - camY * 0.35) % 60) + 60) % 60);
@@ -330,7 +330,7 @@ export function buildOreum(scene, level) {
       for (const it of plats) {
         const { g, lane, p, k, tint } = it;
         const x = platX(lane, p, s.t);
-        g.visible = !isBroken(s, level, lane.i) && Math.abs(lane.y - camY) < 24; // 화면 근처만
+        g.visible = !isBroken(s, level, lane.i) && Math.abs(lane.y - camY) < 24 && lane.y > seaTop; // 화면 근처만, 바다에 잠기면 사라짐
         if (!g.visible) continue;
         g.position.x = x;
         g.position.y = lane.y;

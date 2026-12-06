@@ -6,6 +6,7 @@
 //     같은 발판에 다시 내려앉아도 괜찮고, 떨어지다 아래층 발판에 걸리면 거기 섬(체력 그대로).
 //   - 맨 밑 바닥(0층 흙길)까지 떨어졌을 때만 체력 1 깎이고, 뛰었던 발판 위에서 다시 시작.
 //     중간 쉼터 땅(중간 세이브)에 떨어지면 체력 그대로, 거기 섬.
+//   - 바다는 가장 높이 올라선 곳보다 SEA_GAP 아래까지 차오르고, 바다에 잠긴(지나간) 발판은 사라짐.
 //   - 화면에는 성산일출봉 높이(182m)로 보여 주지만, 실제로는 1000m 만큼 층을 오름(처음 32층 = 182m 기준 → 176층).
 //   - 발판: 돌(보통) · 진흙(누른 것보다 한 단계 덜 뜀) · 나무(올라서고 5초 안에 안 뛰면 부서짐)
 //   - 층마다 높이 LANE_H. 0층(맨 밑 흙길), 쉼터 층, 맨 위(정상)는 움직이지 않는 넓은 땅.
@@ -21,6 +22,7 @@ export const FOOT = 0.25; // 발판 끝에서 이만큼은 걸쳐도 서 있음
 export const SEGMENTS = 5; // 발판을 5칸으로 나눠, 내려앉은 칸 가운데에 섬
 export const WOOD_TIME = 5; // 나무 발판이 버티는 시간
 export const MAX_FALL = 26; // 떨어지는 가장 빠른 속도
+export const SEA_GAP = 6; // 바다는 가장 높이 올라선 곳보다 이만큼 아래까지 차오름. 바다에 잠긴 발판은 사라짐
 export const MAX_HP = 10;
 export const HEIGHT_M = 182; // 성산일출봉 높이(화면에 m 로 보여 줌)
 
@@ -106,6 +108,7 @@ export function newClimber(lv) {
     charge: 0, charging: false,
     standT: 0, // 지금 발판에 서 있은 시간(나무 발판용)
     hp: MAX_HP, best: 0, dead: false, finished: false,
+    sea: -SEA_GAP, // 바다 높이(올라갈 때만 따라 올라옴)
     broken: new Set(), // 부서진 나무 발판(층 번호). 그 발판에서 다시 시작하면 멀쩡해짐
   };
 }
@@ -116,7 +119,8 @@ export function isBroken(s, lv, laneI) {
 // 귤봇(x) 밑에 있는 발판 번호(없으면 null, 쉼터 땅이면 -1)
 export function platUnder(s, lv, laneI, t = s.t) {
   const lane = lv.lanes[laneI];
-  if (lane.ledge) return -1;
+  if (lane.ledge) return -1; // 쉼터 땅(중간 세이브)은 바다에 잠겨도 그대로
+  if (lane.y < s.sea) return null; // 바다에 잠긴 발판은 사라짐
   for (let k = 0; k < lane.plats.length; k++) {
     const p = lane.plats[k];
     if (Math.abs(platX(lane, p, t) - s.x) <= p.w / 2 + FOOT && !isBroken(s, lv, laneI)) return k;
@@ -129,6 +133,10 @@ export function segmentOffset(lane, p, t, x) {
   const half = (SEGMENTS - 1) / 2;
   const idx = Math.max(-half, Math.min(half, Math.round((x - platX(lane, p, t)) / seg)));
   return idx * seg;
+}
+// 가장 높이 올라선 층에 맞춰 바다를 올림(내려가지는 않음)
+export function raiseSea(s, lv) {
+  s.sea = Math.max(s.sea, lv.lanes[s.best].y - SEA_GAP);
 }
 export function standingKind(s, lv) {
   if (s.plat < 0) return 'ground';
@@ -222,6 +230,7 @@ export function stepClimb(s, input, dt, lv) {
         s.standT = 0;
         s.from = { lane: i, plat: k };
         s.best = Math.max(s.best, i);
+        raiseSea(s, lv);
         ev.push('land');
         if (i === TOP) {
           s.finished = true;

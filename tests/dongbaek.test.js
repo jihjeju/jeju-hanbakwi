@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-  makeLevel, newClimber, stepClimb, chargeLevel, jumpV, platX, platDir, platUnder, respawn, SEGMENTS, HEIGHT_M,
+  makeLevel, newClimber, stepClimb, chargeLevel, jumpV, platX, platDir, platUnder, respawn, SEGMENTS, HEIGHT_M, SEA_GAP,
   LANE_H, GRAVITY, MAX_CHARGE, LEVELS, STEP, WOOD_TIME, MAX_HP, TOP, LEDGES, SECTIONS, sectionAt, heightM,
 } from '../bosses/dongbaek/logic.js';
 
@@ -143,6 +143,25 @@ describe('오름을 오르다: 발판', () => {
     expect(s.hp).toBe(MAX_HP);
     expect(s.lane).toBe(1);
     expect(s.plat).toBe(-1);
+  });
+  it('바다는 가장 높이 올라선 곳을 따라 차오르고, 잠긴 발판은 사라짐(쉼터 땅은 그대로)', () => {
+    const plat = { x: 0, w: 3, kind: 'stone' };
+    const lanes = Array.from({ length: 7 }, () => ({ plats: [{ ...plat }] })); // 1~7층 발판
+    const lv = tiny(lanes);
+    const s = newClimber(lv);
+    expect(s.sea).toBe(-SEA_GAP);
+    standOn(s, 1);
+    run(lv, s, 4, holdFor(4 * 0.6 + 0.05)); // 5단계 → 6층
+    expect(s.lane).toBe(6);
+    expect(s.sea).toBeCloseTo(6 * LANE_H - SEA_GAP);
+    expect(platUnder(s, lv, 2)).toBe(null); // 2층(3.6) 은 바다(4.8) 아래 → 사라짐
+    expect(platUnder(s, lv, 4)).toBe(0); // 4층(7.2) 은 아직 위
+    expect(platUnder(s, lv, 0)).toBe(-1); // 쉼터 땅(0층)은 그대로
+    // 내려가도 바다는 안 내려감
+    const sea = s.sea;
+    lv.lanes[6].plats[0].x = 9;
+    run(lv, s, 2, (st) => ({ held: false }));
+    expect(s.sea).toBe(sea);
   });
   it('맨 밑 바닥(0층)까지 떨어지면 체력 1, 뛰었던 발판에서 다시', () => {
     const lv = tiny([
