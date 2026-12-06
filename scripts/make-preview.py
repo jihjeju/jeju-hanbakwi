@@ -9,7 +9,8 @@ repo = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 out = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else os.path.join(repo, 'dist-preview')
 dist = os.path.join(repo, 'dist')
 shutil.rmtree(out, ignore_errors=True)
-shutil.copytree(dist, out, ignore=shutil.ignore_patterns('models'))
+# .glb 만 빼고 복사(타일 png 같은 그림은 미리보기에도 올릴 수 있음)
+shutil.copytree(dist, out, ignore=shutil.ignore_patterns('*.glb', '*.fbx'))
 src = os.path.join(repo, 'public/models/kenney-protagonists')
 files = ['characters/character-small.glb'] + [f'animations/{n}.glb' for n in ['idle', 'run', 'jump', 'crouch']]
 data = {f: base64.b64encode(open(os.path.join(src, f), 'rb').read()).decode() for f in files}
@@ -30,10 +31,17 @@ js = """(() => {
 })();
 """ % json.dumps(data)
 open(os.path.join(out, 'assets/models-embed.js'), 'w').write(js)
-idx = os.path.join(out, 'index.html')
-h = open(idx).read()
+# 모든 페이지(첫 화면 + 보스 페이지)에 넣기
 tag = '<script type="module" crossorigin'
-assert h.count(tag) == 1
-h = h.replace(tag, '<script src="./assets/models-embed.js"></script>\n    ' + tag)
-open(idx, 'w').write(h)
+for root, _, names in os.walk(out):
+    for n in names:
+        if not n.endswith('.html'):
+            continue
+        page = os.path.join(root, n)
+        h = open(page).read()
+        if tag not in h:
+            continue
+        rel = os.path.relpath(os.path.join(out, 'assets/models-embed.js'), root).replace(os.sep, '/')
+        h = h.replace(tag, f'<script src="./{rel}"></script>\n    ' + tag, 1) if not rel.startswith('.') else h.replace(tag, f'<script src="{rel}"></script>\n    ' + tag, 1)
+        open(page, 'w').write(h)
 print(os.path.getsize(os.path.join(out, 'assets/models-embed.js')) // 1024, 'KB')
