@@ -26,7 +26,7 @@ const PANELS = [
   [[0.46, 0.365], [1, 0.325], [1, 0.69], [0.55, 0.647]],
   [[0, 0.635], [1, 0.71], [1, 1], [0, 1]],
 ];
-const DURATION = [7.5, 4, 5, 5, 5.5];
+const DURATION = [7.5, 4, 5, 5, 7.2]; // 마지막 칸은 첫 비행이 끝난 뒤에 "모험 시작" 단추가 나오도록
 // 칸 하늘색: 맑음 / 악령이 올 때 / 화남
 const SKY = { calm: [0x8fdcf7, 0xeaf9ff], dusk: [0x8a78c0, 0xe6c8e0], angry: [0xff7a5a, 0xffd2a8] };
 const LAST = PANELS.length - 1;
@@ -538,17 +538,76 @@ function buildPanels(env) {
       cracks.add(c);
     }
     P.scene.add(cracks);
-    // 튀는 바위 파편
-    const debris = Array.from({ length: 14 }, () => {
-      const d = mesh(new THREE.DodecahedronGeometry(0.12 + Math.random() * 0.12, 0), basaltTop, { cast: false });
-      d.visible = false;
-      d.userData.v = new THREE.Vector3();
-      P.scene.add(d);
-      return d;
-    });
+    // 착지 뒤 한라산으로 날아가기: 분화구 바로 위까지 포물선으로
+    h.root.updateMatrixWorld(true); // craterTop() 이 월드 좌표를 쓰므로 위치를 먼저 반영
+    const flyTo = h.craterTop(new THREE.Vector3()).add(new THREE.Vector3(0, 1.2, 0));
+    const flyFrom = new THREE.Vector3(0, 0, 0);
+    const flyCurve = new THREE.QuadraticBezierCurve3(flyFrom, new THREE.Vector3(flyTo.x * 0.3, 7, flyTo.z * 0.3), flyTo);
+    // 귤봇은 rotation.y = π 일 때 카메라를 봄 → 한라산 쪽을 보는 각도(돌아설 때 가까운 쪽으로 돌도록 π 보다 크게)
+    let flyYaw = Math.atan2(-flyTo.x, -flyTo.z);
+    if (flyYaw < 0) flyYaw += Math.PI * 2;
+    hero.root.rotation.order = 'YXZ'; // 돌아선 뒤에 앞으로 기울이기 위해
+    const FLY_START = 2.6; // 착지 후 이때부터 날아가기를 되풀이
+    const FLY_LOOP = 4.2; // 한 바퀴 길이(초)
+    const flyPos = new THREE.Vector3();
+    let flyCycle = -1;
+    let flyStage = 0; // 0 서 있기 · 1 웅크림 · 2 나는 중 · 3 도착
     const IMPACT = 1.0;
     let impacted = false;
     let cheered = false;
+    // 날아가기 한 바퀴: 뿅 나타나기 → 한라산 쪽으로 돌아서기 → 웅크리기 → 날아가기 → 반짝 → 다시.
+    // k 는 FLY_START 부터 흐른 시간. 몸 크기(pop)·웅크림(crouch)·집중선 세기(speed)를 돌려줍니다.
+    function updateFly(k) {
+      const cycle = Math.floor(k / FLY_LOOP);
+      k -= cycle * FLY_LOOP;
+      if (cycle === 0) k = Math.max(k, 0.4); // 첫 바퀴는 이미 서 있으므로 '뿅'을 건너뜀
+      if (cycle !== flyCycle) {
+        flyCycle = cycle;
+        flyStage = 0;
+        hero.root.visible = true;
+        hero.root.position.copy(flyFrom);
+        hero.root.rotation.set(0, Math.PI, 0);
+        if (cycle > 0) {
+          sfx.tick();
+          P.particles.burst(new THREE.Vector3(0, 0.8, 0), { count: 24, color: [0xffd23f, 0xffffff, 0xff8a1f], speed: 3, up: 3, life: 0.6, size: 1.2 });
+        }
+      }
+      const pop = cycle > 0 ? Math.max(0.001, ease.back(seg(k, 0, 0.4))) : 1;
+      hero.root.rotation.y = Math.PI + (flyYaw - Math.PI) * ease.inOut(seg(k, 0.4, 1));
+      hero.armsUp(k < 0.5 ? 1 : 0);
+      if (k >= 0.85 && flyStage === 0) {
+        flyStage = 1;
+        hero.land(1); // 뛰기 전에 웅크림
+      }
+      if (k >= 1.15 && flyStage === 1) {
+        flyStage = 2;
+        hero.land(0);
+        hero.startle(); // 점프 동작
+        hero.armsUp(1);
+        sfx.whoosh();
+        P.particles.burst(new THREE.Vector3(0, 0.1, 0), { count: 26, color: [0xfff6e0, 0xfff0b0], speed: 4, up: 1, life: 0.7, size: 1.4, flat: true });
+      }
+      const crouch = flyStage === 1 ? ease.out(seg(k, 0.85, 1.1)) * 0.22 : 0;
+      let speed = 0;
+      if (flyStage === 2) {
+        const f = seg(k, 1.15, 3.35);
+        flyCurve.getPoint(1 - (1 - f) ** 2, flyPos); // 처음에 빠르게 튀어 나감
+        hero.root.position.copy(flyPos);
+        hero.root.rotation.x = -1.1 * ease.out(seg(k, 1.15, 1.45)); // 앞으로 기울여 나는 자세
+        speed = 0.4 * (1 - seg(k, 1.3, 2.2));
+        P.fx.focus.copy(flyPos).add(new THREE.Vector3(0, 0.5, 0));
+        // 멀어질수록 작아 보이므로 꼬리 알갱이를 키움
+        P.particles.burst(flyPos, { count: 2, color: [0xffd23f, 0xffffff, 0xff8a1f], speed: 0.4, up: 0.3, life: 0.7, size: 1 + f * 5, gravity: -0.5 });
+        if (f >= 1) {
+          flyStage = 3;
+          hero.root.visible = false;
+          sfx.tick();
+          P.particles.burst(flyTo, { count: 40, color: [0xffffff, 0xffd23f, 0xfff0b0], speed: 5, up: 2, life: 1, size: 6, gravity: 0 });
+        }
+      }
+      if (flyStage !== 2) P.fx.focus.set(0, 0.6, 0);
+      return { pop, crouch, speed };
+    }
     P.fx = { speed: 0, flash: 0, focus: new THREE.Vector3(0, 0.6, 0) };
     panels.push({
       ...P,
@@ -568,23 +627,11 @@ function buildPanels(env) {
           hero.land(1);
           sfx.slam();
           sfx.boom();
-          P.particles.burst(new THREE.Vector3(0, 0.1, 0), { count: 50, color: [0xd8d0d8, 0xb8a8b0, 0xfff0b0], speed: 7, up: 2, life: 1.1, size: 1.8, flat: true });
+          // 땅 먼지: 회색이면 돌처럼 보여서 밝은 크림색으로
+          P.particles.burst(new THREE.Vector3(0, 0.1, 0), { count: 50, color: [0xfff6e0, 0xffe8b8, 0xfff0b0], speed: 7, up: 2, life: 1.1, size: 1.8, flat: true });
           P.particles.burst(new THREE.Vector3(0, 0.3, 0), { count: 30, color: [0xffd27a, 0xff8a1f, 0xffffff], speed: 5, up: 6, life: 0.8, size: 1.1 });
-          for (const d of debris) {
-            d.visible = true;
-            d.position.set((Math.random() - 0.5) * 0.6, 0.2, (Math.random() - 0.5) * 0.6);
-            const a = Math.random() * Math.PI * 2;
-            d.userData.v.set(Math.cos(a) * (2 + Math.random() * 3), 4 + Math.random() * 4, Math.sin(a) * (2 + Math.random() * 3));
-          }
         }
         const since = t - IMPACT;
-        for (const d of debris) {
-          if (!d.visible) continue;
-          d.userData.v.y -= 16 * dt;
-          d.position.addScaledVector(d.userData.v, dt);
-          d.rotation.x += dt * 8;
-          if (d.position.y < 0.05) { d.position.y = 0.05; d.userData.v.multiplyScalar(0.3); d.userData.v.y = Math.abs(d.userData.v.y) * 0.4; }
-        }
         // 충격파·갈라짐
         if (impacted) {
           const k1 = seg(since, 0, 0.6);
@@ -597,10 +644,13 @@ function buildPanels(env) {
           cracks.scale.setScalar(ease.out(seg(since, 0, 0.25)));
         }
         // 착지 순간 꾹 눌렸다가 퉁
-        const squash = impacted ? Math.exp(-since * 7) * Math.cos(since * 20) * 0.35 : 0;
-        hero.root.scale.set(1 + squash * 0.6, 1 - squash, 1 + squash * 0.6);
-        // 3) 천천히 일어나 만세
-        if (impacted && since > 1.3) hero.land(0);
+        let squash = impacted ? Math.exp(-since * 7) * Math.cos(since * 20) * 0.35 : 0;
+        // 4) 한라산으로 날아가기(되풀이)
+        const fly = impacted && since >= FLY_START ? updateFly(since - FLY_START) : { pop: 1, crouch: 0, speed: 0 };
+        squash = Math.max(squash, fly.crouch);
+        hero.root.scale.set(fly.pop * (1 + squash * 0.6), fly.pop * (1 - squash), fly.pop * (1 + squash * 0.6));
+        // 3) 천천히 일어나 만세 (날기 전까지만 — 날 때는 updateFly 가 자세를 맡음)
+        if (impacted && since > 1.3 && since < FLY_START) hero.land(0);
         if (!cheered && since > 2.0) {
           cheered = true;
           hero.armsUp(1);
@@ -609,7 +659,7 @@ function buildPanels(env) {
         }
         hero.update(dt, t);
         // 2D 효과(집중선·번쩍임) 세기
-        P.fx.speed = t < 0.45 ? 0 : t < IMPACT ? 0.9 : 0.9 * (1 - seg(since, 0.3, 1.6));
+        P.fx.speed = Math.max(fly.speed, t < 0.45 ? 0 : t < IMPACT ? 0.9 : 0.9 * (1 - seg(since, 0.3, 1.6)));
         P.fx.flash = impacted ? Math.max(0, 1 - since * 7) : 0;
         // 카메라: 낮은 앵글로 올려다봄, 착지 때 크게 흔들림
         const shake = impacted ? 0.35 * Math.exp(-since * 5) : 0;
