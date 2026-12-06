@@ -16,7 +16,7 @@ const sea = makeSea({ size: 320, seg: 90, color: 0x12b0e0, emissive: 0x0a5a8a, y
 scene.add(sea);
 
 // ── 화난 한라산 ────────────────────────────────────
-const MOUNT_Z = -32;
+const MOUNT_Z = -42;
 const halla = createHallasan({ anger: 1 });
 halla.root.position.set(0, 0, MOUNT_Z);
 scene.add(halla.root);

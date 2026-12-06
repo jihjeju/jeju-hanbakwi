@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { toy, mesh } from '../shared/engine/materials.js';
 
 // 얼굴 달린 한라산(블록 스타일). 첫 화면과 오프닝 만화 컷씬이 같이 씁니다.
-// 네모난 층을 계단처럼 쌓은 산이고, 가장 큰 가운데 층 앞면에 얼굴이 있습니다.
+// 얇은 네모 층을 계단처럼 쌓아 아래로 갈수록 넓게 퍼지는 화산이고, 앞쪽 경사면에 얼굴이 있습니다.
 //   const h = createHallasan({ anger: 0 });   // 0 = 순한 얼굴(웃는 입, 초록 산, 파란 백록담)
 //   h.setAnger(1);                             // 1 = 화난 얼굴(찡그린 눈썹·입, 붉은 바위, 끓는 용암)
 //   h.erupt();                                 // 분출할 때 움찔 + 눈 질끈
@@ -12,16 +12,30 @@ import { toy, mesh } from '../shared/engine/materials.js';
 const SY = 1.3; // 키를 키워 우뚝하게
 export const FACE_Y = 8.6;
 
-// 층: [아래 y, 위 y, 반폭]. 0번은 풀 덮인 밑동, 3번이 얼굴 층, 5번이 분화구 테두리.
-const LAYERS = [
-  [-3, 0.6, 19],
-  [0.6, 3.2, 15],
-  [3.2, 4.6, 12],
-  [4.6, 12.6, 9.4],
-  [12.6, 14.4, 6.6],
-  [14.4, 15.8, 4.6],
+// 산 모양(반지름, 높이): 아래로 갈수록 넓게 퍼지는 화산. 얇은 블록 층을 이 선에 맞춰 계단처럼 쌓습니다.
+const PROFILE = [
+  [30, -3], [29, -1], [25, 1.5], [19, 5], [13, 9.5], [8.6, 13], [5.8, 15.2], [5, 15.8],
 ];
-const FACE_Z = LAYERS[3][2];
+const STEP = 0.8; // 계단 한 층 높이
+const SQ = 0.8; // 둥근 반지름 → 네모 반폭
+function radiusAt(y) {
+  for (let i = 0; i < PROFILE.length - 1; i++) {
+    const [r0, y0] = PROFILE[i];
+    const [r1, y1] = PROFILE[i + 1];
+    if (y >= y0 && y <= y1) return r0 + ((y - y0) / (y1 - y0)) * (r1 - r0);
+  }
+  return PROFILE[PROFILE.length - 1][0];
+}
+// 층 목록: [아래 y, 위 y, 반폭]. 반폭은 층 윗면 높이에서 잼(위층이 항상 더 좁음).
+const LAYERS = [];
+for (let y = -3; y < 14.4 - 0.01; y += STEP) {
+  const y1 = Math.min(14.4, y + STEP);
+  LAYERS.push([y, y1, radiusAt(y1) * SQ]);
+}
+const RIM = [14.4, 15.8, radiusAt(15.8) * SQ + 0.4]; // 분화구 테두리
+// 얼굴 판: 산 경사면에 맞춰 뒤로 눕힘
+const FACE_Z = radiusAt(FACE_Y) * SQ;
+const FACE_TILT = -Math.atan(((radiusAt(FACE_Y - 2) - radiusAt(FACE_Y + 2)) * SQ) / 4);
 
 const GENTLE = { rock: new THREE.Color(0x7cc05a), crater: new THREE.Color(0x3ab8f0) };
 const ANGRY = { rock: new THREE.Color(0x6a4038), crater: new THREE.Color(0xff5a00) };
@@ -39,55 +53,65 @@ export function createHallasan({ anger = 1, trees = true } = {}) {
 
   const rockMat = toy(0x6a4038, { cache: false });
   const grassMat = toy(0x4fa83a);
-  const dirtMat = toy(0x5a3c2c);
+  const GRASS_TOP = 1.4; // 이 높이까지는 풀 덮인 밑동
 
-  // 밑동: 흙 블록 위에 얇은 풀
-  const [b0, b1, bw] = LAYERS[0];
-  body.add(block(bw * 2, b1 - b0 - 0.5, bw * 2, dirtMat, 0, (b0 + b1 - 0.5) / 2, 0));
-  body.add(block(bw * 2 + 0.1, 0.5, bw * 2 + 0.1, grassMat, 0, b1 - 0.25, 0));
-  // 바위 층
-  for (let i = 1; i < LAYERS.length - 1; i++) {
-    const [y0, y1, hw] = LAYERS[i];
-    body.add(block(hw * 2, y1 - y0, hw * 2, rockMat, 0, (y0 + y1) / 2, 0));
+  // 계단식 층(한 번에 그리려고 InstancedMesh 두 개: 풀 / 바위)
+  const unit = new THREE.BoxGeometry(1, 1, 1);
+  const grassLayers = LAYERS.filter((l) => l[1] <= GRASS_TOP);
+  const rockLayers = LAYERS.filter((l) => l[1] > GRASS_TOP);
+  const d = new THREE.Object3D();
+  for (const [list, mat] of [[grassLayers, grassMat], [rockLayers, rockMat]]) {
+    const im = new THREE.InstancedMesh(unit, mat, list.length);
+    list.forEach(([y0, y1, hw], i) => {
+      d.position.set(0, (y0 + y1) / 2, 0);
+      d.rotation.set(0, 0, 0);
+      d.scale.set(hw * 2, y1 - y0, hw * 2);
+      d.updateMatrix();
+      im.setMatrixAt(i, d.matrix);
+    });
+    im.castShadow = true;
+    im.receiveShadow = true;
+    body.add(im);
   }
-  // 분화구: 바닥 블록 + 네 벽, 가운데 구멍에 백록담
-  const [r0, r1, rw] = LAYERS[5];
-  const hole = 3.2;
-  const floorY = 15.0;
-  body.add(block(rw * 2, floorY - r0, rw * 2, rockMat, 0, (r0 + floorY) / 2, 0));
+
+  // 분화구: 네 벽, 가운데 구멍에 백록담
+  const [r0, r1, rw] = RIM;
+  const hole = 2.6;
   const wallT = rw - hole;
-  const wallH = r1 - floorY;
   for (const s of [-1, 1]) {
-    body.add(block(rw * 2, wallH, wallT, rockMat, 0, floorY + wallH / 2, s * (hole + wallT / 2)));
-    body.add(block(wallT, wallH, hole * 2, rockMat, s * (hole + wallT / 2), floorY + wallH / 2, 0));
+    body.add(block(rw * 2, r1 - r0, wallT, rockMat, 0, (r0 + r1) / 2, s * (hole + wallT / 2)));
+    body.add(block(wallT, r1 - r0, hole * 2, rockMat, s * (hole + wallT / 2), (r0 + r1) / 2, 0));
   }
   const craterMat = new THREE.MeshStandardMaterial({ color: 0x3ab8f0, emissive: 0xff3a00, emissiveIntensity: 0, roughness: 0.8, flatShading: true });
-  body.add(block(hole * 2, 0.3, hole * 2, craterMat, 0, floorY + 0.25, 0, { cast: false }));
+  body.add(block(hole * 2, 0.3, hole * 2, craterMat, 0, r0 + 0.5, 0, { cast: false }));
   const craterLight = new THREE.PointLight(0xff6a1a, 0, 60, 1.6);
   craterLight.position.set(0, 17, 0);
   body.add(craterLight);
 
-  // 블록 나무: 갈색 기둥 + 초록 상자 잎. 계단 위 테라스에 심음.
+  let seed = 11;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  // 네모 층 둘레 위의 한 점(면 0=앞,1=뒤,2=오른쪽,3=왼쪽)
+  const onRing = (face, along, dist) => [
+    face === 0 || face === 1 ? along : face === 2 ? dist : -dist,
+    face === 0 ? dist : face === 1 ? -dist : along,
+  ];
+
+  // 블록 나무: 갈색 기둥 + 초록 상자 잎. 아래쪽 계단 위에 심음.
   if (trees) {
-    const N = 150;
+    const N = 170;
     const trunks = new THREE.InstancedMesh(new THREE.BoxGeometry(0.4, 0.7, 0.4), toy(0x7a4a2a), N);
     const leaves = new THREE.InstancedMesh(new THREE.BoxGeometry(1.3, 1.2, 1.3), toy(0xffffff), N);
-    const d = new THREE.Object3D();
     const c = new THREE.Color();
-    let seed = 11;
-    const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    const low = LAYERS.filter((l) => l[1] > -1 && l[1] < 6);
     for (let i = 0; i < N; i++) {
-      // 0번 층 테라스(15~19)에 많이, 1번 층 테라스(12~15)에 조금
-      const upper = i % 4 === 0;
-      const inner = upper ? 12.6 : 15.6;
-      const outer = upper ? 14.5 : 18.5;
-      const y = upper ? LAYERS[1][1] : LAYERS[0][1];
-      const side = Math.floor(rnd() * 4);
-      const along = (rnd() * 2 - 1) * outer;
-      const out = inner + rnd() * (outer - inner);
-      let x = side === 0 ? along : side === 1 ? along : side === 2 ? out : -out;
-      let z = side === 0 ? out : side === 1 ? -out : along;
-      if (upper && side === 0 && Math.abs(x) < 7) x = Math.sign(x || 1) * (7 + rnd() * 6); // 얼굴 앞은 비워 둠
+      const li = Math.floor(rnd() * (low.length - 1));
+      const [, y, hw] = low[li];
+      const inner = low[li + 1][2];
+      const face = Math.floor(rnd() * 4);
+      let along = (rnd() * 2 - 1) * hw;
+      // 얼굴 아래 앞쪽 가운데는 비워 둠
+      if (face === 0 && y > 2 && Math.abs(along) < 8) along = Math.sign(along || 1) * (8 + rnd() * (hw - 8));
+      const [x, z] = onRing(face, along, inner + rnd() * (hw - inner));
       const s = 0.7 + rnd() * 0.5;
       d.rotation.set(0, Math.floor(rnd() * 4) * (Math.PI / 2), 0);
       d.scale.set(s, s / SY, s);
@@ -106,38 +130,36 @@ export function createHallasan({ anger = 1, trees = true } = {}) {
     }
   }
 
-  // 흘러내리는 용암 줄기(화날수록 진하게): 층 옆면을 타고 내려오는 납작한 블록
+  // 흘러내리는 용암 줄기(화날수록 진하게): 계단 옆면과 윗면을 타고 내려오는 납작한 블록
   const streamMat = new THREE.MeshStandardMaterial({ color: 0xff5a00, emissive: 0xff3a00, emissiveIntensity: 1.5, roughness: 0.6, flatShading: true });
-  const streams = [];
-  // [면(0=앞,1=뒤,2=오른쪽,3=왼쪽), 면 위 가로 위치, 시작 층]
-  const PATHS = [[2, 1.5, 5], [2, -3, 4], [3, 2, 5], [3, -1.5, 4], [1, 0.5, 5], [1, -3.5, 4], [0, 7.6, 3], [0, -7.6, 3]];
+  // [면, 면 위 가로 위치, 이 높이부터 아래로]
+  const PATHS = [[2, 1.5, 15.8], [2, -2.5, 14], [3, 2, 15.8], [3, -1.5, 14], [1, 0.5, 15.8], [1, -2.5, 14], [0, 7.5, 12], [0, -7.5, 12], [0, 2.8, 15.8], [0, -2.8, 15.8]];
+  const pieces = [];
   for (const [face, off, from] of PATHS) {
-    for (let i = from; i >= 1; i--) {
+    for (let i = LAYERS.length - 1; i >= 1; i--) {
       const [y0, y1, hw] = LAYERS[i];
+      if (y0 > from || y1 <= 0) continue;
+      if (face === 0 && Math.abs(off) < 4 && y0 < 13) continue; // 얼굴 위는 지나지 않음(머리 위에서만 흐름)
       const below = LAYERS[i - 1][2];
-      const place = (m, dist) => {
-        if (face === 0) m.position.set(off, m.position.y, dist);
-        if (face === 1) m.position.set(off, m.position.y, -dist);
-        if (face === 2) { m.position.set(dist, m.position.y, off); m.rotation.y = Math.PI / 2; }
-        if (face === 3) { m.position.set(-dist, m.position.y, off); m.rotation.y = Math.PI / 2; }
-      };
-      const top = i === 5 ? 15.8 : y1;
-      const v = block(0.9, top - y0, 0.2, streamMat, 0, (y0 + top) / 2, 0, { cast: false, receive: false });
-      place(v, hw + 0.08);
-      body.add(v);
-      streams.push(v);
-      // 아래 층 위(테라스)를 가로지르는 줄기
-      const len = below - hw;
-      const hz = block(0.9, 0.16, len, streamMat, 0, y0 + 0.06, 0, { cast: false, receive: false });
-      place(hz, hw + len / 2);
-      body.add(hz);
-      streams.push(hz);
+      pieces.push([face, off, hw + 0.06, (y0 + y1) / 2, 0.9, y1 - y0, 0.14]); // 옆면
+      pieces.push([face, off, (hw + below) / 2, y0 + 0.04, 0.9, 0.1, below - hw]); // 윗면
     }
   }
+  const streams = new THREE.InstancedMesh(unit, streamMat, pieces.length);
+  pieces.forEach(([face, off, dist, y, w, h, dep], i) => {
+    const [x, z] = onRing(face, off, dist);
+    d.position.set(x, y, z);
+    d.rotation.set(0, face >= 2 ? Math.PI / 2 : 0, 0);
+    d.scale.set(w, h, dep);
+    d.updateMatrix();
+    streams.setMatrixAt(i, d.matrix);
+  });
+  body.add(streams);
 
-  // 얼굴: 얼굴 층 앞면에 붙인 네모 눈·눈썹·입
+  // 얼굴: 경사면에 맞춰 눕힌 판. 블록을 깊게 만들어 계단 사이로 튀어나오게.
   const face = new THREE.Group();
-  face.position.set(0, FACE_Y, FACE_Z + 0.02);
+  face.position.set(0, FACE_Y, FACE_Z);
+  face.rotation.x = FACE_TILT;
   body.add(face);
   const eyeWhite = new THREE.MeshStandardMaterial({ color: 0xfffaf0, roughness: 0.8, flatShading: true });
   const pupilMat = toy(0x1a1020);
@@ -146,11 +168,11 @@ export function createHallasan({ anger = 1, trees = true } = {}) {
   for (const s of [-1, 1]) {
     const eye = new THREE.Group();
     eye.position.set(s * 3.1, 0, 0);
-    const ball = block(3.4, 3.6, 0.4, eyeWhite, 0, 0, 0.2, { cast: false });
-    const pupil = block(1.5, 1.7, 0.3, pupilMat, -s * 0.25, -0.25, 0.45, { cast: false });
+    const ball = block(3.4, 3.6, 2.2, eyeWhite, 0, 0, -0.2, { cast: false });
+    const pupil = block(1.5, 1.7, 0.3, pupilMat, -s * 0.25, -0.25, 1.0, { cast: false });
     const shine = block(0.42, 0.42, 0.1, new THREE.MeshBasicMaterial({ color: 0xffffff }), 0.32, 0.4, 0.16, { cast: false });
     pupil.add(shine);
-    const brow = block(3.0, 0.7, 0.5, browMat, -s * 0.15, 2.5, 0.5, { cast: false });
+    const brow = block(3.0, 0.7, 2.0, browMat, -s * 0.15, 2.5, 0.2, { cast: false });
     eye.add(ball, pupil, brow);
     face.add(eye);
     eyes.push({ g: eye, pupil, brow, side: s });
@@ -158,17 +180,17 @@ export function createHallasan({ anger = 1, trees = true } = {}) {
   // 입: 블록 세 개로 ∩(화남) / ∪(웃음)
   const mouthMat = toy(0x2a1010);
   const frown = new THREE.Group();
-  frown.add(block(2.8, 0.8, 0.5, mouthMat, 0, 0.45, 0, { cast: false }));
-  for (const s of [-1, 1]) frown.add(block(0.85, 1.4, 0.5, mouthMat, s * 1.8, -0.15, 0, { cast: false }));
+  frown.add(block(2.8, 0.8, 2.0, mouthMat, 0, 0.45, -0.2, { cast: false }));
+  for (const s of [-1, 1]) frown.add(block(0.85, 1.4, 2.0, mouthMat, s * 1.8, -0.15, -0.2, { cast: false }));
   frown.position.set(0, -3.1, 0.3);
   face.add(frown);
   const smile = new THREE.Group();
-  smile.add(block(3.0, 0.8, 0.5, mouthMat, 0, -0.4, 0, { cast: false }));
-  for (const s of [-1, 1]) smile.add(block(0.85, 1.3, 0.5, mouthMat, s * 1.9, 0.2, 0, { cast: false }));
+  smile.add(block(3.0, 0.8, 2.0, mouthMat, 0, -0.4, -0.2, { cast: false }));
+  for (const s of [-1, 1]) smile.add(block(0.85, 1.3, 2.0, mouthMat, s * 1.9, 0.2, -0.2, { cast: false }));
   smile.position.set(0, -2.4, 0.3);
   face.add(smile);
-  const cheekMat = new THREE.MeshStandardMaterial({ color: 0xff3a2a, emissive: 0xff2a1a, emissiveIntensity: 0.6, transparent: true, opacity: 0.6 });
-  for (const s of [-1, 1]) face.add(block(1.9, 0.7, 0.2, cheekMat, s * 4.9, -1.9, 0.12, { cast: false, receive: false }));
+  const cheekMat = new THREE.MeshStandardMaterial({ color: 0xff6a5a, emissive: 0xff2a1a, emissiveIntensity: 0.35, flatShading: true });
+  for (const s of [-1, 1]) face.add(block(1.9, 0.7, 1.6, cheekMat, s * 4.9, -1.9, -0.15, { cast: false, receive: false }));
 
   let level = anger;
   let pulse = 0;
@@ -183,7 +205,7 @@ export function createHallasan({ anger = 1, trees = true } = {}) {
     craterMat.color.copy(GENTLE.crater).lerp(ANGRY.crater, a);
     craterMat.emissiveIntensity = a * 3.2;
     streamMat.emissiveIntensity = a * 1.5;
-    for (const t of streams) t.visible = a > 0.05;
+    streams.visible = a > 0.05;
     frown.scale.setScalar(Math.max(0.0001, a));
     smile.scale.setScalar(Math.max(0.0001, 1 - a));
     frown.visible = a > 0.02;

@@ -2,15 +2,14 @@ import * as THREE from 'three';
 import { toy, mesh } from '../shared/engine/materials.js';
 import { Particles } from '../shared/engine/particles.js';
 import { sfx } from '../shared/engine/audio.js';
-import { makeSea } from '../shared/stage.js';
 import { createHero } from '../shared/hero.js';
 import { createHallasan } from './hallasan.js';
 import './cutscene.css';
 
 // GAME START 뒤에 나오는 오프닝 만화 한 페이지.
-// 네모 하나가 사선으로 5칸으로 갈라지고, 칸마다 3D 장면이 차례로 재생됩니다.
-//   ① 악령이 순한 한라산에 씌움  ② 한라산이 화남  ③ 하얀 영혼들이 흩어짐
-//   ④ 친구 귤봇들이 마을에서 도망  ⑤ 주인공 등장
+// 네모 하나가 사선으로 4칸으로 갈라지고, 칸마다 3D 장면이 차례로 재생됩니다.
+//   ① 악령이 순한 한라산에 씌워 화난 얼굴로 변함  ② 한라산이 불같이 화냄
+//   ③ 계속 분출하는 한라산을 피해 친구 귤봇들이 마을에서 도망  ④ 주인공 등장
 //
 // 그리는 방법: 칸마다 장면을 렌더 타깃(텍스처)에 그린 뒤, 사선 칸 모양의 면에 붙여 페이지를 만듭니다.
 
@@ -18,11 +17,11 @@ import './cutscene.css';
 const PANELS = [
   [[0, 0], [0.545, 0], [0.47, 0.345], [0, 0.37]],
   [[0.565, 0], [1, 0], [1, 0.305], [0.49, 0.343]],
-  [[0, 0.39], [0.44, 0.366], [0.53, 0.645], [0, 0.615]],
-  [[0.46, 0.365], [1, 0.325], [1, 0.69], [0.55, 0.647]],
-  [[0, 0.635], [1, 0.71], [1, 1], [0, 1]],
+  [[0, 0.39], [1, 0.325], [1, 0.655], [0, 0.615]],
+  [[0, 0.635], [1, 0.675], [1, 1], [0, 1]],
 ];
-const DURATION = [5, 4, 4, 4, 5.5];
+const DURATION = [6.5, 4, 5, 5.5];
+const LAST = PANELS.length - 1;
 const BORDER = 4; // 칸 테두리 두께(px)
 
 const ease = {
@@ -151,26 +150,6 @@ function createFog(scene, n = 60) {
   };
 }
 
-// 하얀 영혼(꼬리 달린 작은 유령)
-function createSoul() {
-  const g = new THREE.Group();
-  const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xdff4ff, emissiveIntensity: 0.9, roughness: 0.3 });
-  const head = mesh(new THREE.BoxGeometry(0.9, 0.9, 0.9), mat, { cast: false });
-  const tail = mesh(new THREE.BoxGeometry(0.5, 0.5, 0.7), mat, { cast: false }); // 꼬리는 +z(뒤)로
-  tail.position.set(0, -0.1, 0.75);
-  const tip = mesh(new THREE.BoxGeometry(0.25, 0.25, 0.4), mat, { cast: false });
-  tip.position.set(0, -0.15, 1.25);
-  g.add(tip);
-  const eyeMat = new THREE.MeshBasicMaterial({ color: 0x223044 });
-  for (const s of [-1, 1]) {
-    const e = mesh(new THREE.BoxGeometry(0.13, 0.18, 0.05), eyeMat, { cast: false });
-    e.position.set(s * 0.17, 0.08, -0.46);
-    g.add(e);
-  }
-  g.add(head, tail);
-  return g;
-}
-
 function hexColumn(scene, x, z, h, r, mat, capMat) {
   const geo = new THREE.BoxGeometry(1.6, 1, 1.6);
   const c = mesh(geo, mat);
@@ -202,11 +181,11 @@ function house(x, z, s = 1) {
   return g;
 }
 
-// ── 다섯 장면 ────────────────────────────────────────
+// ── 네 장면 ────────────────────────────────────────
 function buildPanels(env) {
   const panels = [];
 
-  // ① 악령이 순한 한라산에 씌움
+  // ① 악령이 순한 한라산에 씌움 → 화난 얼굴로 변해 그대로
   {
     const P = makePanelScene(env, [0x7ccfff, 0xe0f6ff]);
     const h = createHallasan({ anger: 0 });
@@ -225,6 +204,7 @@ function buildPanels(env) {
     const pos = new THREE.Vector3();
     const curve = new THREE.QuadraticBezierCurve3(from, mid, above);
     let dived = false;
+    let nextPuff = 0;
     P.camera.position.set(0, 4.6, 15);
     P.camera.lookAt(0, 5.2, 0);
     panels.push({
@@ -259,12 +239,19 @@ function buildPanels(env) {
           }
           if (t < 4.2) fog.emit(top, 1.5);
         }
-        // 위를 올려다보며 불안해함 → 씌인 뒤엔 살짝 심술궂게
+        // 위를 올려다보며 불안해함 → 씌인 뒤엔 화난 얼굴로 변해서 계속 화난 채로
         h.lookDir(t < 3.5 ? THREE.MathUtils.clamp(pos.x / 8, -1, 1) : 0, t < 3.5 ? 0.9 : 0);
-        h.setAnger(t < 3.5 ? 0 : seg(t, 3.5, 4.5) * 0.3);
-        P.lerpBg([0x7ccfff, 0xe0f6ff], [0x3a2050, 0x9a6a8a], ease.inOut(seg(t, 0.4, 3.2)));
+        const mad = ease.inOut(seg(t, 3.6, 4.8));
+        h.setAnger(mad);
+        if (t > 4.8 && t >= nextPuff) {
+          nextPuff = t + 0.9;
+          h.erupt();
+          P.particles.burst(top, { count: 18, color: [0xffe08a, 0xff8a2a, 0xff3a0a], speed: 2, up: 5, life: 0.9, size: 1.1, gravity: 6 });
+        }
+        if (t < 3.6) P.lerpBg([0x7ccfff, 0xe0f6ff], [0x3a2050, 0x9a6a8a], ease.inOut(seg(t, 0.4, 3.2)));
+        else P.lerpBg([0x3a2050, 0x9a6a8a], [0xa0180a, 0xff9a3a], mad);
         fog.update(dt);
-        const shake = t > 3.5 && t < 4.1 ? 0.25 : 0;
+        const shake = t > 3.5 && t < 4.1 ? 0.25 : t > 3.6 && t < 4.8 ? 0.08 : 0;
         P.camera.position.set((Math.random() - 0.5) * shake, 4.6 + (Math.random() - 0.5) * shake, 15);
         P.camera.lookAt(0, 5.2, 0);
       },
@@ -324,61 +311,7 @@ function buildPanels(env) {
     });
   }
 
-  // ③ 하얀 영혼들이 섬 사방으로 흩어짐
-  {
-    const P = makePanelScene(env, [0x2a6aa0, 0x9ad8f0]);
-    const sea = makeSea({ size: 120, seg: 40, color: 0x12b0e0, emissive: 0x0a5a8a, y: -0.2, amp: 0.15 });
-    P.scene.add(sea);
-    const island = mesh(new THREE.BoxGeometry(16, 1, 16), toy(0x5cb84a));
-    island.scale.z = 0.62;
-    island.position.y = -0.2;
-    P.scene.add(island);
-    const shore = mesh(new THREE.BoxGeometry(17.6, 0.8, 17.6), toy(0xf0dca0)); // 모래 해변
-    shore.scale.z = 0.62;
-    shore.position.y = -0.45;
-    P.scene.add(shore);
-    const h = createHallasan({ anger: 1, trees: false });
-    h.root.scale.setScalar(0.13);
-    h.root.position.y = 0.3;
-    P.scene.add(h.root);
-    const souls = Array.from({ length: 14 }, (_, i) => {
-      const s = createSoul();
-      s.userData.a = (i / 14) * Math.PI * 2 + Math.random() * 0.2;
-      s.userData.delay = Math.random() * 0.4;
-      P.scene.add(s);
-      return s;
-    });
-    let lastCycle = -1;
-    P.camera.position.set(0, 15, 13);
-    P.camera.lookAt(0, 0.5, 0);
-    const prev = new THREE.Vector3();
-    panels.push({
-      ...P,
-      update(dt, t) {
-        sea.update(t);
-        h.update(dt, t);
-        const cycle = Math.floor(t / 4);
-        const ct = t % 4;
-        if (cycle !== lastCycle) {
-          lastCycle = cycle;
-          h.erupt();
-          sfx.whoosh();
-          P.particles.burst(new THREE.Vector3(0, 2.5, 0), { count: 30, color: [0xffffff, 0xdff4ff], speed: 6, up: 6, life: 1, size: 1.2, gravity: 4 });
-        }
-        for (const s of souls) {
-          const k = clamp01((ct - 0.2 - s.userData.delay) / 2.6);
-          const r = 1 + ease.out(k) * 17;
-          const a = s.userData.a + Math.sin(k * 6 + s.userData.a) * 0.08;
-          prev.copy(s.position);
-          s.position.set(Math.cos(a) * r, 2 + Math.sin(k * Math.PI) * 4 + Math.sin(t * 8 + a) * 0.15, Math.sin(a) * r * 0.75);
-          s.scale.setScalar(k <= 0 ? 0.001 : Math.min(1, k * 6) * (1 - seg(k, 0.75, 1)));
-          if (k > 0 && k < 1) s.lookAt(s.position.clone().multiplyScalar(2).sub(prev));
-        }
-      },
-    });
-  }
-
-  // ④ 친구 귤봇들이 마을에서 도망
+  // ③ 계속 분출하는 한라산을 피해 친구 귤봇들이 마을에서 도망
   {
     const P = makePanelScene(env, [0x5a1a2a, 0xff9a4a]);
     const ground = mesh(new THREE.PlaneGeometry(80, 40), toy(0x6aa84a, { matte: true }));
@@ -399,18 +332,20 @@ function buildPanels(env) {
       P.scene.add(r);
     }
     const h = createHallasan({ anger: 1, trees: false });
-    h.root.scale.setScalar(0.32);
-    h.root.position.set(5, 0, -26);
+    h.root.scale.setScalar(0.62); // 마을 뒤로 크게 버티고 선 화산
+    h.root.position.set(3, 0, -40);
     P.scene.add(h.root);
     const accents = [0x4fc3f7, 0xffd23f, 0x8bc34a, 0xff6f91, 0xb388ff];
-    // 마을 깊숙한 곳(뒤)에서 카메라 쪽(앞)으로 달려와 화면 밖으로 사라짐
+    // 마을 깊숙한 곳(뒤)에서 카메라 쪽(앞)으로 달려오고, 화면 앞쪽에서 계속 허둥지둥(화면 밖으로 나가지 않음)
     const LANES = [-2.6, 1.8, -0.6, 3.2, 0.6];
+    const STOP = [-1.2, -0.4, 0.4, -2.2, -3];
     const friends = accents.map((c, i) => {
       const f = createHero({ accent: c });
       f.root.rotation.y = Math.PI; // 얼굴이 카메라(+z) 쪽
       f.lane = LANES[i];
       f.delay = i * 0.55;
       f.speed = 4.2 + (i % 3) * 0.6;
+      f.stop = STOP[i];
       f.root.position.set(f.lane, 0, -12);
       f.root.visible = false;
       f.run(true);
@@ -419,7 +354,8 @@ function buildPanels(env) {
     });
     const balls = [];
     const ballMat = new THREE.MeshStandardMaterial({ color: 0xff5a00, emissive: 0xff3a00, emissiveIntensity: 3, roughness: 0.5 });
-    for (let i = 0; i < 6; i++) {
+    const crater = h.craterTop();
+    for (let i = 0; i < 14; i++) {
       const b = mesh(new THREE.BoxGeometry(0.6, 0.6, 0.6), ballMat, { cast: false });
       b.visible = false;
       b.userData = { v: new THREE.Vector3(), alive: false };
@@ -428,29 +364,37 @@ function buildPanels(env) {
     }
     let next = 0.4;
     P.camera.position.set(0.3, 2.6, 7.5);
-    P.camera.lookAt(0.3, 0.8, -4);
+    P.camera.lookAt(0.3, 2.4, -4);
     panels.push({
       ...P,
       update(dt, t) {
         h.update(dt, t);
         for (const f of friends) {
-          // 각자 출발 시간이 다르고, 화면 앞으로 빠져나가면 다시 뒤에서 출발
-          const cycle = 3.6;
-          const k = ((t - f.delay) % cycle + cycle) % cycle;
+          // 각자 출발 시간이 다르고, 앞쪽 자리(stop)에 오면 제자리에서 계속 허둥지둥 달림
           if (t < f.delay) { f.root.visible = false; continue; }
+          const k = t - f.delay;
           f.root.visible = true;
-          f.root.position.set(f.lane + Math.sin(k * 7 + f.lane) * 0.25, 0, -12 + k * f.speed);
+          const z = Math.min(f.stop, -12 + k * f.speed);
+          const wob = z >= f.stop ? Math.sin(t * 3 + f.lane) * 0.35 : Math.sin(k * 7 + f.lane) * 0.25;
+          f.root.position.set(f.lane + wob, 0, z);
           if (Math.random() < dt * 0.8) f.startle();
           f.update(dt, t + f.speed);
           if (Math.random() < dt * 2.5) P.particles.burst(f.root.position.clone().add(new THREE.Vector3(0, 1.5, 0)), { count: 1, color: 0x7fd0ff, speed: 1, up: 2, life: 0.5, size: 0.8 });
           if (Math.random() < dt * 6) P.particles.burst(f.root.position, { count: 1, color: [0xc8b08a, 0xa89070], speed: 0.6, up: 0.8, life: 0.5, size: 0.9 });
         }
+        // 뒤의 한라산이 쉬지 않고 분출: 분화구에서 용암 블록이 마을 양옆으로 날아옴
         if (t >= next) {
-          next = t + 0.9 + Math.random() * 0.6;
-          const b = balls.find((x) => !x.userData.alive);
-          if (b) {
-            b.position.set((Math.random() < 0.5 ? -1 : 1) * (4 + Math.random() * 5), 9, -4 - Math.random() * 10);
-            b.userData.v.set((Math.random() - 0.5) * 2, -2, 0);
+          next = t + 0.7 + Math.random() * 0.4;
+          h.erupt();
+          P.particles.burst(crater, { count: 16, color: [0xffe08a, 0xff8a2a, 0xff3a0a], speed: 2, up: 5, life: 0.9, size: 1.4, gravity: 6 });
+          for (let n = 0; n < 2; n++) {
+            const b = balls.find((x) => !x.userData.alive);
+            if (!b) break;
+            const T = 1.8 + Math.random() * 0.5;
+            const tx = (Math.random() < 0.5 ? -1 : 1) * (5.5 + Math.random() * 4);
+            const tz = -3 - Math.random() * 12;
+            b.position.copy(crater);
+            b.userData.v.set((tx - crater.x) / T, (0.2 - crater.y + 0.5 * 12 * T * T) / T, (tz - crater.z) / T);
             b.userData.alive = true;
             b.visible = true;
           }
@@ -459,6 +403,8 @@ function buildPanels(env) {
           if (!b.userData.alive) continue;
           b.userData.v.y -= 12 * dt;
           b.position.addScaledVector(b.userData.v, dt);
+          b.rotation.x += dt * 4;
+          if (Math.random() < 0.4) P.particles.burst(b.position, { count: 1, color: [0xffa040, 0x6a4a4a], speed: 0.4, up: 0.5, life: 0.5, size: 1, gravity: -1 });
           if (b.position.y < 0.2) {
             b.userData.alive = false;
             b.visible = false;
@@ -469,7 +415,7 @@ function buildPanels(env) {
     });
   }
 
-  // ⑤ 주인공 등장: 슈퍼히어로 착지
+  // ④ 주인공 등장: 슈퍼히어로 착지
   {
     const P = makePanelScene(env, [0x2a3a80, 0xff9a5a]);
     const basalt = toy(0x2e2a33, { flat: true, rough: 0.45, clearcoat: 0.5 });
@@ -686,7 +632,7 @@ export function playCutscene(stage, { onDone } = {}) {
   const ndc = new THREE.Vector3();
 
   let t = 0; // 전체 시간
-  const SPLIT = 0.9; // 큰 네모가 5칸으로 갈라지는 시간
+  const SPLIT = 0.9; // 큰 네모가 4칸으로 갈라지는 시간
   let cur = -1; // 지금 재생 중인 칸
   const startedAt = []; // 칸별 시작 시간
   let running = true;
@@ -809,7 +755,7 @@ export function playCutscene(stage, { onDone } = {}) {
         }
       }
       // 마지막 칸의 2D 효과: 칸 모양으로 잘라 집중선·번쩍임을 겹침
-      if (i === 4 && p.fx) {
+      if (i === LAST && p.fx) {
         fxEl.style.clipPath = `polygon(${sp.map(([x, y]) => `${x}px ${y}px`).join(',')})`;
         ndc.copy(p.fx.focus).project(p.camera);
         const fx = v.bbox.x + ((ndc.x + 1) / 2) * v.bbox.w;
