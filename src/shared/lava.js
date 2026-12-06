@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { mesh } from './engine/materials.js';
 
 // 흐르는 용암 바다. 굳은 껍질(어두운 얼룩) 사이로 밝은 용암이 빛나고 천천히 흘러갑니다.
-// 첫 화면과 3번 보스(한라산 용암 거인)가 같이 씁니다.
+// 첫 화면에서 씁니다.
 //   const lava = makeLava({ size: 300 }); scene.add(lava); 매 프레임 lava.update(t)
 
 function lavaTexture(size = 256) {
