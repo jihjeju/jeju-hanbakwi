@@ -158,8 +158,8 @@ stage.input.onAction((a) => {
   if (mode === 'select' && a === 'pause') showTitle();
 });
 
-// 보스를 깨고 돌아왔을 때(?select) 바로 고르기 화면으로.
-if (new URLSearchParams(location.search).has('select')) {
+// 보스를 깨고 돌아왔을 때(#select) 바로 고르기 화면으로.
+if (location.hash === '#select') {
   mode = 'select';
   titleEl.classList.add('hidden');
   selectEl.classList.remove('hidden');

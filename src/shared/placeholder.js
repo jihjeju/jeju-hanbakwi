@@ -26,7 +26,7 @@ export function showPlaceholder({ mood, floor, sea = false, bossColor, bossName,
     kicker: place,
     title: bossName,
     sub: `${type}<br/>이 보스는 준비 중이에요.`,
-    buttons: [{ label: '← 보스 고르기', primary: true, onClick: () => { location.href = '../../index.html?select'; } }],
+    buttons: [{ label: '← 보스 고르기', primary: true, onClick: () => { location.href = '../../index.html#select'; } }],
   });
   stage.loop((dt, t) => {
     water?.update(t);
