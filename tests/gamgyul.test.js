@@ -245,7 +245,7 @@ describe('감귤을 지켜라: 3칸 길', () => {
 });
 
 describe('감귤을 지켜라: 500개까지', () => {
-  it('자동 조종: 150개쯤 3칸 길, 100개마다 난이도, 500개면 마지막 길 → 끝(체력 10)', () => {
+  it('자동 조종: 150개쯤 3칸 길, 100개마다 난이도, 500개면 마지막 길 → 끝(체력 5)', () => {
     const c = makeCourse({ seed: 11 });
     const s = newRunner(c);
     let midAt = -1;
@@ -294,11 +294,11 @@ describe('감귤을 지켜라: 500개까지', () => {
     expect(c.final).toBe(null);
     expect(c.total).toBe(Infinity);
   });
-  it('체력 10, 0 이 되면 끝', () => {
+  it('체력 5, 0 이 되면 끝', () => {
     const c = makeCourse({ seed: 11 });
     const s = newRunner(c);
     const ev = runUntil(c, s, (st) => st.dead);
-    expect(MAX_HP).toBe(10);
+    expect(MAX_HP).toBe(5);
     expect(ev).toContain('dead');
     expect(s.hp).toBe(0);
   });

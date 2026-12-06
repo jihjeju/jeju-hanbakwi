@@ -1,5 +1,5 @@
 /* 「감귤을 지켜라」 화면 위 정보 */
-/* 왼쪽 위: 체력 게이지(10칸 눈금) */
+/* 왼쪽 위: 체력 게이지(5칸 눈금) */
 .hp-box {
   position: fixed; top: 16px; left: 16px; z-index: 4; display: flex; align-items: center; gap: 8px; pointer-events: none;
   font: 900 18px system-ui, sans-serif; color: #fff3d8; -webkit-text-stroke: 4px var(--ink, #2b2233); paint-order: stroke fill;

@@ -14,7 +14,7 @@
 //   3칸 길 → 언제나 옆 칸으로
 import { mulberry32 } from '../../src/shared/logic/scheduler.js';
 
-export const MAX_HP = 10;
+export const MAX_HP = 5;
 export const GOAL = 500; // 모아야 할 감귤
 export const MID_AT = 150; // 이쯤 모았을 때 3칸 길 시작
 export const BACK_AT = 400; // 이쯤 모았을 때 다시 외길(꺾임이 잦게)

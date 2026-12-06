@@ -182,7 +182,7 @@ function updateInfo(force = false) {
   if (s.hp !== hpShown || force) {
     const pct = `${(s.hp / MAX_HP) * 100}%`;
     $hpFill.style.width = pct;
-    hpBox.classList.toggle('low', s.hp <= 3);
+    hpBox.classList.toggle('low', s.hp <= 2);
     setTimeout(() => { $hpLag.style.width = pct; }, force ? 0 : 300);
     $hpNum.textContent = `${s.hp}`;
     if (hpShown > s.hp && !force) { hpBox.classList.remove('hurt'); void hpBox.offsetWidth; hpBox.classList.add('hurt'); }
@@ -221,7 +221,7 @@ function react(events) {
       stage.hitstop(0.06);
       particles.burst(view.clone().add(new THREE.Vector3(0, 0.9, 0)), { count: 16, color: [0xffffff, 0xff8a3a, 0x7a7484], speed: 4, up: 3, life: 0.55, size: 1 });
       if (e === 'hit') sfx.slam();
-      if (s.hp === 3) hud.toast('체력이 얼마 안 남았어요!');
+      if (s.hp === 2) hud.toast('체력이 얼마 안 남았어요!');
     } else if (e === 'level') {
       sfx.heart();
       $lv.classList.remove('up'); void $lv.offsetWidth; $lv.classList.add('up');
