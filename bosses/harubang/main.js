@@ -4,6 +4,7 @@ import { createStage } from '../../src/shared/stage.js';
 import { createHud } from '../../src/shared/hud.js';
 import { createHero, preloadHero } from '../../src/shared/hero.js';
 import { sfx, toggleMute } from '../../src/shared/engine/audio.js';
+import { recordClear } from '../../src/shared/logic/clears.js';
 import { makeCourse, newRunner, stepRunner, speedAt, SHIELD_EVERY, MAX_HP, LENGTH, DISPLAY_LENGTH, displayDist } from './logic.js';
 import { buildCave } from './cave.js';
 import { makeBall } from './ball.js';
@@ -164,7 +165,10 @@ function reachEnd() {
 }
 function finish(won) {
   mode = won ? 'clear' : 'dead';
-  if (won) sfx.win();
+  if (won) {
+    sfx.win();
+    recordClear(window.localStorage, 'harubang'); // 첫 화면 보스 고르기에 "클리어" 표시
+  }
   else sfx.lose();
   hud.card({
     kicker: won ? '만장굴' : '앗, 뜨거워!',
