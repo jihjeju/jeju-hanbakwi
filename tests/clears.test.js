@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { getClear, recordClear } from '../src/shared/logic/clears.js';
+import { getClear, recordClear, allCleared, FIRST_FOUR } from '../src/shared/logic/clears.js';
 
 const fakeStorage = () => {
   const m = new Map();
@@ -30,5 +30,27 @@ describe('보스 깬 기록', () => {
     expect(getClear(st, 'harubang')).toBe(null);
     const broken = { getItem: () => null, setItem: () => { throw new Error('막힘'); } };
     expect(recordClear(broken, 'harubang', 7).count).toBe(1);
+  });
+});
+
+describe('네 칸을 다 깼는지(다섯째 칸 「제주도를 지켜라」 열기)', () => {
+  it('앞의 네 칸은 용암·테왁·동백·감귤', () => {
+    expect(FIRST_FOUR).toEqual(['harubang', 'tewak', 'dongbaek', 'gamgyul']);
+  });
+  it('하나라도 안 깼으면 닫혀 있다', () => {
+    const st = fakeStorage();
+    expect(allCleared(st)).toBe(false);
+    for (const b of ['harubang', 'tewak', 'dongbaek']) recordClear(st, b);
+    expect(allCleared(st)).toBe(false);
+  });
+  it('네 칸을 다 깨면 열린다(깬 순서와 상관없이)', () => {
+    const st = fakeStorage();
+    for (const b of ['gamgyul', 'dongbaek', 'tewak', 'harubang']) recordClear(st, b);
+    expect(allCleared(st)).toBe(true);
+  });
+  it('저장소가 없거나 망가져도 닫힘으로 본다', () => {
+    expect(allCleared(null)).toBe(false);
+    const bad = { getItem: () => '{oops', setItem() {} };
+    expect(allCleared(bad)).toBe(false);
   });
 });
