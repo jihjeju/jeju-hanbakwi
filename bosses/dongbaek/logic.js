@@ -6,7 +6,7 @@
 //     같은 발판에 다시 내려앉아도 괜찮고, 떨어지다 아래층 발판에 걸리면 거기 섬(체력 그대로).
 //   - 맨 밑 바닥(0층 흙길)까지 떨어졌을 때만 체력 1 깎이고, 뛰었던 발판 위에서 다시 시작.
 //     중간 쉼터 땅(중간 세이브)에 떨어지면 체력 그대로, 거기 섬.
-//   - 화면에는 성산일출봉 높이(182m)로 보여 주지만, 실제로는 그 열 배(1820) 높이만큼 층을 오름.
+//   - 화면에는 성산일출봉 높이(182m)로 보여 주지만, 실제로는 1000m 만큼 층을 오름(처음 32층 = 182m 기준 → 176층).
 //   - 발판: 돌(보통) · 진흙(누른 것보다 한 단계 덜 뜀) · 나무(올라서고 5초 안에 안 뛰면 부서짐)
 //   - 층마다 높이 LANE_H. 0층(맨 밑 흙길), 쉼터 층, 맨 위(정상)는 움직이지 않는 넓은 땅.
 import { mulberry32 } from '../../src/shared/logic/scheduler.js';
@@ -25,14 +25,15 @@ export const MAX_HP = 10;
 export const HEIGHT_M = 182; // 성산일출봉 높이(화면에 m 로 보여 줌)
 
 // 구간: 흙길 평지 → 바다가 보이는 돌 절벽 계단 → 정상
-// 1층 = 1.8 → 320층 = 576. 화면에는 182m 로 줄여 보여 줌(실제 오르는 높이는 1820 의 비율)
+// 32층 = 182m 기준으로 1000m = 176층. 화면에는 182m 로 줄여 보여 줌
+export const REAL_M = 1000;
 export const SECTIONS = [
-  { name: 'path', from: 0, to: 120 }, // 0층 흙길 ~ 120층
-  { name: 'cliff', from: 120, to: 240 }, // 돌 절벽 사이 계단 ~ 240층
-  { name: 'peak', from: 240, to: 320 }, // 정상까지
+  { name: 'path', from: 0, to: 66 }, // 0층 흙길 ~ 66층
+  { name: 'cliff', from: 66, to: 132 }, // 돌 절벽 사이 계단 ~ 132층
+  { name: 'peak', from: 132, to: 176 }, // 정상까지
 ];
 export const TOP = SECTIONS[SECTIONS.length - 1].to; // 정상 층
-export const LEDGE_EVERY = 40; // 이만큼마다 움직이지 않는 넓은 쉼터 땅(중간 지점)
+export const LEDGE_EVERY = 44; // 이만큼마다 움직이지 않는 넓은 쉼터 땅(중간 세이브)
 export const LEDGES = Array.from({ length: TOP / LEDGE_EVERY + 1 }, (_, k) => k * LEDGE_EVERY);
 
 export function sectionAt(lane) {

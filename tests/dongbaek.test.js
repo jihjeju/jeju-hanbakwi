@@ -243,13 +243,14 @@ describe('오름을 오르다: 코스', () => {
     expect(lv.lanes.length).toBe(TOP + 1);
     for (const i of LEDGES) expect(lv.lanes[i].ledge).toBe(true);
     expect(sectionAt(30)).toBe('path');
-    expect(sectionAt(150)).toBe('cliff');
-    expect(sectionAt(280)).toBe('peak');
+    expect(sectionAt(100)).toBe('cliff');
+    expect(sectionAt(160)).toBe('peak');
   });
-  it('화면에는 182m 로 보이지만 실제로는 그 열 배를 오름(320층)', () => {
+  it('화면에는 182m 로 보이지만 실제로는 1000m 만큼 오름(32층 = 182m 기준 176층)', () => {
     expect(HEIGHT_M).toBe(182);
     expect(heightM(TOP * LANE_H)).toBe(182);
-    expect(TOP).toBe(320);
+    expect(TOP).toBe(Math.round((32 * 1000) / 182));
+    expect(TOP % LEDGES[1]).toBe(0);
     expect(LEDGES.length).toBeGreaterThan(4); // 중간 쉼터 땅이 여러 번
   });
   it('쉼터가 아닌 층은 발판 하나가 왔다 갔다, 화면 안(±10.5)에서만, 나무는 흙길엔 없음', () => {

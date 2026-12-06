@@ -13,7 +13,7 @@ import { LANE_H, TOP, LEDGES, SECTIONS, WOOD_TIME, platX, isBroken, sectionAt } 
 //   oreum.reveal() / oreum.restored          끝: "?" 가 사라지고 검게 물든 동백꽃이 원래 빛깔로(0~1)
 //   oreum.flowerPos                          동백꽃 자리
 //   oreum.reset()
-// 구간: 흙길 평지(0~120층) → 바다가 보이는 돌 절벽 사이 계단(120~240층) → 정상(240~320층)
+// 구간: 흙길 평지(0~66층) → 바다가 보이는 돌 절벽 사이 계단(66~132층) → 정상(132~176층)
 // 움직이지 않는 블록(배경·테두리·쉼터 땅)은 높이 구간마다 InstancedMesh 하나로 묶어 그림(블록이 수천 개라서)
 const TOP_Y = TOP * LANE_H;
 const unit = new THREE.BoxGeometry(1, 1, 1);

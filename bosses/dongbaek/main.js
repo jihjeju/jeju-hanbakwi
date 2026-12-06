@@ -92,7 +92,7 @@ const heldNow = () => pointerHeld || input.jumpHeld() || input.keys.has('ArrowUp
 // ── 화면 흐름 ────────────────────────────────────────
 const toSelect = () => { location.href = '../../index.html#select'; };
 const corner = createCornerButtons({ onPause: () => togglePause(), onHome: toSelect });
-// 시험용: 주소 뒤에 ?lane=240 을 붙이면 240층(정상 구간 시작)부터
+// 시험용: 주소 뒤에 ?lane=132 를 붙이면 132층(정상 구간 시작)부터
 const START_LANE = Math.min(TOP - 1, Number(new URLSearchParams(location.search).get('lane')) || 0);
 function reset() {
   s = newClimber(level);
