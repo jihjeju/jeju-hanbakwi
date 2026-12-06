@@ -36,6 +36,9 @@
   display: flex; gap: 22px; font: 900 22px system-ui, sans-serif; color: #fff3d8;
   -webkit-text-stroke: 4px var(--ink, #2b2233); paint-order: stroke fill;
 }
+.run-lv { font-size: 16px; align-self: center; color: #ffe27a; }
+.run-lv.up { animation: lvUp 0.8s; }
+@keyframes lvUp { 30% { transform: scale(1.6); color: #fff; } }
 /* 하트 대신 게이지를 씀 */
 .hearts { display: none !important; }
 @media (max-width: 640px) {

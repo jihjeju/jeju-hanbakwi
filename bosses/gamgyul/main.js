@@ -7,7 +7,7 @@ import { createHero, preloadHero } from '../../src/shared/hero.js';
 import { sfx, toggleMute } from '../../src/shared/engine/audio.js';
 import { recordClear } from '../../src/shared/logic/clears.js';
 import { dampAngle } from '../../src/shared/logic/geom.js';
-import { makeCourse, newRunner, stepRun, posAt, segAt, speedAt, right, MAX_HP } from './logic.js';
+import { makeCourse, newRunner, stepRun, posAt, segAt, right, MAX_HP, GOAL } from './logic.js';
 import { buildForest } from './forest.js';
 import './style.css';
 
@@ -22,8 +22,8 @@ const { scene, camera, particles, world, input } = stage;
 const hud = createHud();
 preloadHero();
 
-const course = makeCourse({ seed: 11 });
-const forest = buildForest(scene, course);
+let course = makeCourse({ seed: 11 });
+const forest = buildForest(scene);
 const hero = createHero();
 scene.add(hero.root);
 
@@ -42,11 +42,12 @@ const info = document.createElement('div');
 info.className = 'run-info';
 info.innerHTML = `
   <div class="run-progress"><div class="run-fill"></div><span class="run-bot">🤖</span><img class="run-exit" src="../../img/boss-gamgyul.png" alt="숲길 끝: 검게 물든 감귤" /></div>
-  <div class="run-nums"><span class="run-tang">🍊 0</span></div>`;
+  <div class="run-nums"><span class="run-tang">🍊 0 / ${GOAL}</span><span class="run-lv">1단계</span></div>`;
 document.body.appendChild(info);
 const $tang = info.querySelector('.run-tang');
 const $fill = info.querySelector('.run-fill');
 const $bot = info.querySelector('.run-bot');
+const $lv = info.querySelector('.run-lv');
 
 let s = newRunner(course);
 let mode = 'ready'; // ready → play ⇄ paused → dead | ending → clear
@@ -85,12 +86,15 @@ const toSelect = () => { location.href = '../../index.html#select'; };
 const corner = createCornerButtons({ onPause: () => togglePause(), onHome: toSelect });
 // 시험용: 주소 뒤에 ?at=500 을 붙이면 코스 500 지점부터
 const START_AT = Number(new URLSearchParams(location.search).get('at')) || 0;
+// 시험용: ?tang=140 이면 감귤 140개를 든 채로 시작(3칸 길·외길로 돌아가기·끝을 빨리 보려고)
+const START_TANG = Number(new URLSearchParams(location.search).get('tang')) || 0;
 function reset() {
-  s = newRunner(course);
-  if (START_AT) { s.d = Math.min(START_AT, course.total - 1); s.seg = segAt(course, s.d).i; }
+  course = makeCourse({ seed: 11 });
+  s = newRunner(course, { at: START_AT, tangerines: START_TANG });
   endT = 0;
   cheered = false;
-  forest.reset();
+  forest.reset(course);
+  forest.sync(s);
   hero.land(0);
   hero.armsUp(0);
   hero.root.visible = true;
@@ -126,11 +130,11 @@ function showReady() {
   hud.card({
     kicker: '특산물',
     title: '감귤을 지켜라',
-    sub: '귤봇이 숲길을 저절로 달려요. 감귤을 모으세요!<br/>'
+    sub: `귤봇이 숲길을 저절로 달려요. <b>감귤 ${GOAL}개</b>를 모으면 숲길 끝이 보여요!<br/>`
       + '<b>A · D</b> 또는 <b>← · →</b>, 휴대폰은 화면을 <b>왼쪽 · 오른쪽으로 쓸기</b><br/>'
-      + '길이 꺾이는 곳(주황 꺾쇠 · 화살표 표지판)에선 그쪽으로 <b>틀고</b>,<br/>'
-      + '세 갈래 길에선 옆 칸으로 옮겨 <b>흑돼지</b>를 피해요.<br/>'
-      + '못 틀거나 부딪히면 체력이 1 깎여요.',
+      + '외길이 꺾이는 곳(주황 꺾쇠 · 화살표 표지판)에선 그쪽으로 <b>틀고</b>,<br/>'
+      + '세 갈래 길에선 옆 칸으로 옮겨 <b>흑돼지</b>를 피해요(굽은 길은 저절로 돌아요).<br/>'
+      + '못 틀거나 부딪히면 체력이 1 깎여요. 감귤 100개마다 조금씩 어려워져요.',
     buttons: [
       { label: '달리기 시작!', primary: true, onClick: start },
       { label: '홈', onClick: toSelect },
@@ -156,7 +160,7 @@ function finish(won) {
     title: won ? '감귤을 찾았다!' : '숲길에서 지쳤어요',
     sub: won
       ? `검게 물들었던 감귤이 제 빛깔을 되찾았어요.<br/>모은 감귤 🍊 ${s.tangerines}개`
-      : `모은 감귤 🍊 ${s.tangerines}개 · 숲길 끝까지 ${Math.round((1 - s.d / course.total) * 100)}% 남았어요`,
+      : `모은 감귤 🍊 ${s.tangerines} / ${GOAL}개`,
     buttons: won
       ? [
         { label: '다음 기억 찾으러 가기 →', primary: true, onClick: toSelect },
@@ -170,8 +174,9 @@ function finish(won) {
 }
 let hpShown = -1;
 function updateInfo(force = false) {
-  const k = Math.min(1, s.d / course.total);
-  $tang.textContent = `🍊 ${s.tangerines}`;
+  const k = Math.min(1, s.tangerines / GOAL);
+  $tang.textContent = `🍊 ${s.tangerines} / ${GOAL}`;
+  $lv.textContent = `${s.level + 1}단계`;
   $fill.style.width = `${k * 100}%`;
   $bot.style.left = `${k * 100}%`;
   if (s.hp !== hpShown || force) {
@@ -193,7 +198,7 @@ let heroYaw = 0;
 let camYaw = 0;
 function target() {
   const p = posAt(course, s.d, s.laneX);
-  return { v: new THREE.Vector3(p.x, 0, p.z), yaw: -p.h * Math.PI / 2 };
+  return { v: new THREE.Vector3(p.x, 0, p.z), yaw: p.yaw };
 }
 function snapView() {
   const t = target();
@@ -217,6 +222,12 @@ function react(events) {
       particles.burst(view.clone().add(new THREE.Vector3(0, 0.9, 0)), { count: 16, color: [0xffffff, 0xff8a3a, 0x7a7484], speed: 4, up: 3, life: 0.55, size: 1 });
       if (e === 'hit') sfx.slam();
       if (s.hp === 3) hud.toast('체력이 얼마 안 남았어요!');
+    } else if (e === 'level') {
+      sfx.heart();
+      $lv.classList.remove('up'); void $lv.offsetWidth; $lv.classList.add('up');
+    } else if (e === 'goal') {
+      sfx.heart();
+      hud.toast(`감귤 ${GOAL}개! 숲길 끝이 보여요`, 2200);
     } else if (e === 'dead') {
       finish(false);
     } else if (e === 'finish') {
@@ -259,7 +270,7 @@ stage.loop((dt, t) => {
 
   // 귤봇 자리·방향
   const tg = target();
-  const jump = tg.v.distanceTo(lastTarget) > speedAt(s.d, course.total) * Math.max(dt, 1 / 60) * 1.5 + 0.3;
+  const jump = tg.v.distanceTo(lastTarget) > s.speed * Math.max(dt, 1 / 60) * 1.5 + 0.3;
   if (jump) offset.copy(view).sub(tg.v);
   offset.multiplyScalar(Math.exp(-dt * 9));
   view.copy(tg.v).add(offset);
@@ -287,6 +298,7 @@ stage.loop((dt, t) => {
     if (mode === 'ending' && endT > 4.6) finish(true);
   }
 
+  forest.sync(s);
   forest.update(mode === 'paused' ? 0 : dt, t, s, camera.position);
 
   // 카메라: 귤봇 등 뒤 위에서 앞을 내다봄. 꺾일 때는 천천히 따라 돌아감
