@@ -285,7 +285,10 @@ export function createHero({ accent = 0xff8a1f } = {}) {
         const dx = lookTarget.x - tmp.x;
         const dy = lookTarget.y - tmp.y;
         const dz = lookTarget.z - tmp.z;
-        const ty = THREE.MathUtils.clamp(Math.atan2(-dx, -dz) - root.rotation.y, -0.9, 0.9);
+        // 몸이 보는 쪽과의 각 차이를 -π~π 로 맞춤(화면 쪽을 볼 때 ±π 사이를 오가며 고개가 휙 도는 것 막기)
+        let dyaw = Math.atan2(-dx, -dz) - root.rotation.y;
+        dyaw = Math.atan2(Math.sin(dyaw), Math.cos(dyaw));
+        const ty = THREE.MathUtils.clamp(dyaw, -0.9, 0.9);
         const tp = THREE.MathUtils.clamp(Math.atan2(dy, Math.hypot(dx, dz)), -0.3, 0.6);
         yaw += (ty - yaw) * Math.min(1, dt * 4);
         pitch += (tp - pitch) * Math.min(1, dt * 4);
