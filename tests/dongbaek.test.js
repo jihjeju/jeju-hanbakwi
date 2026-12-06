@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-  makeLevel, newClimber, stepClimb, chargeLevel, jumpV, platX, platDir, platUnder, respawn, SEGMENTS, HEIGHT_M, SEA_GAP,
+  makeLevel, newClimber, stepClimb, chargeLevel, jumpV, platX, platDir, platUnder, respawn, SEGMENTS, HEIGHT_M, SEA_GAP, difficultyAt,
   LANE_H, GRAVITY, MAX_CHARGE, LEVELS, STEP, WOOD_TIME, MAX_HP, TOP, LEDGES, SECTIONS, sectionAt, heightM,
 } from '../bosses/dongbaek/logic.js';
 
@@ -144,7 +144,24 @@ describe('오름을 오르다: 발판', () => {
     expect(s.lane).toBe(1);
     expect(s.plat).toBe(-1);
   });
-  it('바다는 가장 높이 올라선 곳을 따라 차오르고, 잠긴 발판은 사라짐(쉼터 땅은 그대로)', () => {
+  it('바다는 뛰는 동안에도 귤봇을 따라 계속 올라오지만 뛰었던 발판은 잠기지 않음', () => {
+    const plat = { x: 0, w: 3, kind: 'stone' };
+    const lv = tiny(Array.from({ length: 7 }, () => ({ plats: [{ ...plat }] })));
+    const s = newClimber(lv);
+    standOn(s, 1);
+    let prev = s.sea;
+    let rose = false;
+    run(lv, s, 4, (st) => {
+      expect(st.sea).toBeGreaterThanOrEqual(prev); // 내려가지 않음
+      if (st.air && st.sea > prev) rose = true; // 공중에서도 올라옴
+      expect(st.sea).toBeLessThan(lv.lanes[st.from.lane].y); // 뛰었던 발판은 물 위
+      prev = st.sea;
+      return { held: st.t < 4 * STEP + 0.05 };
+    });
+    expect(rose).toBe(true);
+    expect(s.lane).toBe(6);
+  });
+  it('바다는 귤봇을 따라 차오르고, 잠긴 발판은 사라짐(쉼터 땅은 그대로)', () => {
     const plat = { x: 0, w: 3, kind: 'stone' };
     const lanes = Array.from({ length: 7 }, () => ({ plats: [{ ...plat }] })); // 1~7층 발판
     const lv = tiny(lanes);
@@ -264,6 +281,18 @@ describe('오름을 오르다: 코스', () => {
     expect(sectionAt(30)).toBe('path');
     expect(sectionAt(100)).toBe('cliff');
     expect(sectionAt(160)).toBe('peak');
+  });
+  it('올라갈수록 조금씩 어려워짐: 빨라지고 좁아지고 나무가 늘어남', () => {
+    const third = (from, to) => lv.lanes.filter((l) => !l.ledge && l.i >= from && l.i < to);
+    const avg = (ls, f) => ls.reduce((a, l) => a + f(l), 0) / ls.length;
+    const low = third(0, TOP / 3);
+    const high = third((TOP * 2) / 3, TOP);
+    expect(avg(high, (l) => l.speed)).toBeGreaterThan(avg(low, (l) => l.speed) * 1.4);
+    expect(avg(high, (l) => l.plats[0].w)).toBeLessThan(avg(low, (l) => l.plats[0].w) * 0.8);
+    const woodShare = (ls) => ls.filter((l) => l.plats[0].kind === 'wood').length / ls.length;
+    expect(woodShare(high)).toBeGreaterThan(woodShare(third(TOP / 3, (TOP * 2) / 3)));
+    // 한 층씩 갑자기가 아니라 이어서: 바로 위층과 가운데 값 차이가 작음
+    for (let i = 1; i < TOP; i++) expect(Math.abs(difficultyAt(i + 1).speed - difficultyAt(i).speed)).toBeLessThan(0.05);
   });
   it('화면에는 182m 로 보이지만 실제로는 1000m 만큼 오름(32층 = 182m 기준 176층)', () => {
     expect(HEIGHT_M).toBe(182);

@@ -6,7 +6,7 @@
 //     같은 발판에 다시 내려앉아도 괜찮고, 떨어지다 아래층 발판에 걸리면 거기 섬(체력 그대로).
 //   - 맨 밑 바닥(0층 흙길)까지 떨어졌을 때만 체력 1 깎이고, 뛰었던 발판 위에서 다시 시작.
 //     중간 쉼터 땅(중간 세이브)에 떨어지면 체력 그대로, 거기 섬.
-//   - 바다는 가장 높이 올라선 곳보다 SEA_GAP 아래까지 차오르고, 바다에 잠긴(지나간) 발판은 사라짐.
+//   - 바다는 귤봇보다 SEA_GAP 아래를 따라 정상까지 계속 차오르고(내려가지 않음), 잠긴(지나간) 발판은 사라짐.
 //   - 화면에는 성산일출봉 높이(182m)로 보여 주지만, 실제로는 1000m 만큼 층을 오름(처음 32층 = 182m 기준 → 176층).
 //   - 발판: 돌(보통) · 진흙(누른 것보다 한 단계 덜 뜀) · 나무(올라서고 5초 안에 안 뛰면 부서짐)
 //   - 층마다 높이 LANE_H. 0층(맨 밑 흙길), 쉼터 층, 맨 위(정상)는 움직이지 않는 넓은 땅.
@@ -22,7 +22,7 @@ export const FOOT = 0.25; // 발판 끝에서 이만큼은 걸쳐도 서 있음
 export const SEGMENTS = 5; // 발판을 5칸으로 나눠, 내려앉은 칸 가운데에 섬
 export const WOOD_TIME = 5; // 나무 발판이 버티는 시간
 export const MAX_FALL = 26; // 떨어지는 가장 빠른 속도
-export const SEA_GAP = 6; // 바다는 가장 높이 올라선 곳보다 이만큼 아래까지 차오름. 바다에 잠긴 발판은 사라짐
+export const SEA_GAP = 6; // 바다는 귤봇보다 이만큼 아래를 따라 차오름. 바다에 잠긴 발판은 사라짐
 export const MAX_HP = 10;
 export const HEIGHT_M = 182; // 성산일출봉 높이(화면에 m 로 보여 줌)
 
@@ -55,14 +55,23 @@ export function jumpV(lanes) {
 // ── 코스 만들기 ──────────────────────────────────────
 // 돌려주는 값: { lanes: [{ i, y, ledge, speed, range, plats: [{ base, w, kind:'stone'|'mud'|'wood' }] }] }
 //   층마다 발판 하나(plats[0]). -range ~ +range 사이를 speed 로 왔다 갔다(base 는 처음 자리)
-const MIX = {
-  path: { stone: 0.8, mud: 0.2, wood: 0, speed: [1.5, 2.0], w: [3.4, 4.0], range: [4, 5] },
-  cliff: { stone: 0.5, mud: 0.25, wood: 0.25, speed: [1.9, 2.5], w: [3.0, 3.5], range: [5, 6] },
-  peak: { stone: 0.4, mud: 0.25, wood: 0.35, speed: [2.3, 2.9], w: [2.6, 3.1], range: [5.5, 6.5] },
-};
+//   올라갈수록 조금씩 어려워짐(층마다 이어서): 빨라지고, 좁아지고, 멀리 오가고, 진흙·나무가 늘어남
+//   difficultyAt(층) → { speed, w, range, mud, wood }  (각 값의 가운데. 층마다 조금씩 흔들림)
+const EASY = { speed: 1.5, w: 4.0, range: 4.0, mud: 0.15, wood: 0 };
+const HARD = { speed: 3.0, w: 2.5, range: 6.5, mud: 0.3, wood: 0.4 };
+const lerp = (a, b, k) => a + (b - a) * k;
+export function difficultyAt(i) {
+  const k = Math.min(1, Math.max(0, i / TOP));
+  const e = k * (0.6 + 0.4 * k); // 처음엔 천천히, 위로 갈수록 조금 더 빨리 어려워짐
+  const d = {};
+  for (const key of Object.keys(EASY)) d[key] = lerp(EASY[key], HARD[key], e);
+  if (sectionAt(i) === 'path') d.wood = 0; // 흙길엔 나무 발판 없음
+  else d.wood = Math.max(0.12, d.wood);
+  return d;
+}
 export function makeLevel({ seed = 5 } = {}) {
   const rnd = mulberry32(seed);
-  const between = ([a, b]) => a + (b - a) * rnd();
+  const jitter = (v, amt) => v * (1 + (rnd() - 0.5) * 2 * amt);
   const lanes = [];
   for (let i = 0; i <= TOP; i++) {
     const y = i * LANE_H;
@@ -70,13 +79,14 @@ export function makeLevel({ seed = 5 } = {}) {
       lanes.push({ i, y, ledge: true, speed: 0, range: 0, plats: [] });
       continue;
     }
-    const mix = MIX[sectionAt(i)];
-    const speed = +between(mix.speed).toFixed(2);
-    const range = +between(mix.range).toFixed(2);
+    const d = difficultyAt(i);
+    const speed = +jitter(d.speed, 0.12).toFixed(2);
+    const range = +Math.min(7, jitter(d.range, 0.1)).toFixed(2);
+    const w = +jitter(d.w, 0.08).toFixed(2);
     const r = rnd();
-    const kind = r < mix.stone ? 'stone' : r < mix.stone + mix.mud ? 'mud' : 'wood';
+    const kind = r < d.wood ? 'wood' : r < d.wood + d.mud ? 'mud' : 'stone';
     const base = +(rnd() * 4 * range).toFixed(2);
-    lanes.push({ i, y, ledge: false, speed, range, plats: [{ base, w: +between(mix.w).toFixed(2), kind }] });
+    lanes.push({ i, y, ledge: false, speed, range, plats: [{ base, w, kind }] });
   }
   return { lanes };
 }
@@ -134,9 +144,9 @@ export function segmentOffset(lane, p, t, x) {
   const idx = Math.max(-half, Math.min(half, Math.round((x - platX(lane, p, t)) / seg)));
   return idx * seg;
 }
-// 가장 높이 올라선 층에 맞춰 바다를 올림(내려가지는 않음)
+// 바다는 귤봇을 따라 계속 올라옴(뛰는 동안에도). 내려가지는 않고, 뛰었던 발판은 잠기지 않게 그 바로 아래까지만
 export function raiseSea(s, lv) {
-  s.sea = Math.max(s.sea, lv.lanes[s.best].y - SEA_GAP);
+  s.sea = Math.max(s.sea, Math.min(s.y - SEA_GAP, lv.lanes[s.from.lane].y - 0.5));
 }
 export function standingKind(s, lv) {
   if (s.plat < 0) return 'ground';
@@ -230,7 +240,6 @@ export function stepClimb(s, input, dt, lv) {
         s.standT = 0;
         s.from = { lane: i, plat: k };
         s.best = Math.max(s.best, i);
-        raiseSea(s, lv);
         ev.push('land');
         if (i === TOP) {
           s.finished = true;
@@ -240,6 +249,7 @@ export function stepClimb(s, input, dt, lv) {
       }
     }
   }
+  raiseSea(s, lv);
   return ev;
 }
 

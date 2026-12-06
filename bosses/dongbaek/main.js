@@ -8,7 +8,7 @@ import { toy } from '../../src/shared/engine/materials.js';
 import { sfx, toggleMute } from '../../src/shared/engine/audio.js';
 import { recordClear } from '../../src/shared/logic/clears.js';
 import {
-  makeLevel, newClimber, stepClimb, respawn, raiseSea, chargeLevel, heightM,
+  makeLevel, newClimber, stepClimb, respawn, chargeLevel, heightM, platX, WOOD_TIME, SEA_GAP,
   LANE_H, TOP, LEDGES, LEVELS, MAX_HP,
 } from './logic.js';
 import { buildOreum } from './oreum.js';
@@ -47,6 +47,46 @@ gauge.add(gaugeBack);
 gauge.traverse((o) => { if (o.isMesh) { o.material.depthTest = false; o.renderOrder = o === gaugeBack ? 5 : 6; } }); // 발판에 가려지지 않게
 gauge.visible = false;
 scene.add(gauge);
+
+// 나무 발판 앞면: 부서지기까지 남은 시간 게이지(초록 → 노랑 → 빨강으로 부드럽게 줄어듦)
+const woodBar = new THREE.Group();
+const woodBack = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 0.08), toy(0x2b2233, { cache: false }));
+const woodFill = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 0.1), toy(0x5ee87a, { cache: false, emissive: 0x5ee87a, emissiveIntensity: 0.35 }));
+woodFill.position.z = 0.02;
+woodBar.add(woodBack, woodFill);
+woodBar.traverse((o) => { if (o.isMesh) { o.material.depthTest = false; o.renderOrder = o === woodBack ? 5 : 6; } });
+woodBar.visible = false;
+scene.add(woodBar);
+const BAR_GREEN = new THREE.Color(0x5ee87a);
+const BAR_YELLOW = new THREE.Color(0xffd23a);
+const BAR_RED = new THREE.Color(0xff4a3a);
+let woodShown = 1; // 화면에 보이는 남은 양(부드럽게 따라감)
+let woodKey = '';
+function updateWoodBar(dt, t) {
+  const p = !s.air && s.plat >= 0 ? level.lanes[s.lane].plats[s.plat] : null;
+  if ((mode !== 'play' && mode !== 'paused') || !p || p.kind !== 'wood') {
+    woodBar.visible = false;
+    woodKey = '';
+    return;
+  }
+  const lane = level.lanes[s.lane];
+  if (woodKey !== `${s.lane}`) { woodKey = `${s.lane}`; woodShown = 1; } // 새 나무 발판에 올라섬
+  const left = Math.max(0, 1 - s.standT / WOOD_TIME);
+  woodShown += (left - woodShown) * Math.min(1, dt * 10);
+  const W = p.w * 0.8;
+  const H = 0.2;
+  woodBar.visible = true;
+  woodBar.position.set(platX(lane, p, s.t), lane.y - 0.2, 1.25);
+  woodBack.scale.set(W + 0.1, H + 0.1, 1);
+  const fw = Math.max(0.001, W * woodShown);
+  woodFill.scale.set(fw, H, 1);
+  woodFill.position.x = -W / 2 + fw / 2;
+  const c = woodShown > 0.5 ? BAR_YELLOW.clone().lerp(BAR_GREEN, (woodShown - 0.5) * 2) : BAR_RED.clone().lerp(BAR_YELLOW, woodShown * 2);
+  woodFill.material.color.copy(c);
+  woodFill.material.emissive.copy(c);
+  // 얼마 안 남으면 깜빡
+  woodFill.material.emissiveIntensity = woodShown < 0.3 ? 0.35 + 0.5 * (0.5 + 0.5 * Math.sin(t * 18)) : 0.35;
+}
 
 // 화면 왼쪽: 높이 막대(맨 위는 검게 물든 동백꽃), 몇 m 올랐는지
 hud.setHearts(MAX_HP, MAX_HP);
@@ -102,8 +142,8 @@ function reset() {
     const lane = level.lanes[li];
     s.from = { lane: li, plat: lane.ledge ? -1 : 0 };
     s.best = li;
-    raiseSea(s, level);
     respawn(s, level);
+    s.sea = lane.y - SEA_GAP; // 그 층 아래에서 바다 시작
   }
   endT = 0;
   cheered = false;
@@ -281,6 +321,7 @@ stage.loop((dt, t) => {
   }
 
   oreum.update(mode === 'paused' ? 0 : dt, t, s, mode === 'paused' ? null : particles, camY);
+  updateWoodBar(mode === 'paused' ? 0 : dt, t);
   if (mode === 'ending' || mode === 'clear') {
     endT += mode === 'ending' ? dt : 0;
     hero.lookAt(oreum.flowerPos);
