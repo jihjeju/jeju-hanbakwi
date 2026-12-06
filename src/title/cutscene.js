@@ -251,7 +251,7 @@ function jejuTewak() {
 }
 
 // 돌하르방: 벙거지 모자, 툭 튀어나온 눈, 큰 코, 배 위에 얹은 두 손
-function jejuHareubang() {
+export function jejuHareubang() {
   return treasure((part) => {
     const stone = 0x8e8e96;
     part(new THREE.CapsuleGeometry(0.5, 0.6, 8, 20), stone, 0, -0.45, 0);
