@@ -1,5 +1,5 @@
 // 「용암을 피해라」(만장굴) 횡스크롤 런 게임의 규칙. 화면 없이 숫자만 다루는 순수 함수라 tests/ 에서 시험합니다.
-//   - 귤봇은 +x(화면 오른쪽)로 저절로 달리고, 플레이어는 점프(2단 점프)와 슬라이드만 합니다.
+//   - 귤봇은 +x(화면 오른쪽)로 저절로 달리고, 플레이어는 점프(한 번)와 슬라이드만 합니다.
 //   - 단위: 블록 한 칸 = 1m. 바닥 윗면이 y = 0, 천장 아랫면이 y = CEIL.
 import { mulberry32 } from '../../src/shared/logic/scheduler.js';
 
@@ -12,12 +12,12 @@ export const MAX_HP = 3;
 export const CEIL = 7;
 export const GRAVITY = 34;
 export const JUMP_V = 12; // 한 번 점프: 약 2.1m 높이, 0.7초
-export const DOUBLE_V = 10.5; // 공중에서 한 번 더
 export const RESCUE_V = 15; // 용암에 빠지면 튀어 오름
 export const COYOTE = 0.1; // 발판에서 막 떨어진 뒤에도 점프를 받아 주는 시간
 export const JUMP_BUFFER = 0.12; // 땅에 닿기 직전에 누른 점프를 기억하는 시간
 export const SLIDE_MIN = 0.45; // 슬라이드를 톡 눌러도 이만큼은 유지
 export const INVINCIBLE = 1.5; // 맞은 뒤 무적 시간
+export const SHIELD_EVERY = 100; // 감귤을 이만큼 모을 때마다 쉴드(한 번 막아 줌, 하나만 가짐)
 export const HALF_W = 0.28; // 귤봇 판정 반너비
 export const STAND_H = 1.15; // 서 있을 때 판정 키
 export const SLIDE_H = 0.55; // 슬라이드할 때 판정 키
@@ -33,7 +33,7 @@ export function speedAt(x, length = LENGTH) {
 // ── 코스 만들기 ──────────────────────────────────────
 // 돌려주는 값(모두 x 순서대로):
 //   pits:       [{ x0, x1 }]           용암 구덩이(바닥 없음)
-//   blocks:     [{ x0, x1, h }]        땅 위 블록(h=1 은 점프, h=2 는 2단 점프)
+//   blocks:     [{ x0, x1, h }]        땅 위 블록(점프로 넘기, h=1)
 //   hangs:      [{ x0, x1 }]           천장에 매달린 블록(아랫면 HANG_Y) → 슬라이드
 //   platforms:  [{ x0, x1, y }]        공중 발판(위에서만 착지)
 //   tangerines: [{ x, y }]             감귤(점수)
@@ -66,7 +66,7 @@ export function makeCourse({ seed = 7, length = LENGTH } = {}) {
       ['block', 3],
       ['pit', 3],
       ['hang', 2.5],
-      ['tall', 0.4 + 1.6 * k],
+      ['tall', 0.4 + 1.6 * k], // 예전 두 칸 블록 자리(지금은 한 칸, 코스 모양을 그대로 두려고 남김)
       ['platform', 1.4],
       ['double', 0.3 + 1.8 * k],
     ].filter(([n]) => n !== last || n === 'block'));
@@ -78,8 +78,8 @@ export function makeCourse({ seed = 7, length = LENGTH } = {}) {
       arc(x + w / 2);
       end = x + w;
     } else if (type === 'tall') {
-      c.blocks.push({ x0: x, x1: x + 1, h: 2 });
-      arc(x + 0.5, 2.6, 5, 2.6);
+      c.blocks.push({ x0: x, x1: x + 1, h: 1 });
+      arc(x + 0.5);
       end = x + 1;
     } else if (type === 'pit') {
       // 한 번 점프로 넉넉히 넘는 폭(가장 느릴 때도 체공 거리의 60% 이하)
@@ -163,12 +163,12 @@ export function hitObstacle(c, s) {
 export function newRunner() {
   return {
     x: 2, y: 0, vy: 0, grounded: true, jumps: 0, coyote: 0, buffer: 0, slideT: 0, sliding: false,
-    inv: 0, slow: 0, hp: MAX_HP, tangerines: 0, got: new Set(), finished: false, dead: false,
+    inv: 0, slow: 0, hp: MAX_HP, shield: false, tangerines: 0, got: new Set(), finished: false, dead: false,
   };
 }
 
 // 한 프레임 진행. input: { jump: 이번에 누름, slide: 이번에 누름, slideHeld: 누르고 있음 }
-// 돌려주는 값: 일어난 일 목록 ['jump','doubleJump','land','slideStart','hurt','fall','pickup','dead','finish']
+// 돌려주는 값: 일어난 일 목록 ['jump','land','slideStart','hurt','shield','shieldBreak','fall','pickup','dead','finish']
 export function stepRunner(s, input, dt, c) {
   const ev = [];
   if (s.dead || s.finished) return ev;
@@ -177,7 +177,7 @@ export function stepRunner(s, input, dt, c) {
   const v = speedAt(s.x, c.length) * (s.slow > 0 ? 0.65 : 1);
   s.x += v * dt;
 
-  // 점프(미리 누른 것도 잠깐 기억) · 2단 점프
+  // 점프(미리 누른 것도 잠깐 기억). 공중에서는 다시 뛸 수 없음
   s.buffer = input.jump ? JUMP_BUFFER : Math.max(0, s.buffer - dt);
   if (s.buffer > 0) {
     if (s.grounded || s.coyote > 0) {
@@ -188,11 +188,6 @@ export function stepRunner(s, input, dt, c) {
       s.buffer = 0;
       s.slideT = 0;
       ev.push('jump');
-    } else if (s.jumps < 2) {
-      s.vy = DOUBLE_V;
-      s.jumps = 2;
-      s.buffer = 0;
-      ev.push('doubleJump');
     }
   }
   // 슬라이드: 톡 눌러도 SLIDE_MIN 만큼, 누르고 있으면 계속. 공중에서 누르면 빨리 떨어짐.
@@ -237,6 +232,13 @@ export function stepRunner(s, input, dt, c) {
   }
 
   const hurt = () => {
+    // 쉴드가 있으면 하트 대신 쉴드가 깨지고 잠깐 무적
+    if (s.shield) {
+      s.shield = false;
+      s.inv = INVINCIBLE;
+      ev.push('shieldBreak');
+      return;
+    }
     s.hp -= 1;
     s.inv = INVINCIBLE;
     s.slow = 0.5;
@@ -265,6 +267,10 @@ export function stepRunner(s, input, dt, c) {
       s.got.add(i);
       s.tangerines += 1;
       ev.push('pickup');
+      if (s.tangerines % SHIELD_EVERY === 0 && !s.shield) {
+        s.shield = true;
+        ev.push('shield');
+      }
     }
   }
   if (!s.dead && s.x >= c.length) {

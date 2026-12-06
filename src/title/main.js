@@ -6,6 +6,7 @@ import { createHallasan, FACE_Y } from './hallasan.js';
 import { playCutscene } from './cutscene.js';
 import { createHero } from '../shared/hero.js';
 import { lowPoly } from './lowpoly.js';
+import { getClear } from '../shared/logic/clears.js';
 import { sfx } from '../shared/engine/audio.js';
 
 // 첫 화면: 화가 난 한라산이 용암구를 뿜고, 주인공 귤봇이 주상절리 바위 위에서 뒤돌아 구경합니다.
@@ -175,6 +176,17 @@ stage.input.onAction((a) => {
   if (mode === 'title' && (a === 'confirm' || a === 'jump')) startGame();
   if (mode === 'select' && a === 'pause') showTitle();
 });
+// 깬 보스 칸: 왼쪽 위에 빨간 띠 「클리어」, 그림은 data-clear-img(되돌아온 모습)로
+for (const card of selectEl.querySelectorAll('.boss-card[data-boss]')) {
+  if (!getClear(window.localStorage, card.dataset.boss)) continue;
+  card.classList.add('cleared');
+  const img = card.querySelector('.boss-img');
+  if (img && card.dataset.clearImg) img.src = card.dataset.clearImg;
+  const ribbon = document.createElement('span');
+  ribbon.className = 'clear-ribbon';
+  ribbon.textContent = '클리어';
+  card.prepend(ribbon);
+}
 // 보스 페이지에서 돌아왔을 때(#select) 바로 고르기 화면으로.
 if (location.hash === '#select') {
   mode = 'select';
