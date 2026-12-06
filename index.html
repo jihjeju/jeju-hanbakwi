@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#ff8a1f" />
+    <title>제주를 찾아서</title>
+    <link rel="stylesheet" href="./src/shared/style.css" />
+    <link rel="stylesheet" href="./src/title/title.css" />
+  </head>
+  <body>
+    <div id="app"></div>
+
+    <!-- 첫 화면 -->
+    <section id="title-screen" class="screen">
+      <p class="subtitle">JEJU BOSS ADVENTURE</p>
+      <h1 class="logo" aria-label="제주를 찾아서">
+        <span>제</span><span>주</span><span>를</span>
+        <span class="gap"></span>
+        <span>찾</span><span>아</span><span>서</span>
+      </h1>
+      <button id="start-btn" class="start-btn primary">GAME START</button>
+      <p class="hint">Enter 또는 Space 로도 시작할 수 있어요</p>
+    </section>
+
+    <!-- 보스 고르기 -->
+    <section id="select-screen" class="screen hidden">
+      <h2 class="select-title">어디로 떠날까요?</h2>
+      <div class="boss-list">
+        <a class="boss-card" href="./bosses/harubang/index.html" style="--c: #8bc34a">
+          <span class="boss-no">BOSS 1</span>
+          <span class="boss-emoji" aria-hidden="true">🪨</span>
+          <strong>돌하르방 골렘</strong>
+          <span class="boss-place">성읍 돌담마을</span>
+          <span class="boss-type">3D 액션 · 점프와 펀치</span>
+        </a>
+        <a class="boss-card" href="./bosses/octopus/index.html" style="--c: #2bb6c9">
+          <span class="boss-no">BOSS 2</span>
+          <span class="boss-emoji" aria-hidden="true">🐙</span>
+          <strong>왕문어</strong>
+          <span class="boss-place">해녀의 바다</span>
+          <span class="boss-type">슈팅 · 테왁 타고 작살 쏘기</span>
+        </a>
+        <a class="boss-card" href="./bosses/lava/index.html" style="--c: #ff7043">
+          <span class="boss-no">BOSS 3</span>
+          <span class="boss-emoji" aria-hidden="true">🌋</span>
+          <strong>한라산 용암 거인</strong>
+          <span class="boss-place">백록담</span>
+          <span class="boss-type">추격 러너 · 달려서 반격</span>
+        </a>
+      </div>
+      <button id="back-btn">← 처음으로</button>
+    </section>
+
+    <script type="module" src="./src/title/main.js"></script>
+  </body>
+</html>

@@ -1,0 +1,22 @@
+import { defineConfig } from 'vite';
+import { resolve } from 'node:path';
+
+// base: './' 로 두면 GitHub Pages(하위 경로)와 Vercel(루트) 어디에 올려도 동작합니다.
+// 페이지가 여러 장: 첫 화면(index.html) + 보스마다 한 장(bosses/<보스>/index.html).
+const page = (p) => resolve(import.meta.dirname, p);
+
+export default defineConfig({
+  base: './',
+  build: {
+    chunkSizeWarningLimit: 1200,
+    rollupOptions: {
+      input: {
+        main: page('index.html'),
+        harubang: page('bosses/harubang/index.html'),
+        octopus: page('bosses/octopus/index.html'),
+        lava: page('bosses/lava/index.html'),
+      },
+    },
+  },
+  test: { environment: 'node', include: ['tests/**/*.test.js'] },
+});

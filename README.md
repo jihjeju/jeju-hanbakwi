@@ -1,0 +1,42 @@
+# 제주를 찾아서
+
+제주를 배경으로 한 3D 보스전 게임입니다. 보스는 3마리이고, **보스마다 게임 방식이 다릅니다.**
+브라우저에서 바로 돌아가며(Three.js + Vite), 키보드·게임패드·터치를 모두 지원합니다.
+
+| | 보스 | 무대 | 게임 방식 | 폴더 |
+|---|---|---|---|---|
+| 1 | 돌하르방 골렘 | 성읍 돌담마을 | **3D 액션** — 점프로 패턴 피하고 약점에 펀치 | `bosses/harubang/` |
+| 2 | 왕문어 | 해녀의 바다 | **슈팅** — 테왁 타고 바다 위를 누비며 작살 쏘기 | `bosses/octopus/` |
+| 3 | 한라산 용암 거인 | 백록담 | **추격 러너** — 쫓아오는 거인을 피해 달리다 반격 | `bosses/lava/` |
+
+## 실행
+
+```bash
+npm install
+npm run dev      # http://localhost:5173
+npm test         # 로직 테스트
+npm run build    # dist/ 에 배포용 파일
+```
+
+## 폴더
+
+| 폴더 | 내용 |
+|---|---|
+| `index.html`, `src/title/` | 첫 화면(「제주를 찾아서」 + GAME START) → 보스 고르기 |
+| `src/shared/engine/` | 공통 엔진: 화면·하늘·빛(`world.js`), 재질(`materials.js`), 효과(`particles.js`), 소리(`audio.js`), 입력(`input.js`) |
+| `src/shared/logic/` | 화면 없는 규칙: 충돌(`geom.js`), 체력(`combat.js`), 패턴 고르기(`scheduler.js`), 화면 흐름(`flow.js`) |
+| `src/shared/stage.js`, `hud.js`, `style.css` | 보스 페이지 뼈대, 하트·보스 체력바·안내 카드, 공통 스타일 |
+| `bosses/<보스>/` | 보스 한 마리 = 페이지 한 장. 각자 `BRIEF.md` 에 만들 내용 |
+| `public/models/` | Sketchfab 등에서 받은 GLB 모델(출처는 `CREDITS.md`) |
+| `tests/` | Vitest 테스트 |
+
+## 그래픽 방향
+
+아스트로봇풍 "반짝이는 장난감 세상": 매끈한 플라스틱 재질(`toy()`), 주변 반사, 빛 번짐, 부드러운 그림자,
+Summer Afternoon 같은 따뜻한 오후 햇살. 캐릭터와 보스는 모두 제주를 소재로 한 오리지널입니다.
+
+## 배포
+
+`.github/workflows/pages.yml` 이 `my-jeju2` 브랜치에 푸시될 때마다 빌드해서 GitHub Pages 에 올립니다.
+처음 한 번은 저장소 **Settings → Pages → Source 를 "GitHub Actions"** 로 바꿔야 합니다.
+Settings → Environments → `github-pages` 에서 배포 허용 브랜치에 `my-jeju2` 를 추가해야 할 수도 있습니다.
