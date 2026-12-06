@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   makeLevel, newClimber, stepClimb, chargeLevel, jumpV, platX, platDir, platUnder, respawn, SEGMENTS, HEIGHT_M, SEA_GAP, difficultyAt,
-  LANE_H, GRAVITY, MAX_CHARGE, LEVELS, STEP, WOOD_TIME, MAX_HP, TOP, LEDGES, SECTIONS, sectionAt, heightM,
+  LANE_H, GRAVITY, MAX_CHARGE, LEVELS, STEP, WOOD_TIME, WOOD_BACK, isBroken, MAX_HP, TOP, LEDGES, SECTIONS, sectionAt, heightM,
 } from '../bosses/dongbaek/logic.js';
 
 const DT = 1 / 60;
@@ -262,7 +262,7 @@ describe('오름을 오르다: 발판', () => {
     expect(ev).toContain('mud');
     expect(s.lane).toBe(2);
   });
-  it('나무 발판: 5초 안에 안 뛰면 부서져 떨어지고, 다시 할 땐 멀쩡한 나무 위', () => {
+  it('나무 발판: 3초 안에 안 뛰면 부서져 떨어지고, 다시 할 땐 멀쩡한 나무 위', () => {
     const lv = tiny([{ plats: [{ x: 0, w: 3, kind: 'wood' }] }]);
     const s = newClimber(lv);
     standOn(s, 1);
@@ -274,17 +274,34 @@ describe('오름을 오르다: 발판', () => {
     expect(s.lane).toBe(1);
     expect(platUnder(s, lv, 1)).toBe(0);
   });
-  it('나무 발판: 5초 안에 뛰면 괜찮음', () => {
+  it('나무 발판: 3초 안에 뛰면 괜찮음', () => {
     const plat = { x: 0, w: 3, kind: 'stone' };
     const lv = tiny([{ plats: [{ x: 0, w: 3, kind: 'wood' }] }, { plats: [plat] }]);
     const s = newClimber(lv);
     standOn(s, 1);
-    const ev = run(lv, s, WOOD_TIME + 1, (st) => ({ held: st.t > 3 && st.t < 3.1 }));
+    const ev = run(lv, s, WOOD_TIME + 1, (st) => ({ held: st.t > 2 && st.t < 2.1 }));
     expect(ev).not.toContain('break');
     expect(s.lane).toBe(2);
   });
+  it('나무 발판: 3초 만에 부서지고, 부서진 뒤 3초 지나면 다시 생김', () => {
+    expect(WOOD_TIME).toBe(3);
+    expect(WOOD_BACK).toBe(3);
+    const plat = { x: 0, w: 3, kind: 'stone' };
+    const lv = tiny([{ plats: [plat] }, { plats: [{ x: 0, w: 3, kind: 'wood' }] }]);
+    const s = newClimber(lv);
+    standOn(s, 2); // 나무
+    s.from = { lane: 1, plat: 0 }; // 뛰었던 곳은 아래 돌 발판
+    const ev = run(lv, s, WOOD_TIME + 0.5, { held: false });
+    expect(ev).toContain('break');
+    expect(s.lane).toBe(1); // 아래 돌 발판에 받힘
+    expect(isBroken(s, lv, 2)).toBe(true);
+    expect(platUnder(s, lv, 2)).toBe(null);
+    run(lv, s, WOOD_BACK, { held: false });
+    expect(isBroken(s, lv, 2)).toBe(false);
+    expect(platUnder(s, lv, 2)).toBe(0);
+  });
   it('체력 10, 다 깎이면 끝', () => {
-    const lv = tiny([{ plats: [{ x: 0, w: 3, kind: 'wood' }] }]); // 가만히 있으면 5초마다 부서져 떨어짐
+    const lv = tiny([{ plats: [{ x: 0, w: 3, kind: 'wood' }] }]); // 가만히 있으면 3초마다 부서져 떨어짐
     const s = newClimber(lv);
     standOn(s, 1);
     expect(MAX_HP).toBe(10);

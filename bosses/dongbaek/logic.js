@@ -21,7 +21,8 @@ export const STEP = MAX_CHARGE / LEVELS; // 한 단계 = 0.24초
 export const APEX_PAD = 0.55; // 목표 층보다 이만큼 더 높이 솟음(내려오며 올라서게)
 export const FOOT = 0.25; // 발판 끝에서 이만큼은 걸쳐도 서 있음
 export const SEGMENTS = 5; // 발판을 5칸으로 나눠, 내려앉은 칸 가운데에 섬
-export const WOOD_TIME = 5; // 나무 발판이 버티는 시간
+export const WOOD_TIME = 3; // 나무 발판이 버티는 시간
+export const WOOD_BACK = 3; // 부서진 나무 발판이 다시 생기기까지
 export const MAX_FALL = 26; // 떨어지는 가장 빠른 속도
 export const SEA_GAP = 6; // 바다는 귤봇보다 이만큼 아래를 따라 차오름. 바다에 잠긴 발판은 사라짐
 export const MAX_HP = 10;
@@ -120,12 +121,17 @@ export function newClimber(lv) {
     standT: 0, // 지금 발판에 서 있은 시간(나무 발판용)
     hp: MAX_HP, best: 0, dead: false, finished: false,
     sea: -SEA_GAP, // 바다 높이(올라갈 때만 따라 올라옴)
-    broken: new Set(), // 부서진 나무 발판(층 번호). 그 발판에서 다시 시작하면 멀쩡해짐
+    broken: new Map(), // 부서진 나무 발판: 층 번호 → 부서진 시각. WOOD_BACK 초 뒤(또는 그 발판에서 다시 시작하면) 다시 생김
   };
 }
 
-export function isBroken(s, lv, laneI) {
-  return s.broken.has(laneI);
+export function isBroken(s, lv, laneI, t = s.t) {
+  return s.broken.has(laneI) && t - s.broken.get(laneI) < WOOD_BACK;
+}
+// 다시 생긴 지 얼마나 됐는지(0 → 1, 화면에서 톡 튀어나오게). 부서진 적 없으면 1
+export function woodBack(s, laneI, t = s.t) {
+  if (!s.broken.has(laneI)) return 1;
+  return Math.min(1, Math.max(0, (t - s.broken.get(laneI) - WOOD_BACK) / 0.3));
 }
 // 귤봇(x) 밑에 있는 발판 번호(없으면 null, 쉼터 땅이면 -1)
 export function platUnder(s, lv, laneI, t = s.t) {
@@ -164,7 +170,7 @@ export function stepClimb(s, input, dt, lv) {
   const t = s.t;
 
   if (!s.air) {
-    // 발판을 타고 같이 움직임. 나무는 5초가 지나면 부서짐
+    // 발판을 타고 같이 움직임. 나무는 3초가 지나면 부서짐(3초 뒤 다시 생김)
     if (s.plat >= 0) {
       const lane = lv.lanes[s.lane];
       const p = lane.plats[s.plat];
@@ -174,7 +180,7 @@ export function stepClimb(s, input, dt, lv) {
         const before = s.standT - dt;
         if (before < WOOD_TIME - 2 && s.standT >= WOOD_TIME - 2) ev.push('crack');
         if (s.standT >= WOOD_TIME) {
-          s.broken.add(s.lane);
+          s.broken.set(s.lane, t);
           ev.push('break');
           s.air = true;
           s.vy = 0;
@@ -271,7 +277,7 @@ export function stepClimb(s, input, dt, lv) {
   return ev;
 }
 
-// 뛰었던 발판 위로 되돌림(그 발판이 지금 있는 자리로). 부서졌으면 다시 멀쩡하게
+// 뛰었던 발판 위로 되돌림(그 발판이 지금 있는 자리로). 부서졌으면 바로 다시 멀쩡하게
 export function respawn(s, lv) {
   const { lane: li, plat: k } = s.from;
   const lane = lv.lanes[li];

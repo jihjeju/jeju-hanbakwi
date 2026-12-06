@@ -5,7 +5,7 @@ import { jejuCamellia } from '../../src/title/treasures.js';
 import { questionSprite } from '../../src/title/comic-style.js';
 import { lowPoly } from '../../src/title/lowpoly.js';
 import { brickBox, brickRow, plantSprite } from './bricks.js';
-import { LANE_H, TOP, LEDGES, SECTIONS, WOOD_TIME, platX, isBroken, sectionAt } from './logic.js';
+import { LANE_H, TOP, LEDGES, SECTIONS, WOOD_TIME, platX, isBroken, woodBack, sectionAt } from './logic.js';
 
 // 「오름을 오르다」 장면: 네모난 블록으로 쌓은 성산일출봉.
 //   const oreum = buildOreum(scene, level)
@@ -334,7 +334,9 @@ export function buildOreum(scene, level) {
         if (!g.visible) continue;
         g.position.x = x;
         g.position.y = lane.y;
-        if (tint) { // 나무: 올라선 지 3초가 지나면 금 가며 흔들림
+        if (tint) { // 나무: 부서졌다 다시 생기면 톡 튀어나오고, 올라서서 1초가 지나면 금 가며 흔들림
+          const pop = woodBack(s, lane.i);
+          g.scale.setScalar(pop < 1 ? 0.2 + 0.8 * (1 + 2.2 * (pop - 1) ** 3 + 1.2 * (pop - 1) ** 2) : 1);
           const on = !s.air && s.lane === lane.i && s.plat === k;
           const crack = on ? Math.max(0, (s.standT - (WOOD_TIME - 2)) / 2) : 0;
           tint[0].color.copy(WOOD).lerp(CRACK, crack * 0.7);
