@@ -8,7 +8,7 @@ export const LENGTH = 596;
 // 화면에 보여 주는 거리: 끝이 7416 M (블록 한 칸 ≈ 12.4 M)
 export const DISPLAY_LENGTH = 7416;
 export const displayDist = (x, length = LENGTH) => Math.round((Math.min(Math.max(x, 0), length) / length) * DISPLAY_LENGTH);
-export const MAX_HP = 3;
+export const MAX_HP = 5;
 export const CEIL = 7;
 export const GRAVITY = 34;
 export const JUMP_V = 12; // 한 번 점프: 약 2.1m 높이, 0.7초

@@ -147,9 +147,10 @@ describe('용암을 피해라: 달리기', () => {
     expect(INVINCIBLE).toBeGreaterThan(0.5);
     expect(s.hp).toBe(MAX_HP - 1);
   });
-  it('하트를 다 잃으면 끝', () => {
-    const blocks = [10, 30, 50, 70].map((x) => ({ x0: x, x1: x + 1, h: 1 }));
-    const { s, events } = run(empty({ blocks }), 12);
+  it('하트 5개를 다 잃으면 끝', () => {
+    expect(MAX_HP).toBe(5);
+    const blocks = Array.from({ length: MAX_HP + 1 }, (_, i) => 10 + i * 20).map((x) => ({ x0: x, x1: x + 1, h: 1 }));
+    const { s, events } = run(empty({ blocks }), 20);
     expect(events).toContain('dead');
     expect(s.dead).toBe(true);
     expect(events.filter((e) => e === 'hurt').length).toBe(MAX_HP);
