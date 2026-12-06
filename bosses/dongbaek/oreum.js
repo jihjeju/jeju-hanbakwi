@@ -296,6 +296,7 @@ export function buildOreum(scene, level) {
   root.add(glow);
   const PURPLE = new THREE.Color(0x9a4ad0);
   const WARM = new THREE.Color(0xffd890);
+  let seaTop = -Infinity;
   let reveal = -1;
   let restored = 0;
   const v3 = new THREE.Vector3();
@@ -311,6 +312,7 @@ export function buildOreum(scene, level) {
       reveal = 0;
     },
     reset() {
+      seaTop = -Infinity;
       reveal = -1;
       restored = 0;
       flower.blacken(1);
@@ -319,7 +321,9 @@ export function buildOreum(scene, level) {
     update(dt, t, s, particles, camY = s.y) {
       // 바다·먼 성산일출봉·구름: 올라갈수록 산 정상이 화면에 내려와 보임
       const prog = Math.min(1, Math.max(0, camY / TOP_Y));
-      seaG.position.y = camY - 9;
+      // 바다는 올라갈 때만 따라 올라오고 내려가지 않음(뛰었다 내려앉아도 그대로). 단, 화면 위로 덮이지는 않게
+      seaTop = Math.min(Math.max(seaTop, camY - 9), camY - 4);
+      seaG.position.y = seaTop;
       far.position.y = camY - 4 - prog * 78;
       for (const c of clouds) c.position.y = camY - 20 + ((((c.userData.y - camY * 0.35) % 60) + 60) % 60);
       // 발판

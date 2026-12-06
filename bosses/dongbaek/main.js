@@ -207,7 +207,7 @@ function react(events) {
       particles.burst(feet(0.1), { count: 8, color: DUST.mud, speed: 2, up: 2, life: 0.5, size: 0.9, gravity: 12 });
     } else if (e === 'land') {
       sfx.land();
-      hero.land(1);
+      landFlash = 0.15; // 내려앉을 때 잠깐 웅크림
       particles.burst(feet(0.05), { count: 6, color: DUST[kindNow()], speed: 1.8, up: 0.6, life: 0.35, size: 0.8, gravity: 6 });
     } else if (e === 'crack') {
       sfx.warn();
@@ -237,6 +237,7 @@ const sunDir = new THREE.Vector3(...OREUM_SKY.sun).normalize();
 const tanHalf = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
 let camY = s.y;
 let crouch = 0;
+let landFlash = 0;
 reset();
 showReady();
 
@@ -256,8 +257,11 @@ stage.loop((dt, t) => {
   const charging = mode === 'play' && s.charging;
   crouch += ((charging ? 0.35 + (chargeLevel(s.charge) / LEVELS) * 0.25 : 0) - crouch) * Math.min(1, dt * 10);
   hero.root.position.set(s.x, s.y + (mode === 'ready' ? Math.abs(Math.sin(t * 3)) * 0.15 : 0), 0);
-  hero.root.scale.set(HERO_SCALE * (1 + crouch * 0.25), HERO_SCALE * (1 - crouch * 0.4), HERO_SCALE * (1 + crouch * 0.25));
+  hero.root.scale.set(HERO_SCALE * (1 + crouch * 0.08), HERO_SCALE * (1 - crouch * 0.15), HERO_SCALE * (1 + crouch * 0.08));
   hero.run(false);
+  // 힘 모으는 동안은 웅크린 자세로 가만히(서 있는 동작의 팔 흔들기 대신)
+  landFlash = Math.max(0, landFlash - dt);
+  hero.land(charging || landFlash > 0 ? 1 : 0);
   hero.armsUp(cheered ? 1 : s.air && s.vy > 0 ? 0.6 : 0);
   hero.update(mode === 'paused' ? 0 : dt, t);
 
