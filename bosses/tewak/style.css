@@ -1,0 +1,46 @@
+/* 「바다 생물을 넘어서」 화면 위 정보: 체력 게이지(10칸) + 진행 막대 */
+.hud .hearts { display: none; } /* 하트 대신 체력 게이지 */
+.swim-hp {
+  position: fixed; top: 14px; left: 16px; z-index: 4; display: flex; align-items: center; gap: 8px; pointer-events: none;
+  font: 900 15px system-ui, sans-serif; color: #fff;
+  -webkit-text-stroke: 4px var(--ink, #2b2233); paint-order: stroke fill;
+}
+.swim-hp-bar {
+  display: flex; gap: 3px; padding: 4px; border-radius: 10px;
+  background: rgba(20, 40, 70, 0.55); border: 3px solid var(--ink, #2b2233);
+}
+.swim-hp-cell {
+  width: 16px; height: 18px; border-radius: 4px; background: linear-gradient(#7dffb0, #22c46a);
+  box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.18); transition: background 0.2s, transform 0.2s;
+}
+.swim-hp-cell.empty { background: rgba(255, 255, 255, 0.14); box-shadow: none; }
+.swim-hp-bar.low .swim-hp-cell:not(.empty) { background: linear-gradient(#ffb3a0, #ff4d3a); }
+.swim-hp-bar.hit { animation: hpShake 0.3s; }
+@keyframes hpShake { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+
+.swim-info {
+  position: fixed; top: 14px; left: 50%; transform: translateX(-50%); z-index: 4;
+  width: min(440px, 46vw); pointer-events: none;
+}
+.swim-progress {
+  position: relative; width: 100%; height: 14px; border-radius: 999px;
+  background: rgba(20, 40, 70, 0.5); border: 3px solid var(--ink, #2b2233);
+}
+.swim-fill {
+  position: absolute; inset: 0 auto 0 0; width: 0; border-radius: 999px;
+  background: linear-gradient(90deg, #2bb6c9, #9ef0ff);
+}
+.swim-bot { position: absolute; top: 50%; transform: translate(-50%, -55%); font-size: 18px; }
+/* 보스가 나오는 자리(상어·문어) 표시 */
+.swim-mark { position: absolute; top: 50%; transform: translate(-50%, -50%); font-size: 16px; }
+/* 진행 막대 오른쪽 끝: 오른쪽으로 살짝 기운 검게 물든 테왁 */
+.swim-exit {
+  position: absolute; right: -4px; top: 50%; width: 40px; height: 40px;
+  transform: translate(62%, -50%) rotate(14deg);
+  filter: drop-shadow(1px 0 0 #fff3d8) drop-shadow(-1px 0 0 #fff3d8) drop-shadow(0 1px 0 #fff3d8) drop-shadow(0 -1px 0 #fff3d8)
+    drop-shadow(0 0 6px rgba(80, 200, 255, 0.7));
+}
+/* 화면 어디를 눌러도 위로 솟음: 조이스틱·펀치 버튼은 필요 없음 */
+#stick-zone, #stick, #btn-punch { display: none !important; }
+/* 보스 이름 막대는 진행 막대 아래로 */
+.hud .boss-bar { margin-top: 30px; }

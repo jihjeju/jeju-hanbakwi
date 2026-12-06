@@ -1,0 +1,280 @@
+import * as THREE from 'three';
+
+// 그림(스프라이트) 모음.
+//   kenney(name)        Kenney "Fish Pack"(CC0) 그림 public/models/tewak/<name>.png
+//   drawn.<이름>()       묶음에 없는 것(해파리·상어·문어·전복·성게·해삼·거품)을 같은 그림체로 직접 그림
+//   plane(tex, w, h)    그림을 붙인 납작한 판(카메라가 정면에서 보므로 그대로 보임)
+const BASE = new URL(import.meta.env?.DEV ? '/models/tewak/' : '../models/tewak/', import.meta.url);
+const loader = new THREE.TextureLoader();
+const cache = new Map();
+
+function prep(t) {
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 4;
+  return t;
+}
+export function kenney(name) {
+  if (!cache.has(name)) cache.set(name, prep(loader.load(new URL(`${name}.png`, BASE).href)));
+  return cache.get(name);
+}
+
+const mats = new Map();
+// flip: 좌우 뒤집기(Kenney 물고기는 오른쪽을 봄 → 왼쪽으로 헤엄칠 땐 뒤집음), tint: 색 곱하기, opacity
+export function plane(tex, w, h, { flip = false, tint = 0xffffff, opacity = 1, depthWrite = true } = {}) {
+  const key = [tex.uuid, tint, opacity, depthWrite].join();
+  if (!mats.has(key)) {
+    mats.set(key, new THREE.MeshBasicMaterial({
+      map: tex, color: tint, transparent: true, opacity, alphaTest: opacity < 1 ? 0 : 0.05,
+      depthWrite, toneMapped: false, side: THREE.DoubleSide,
+    }));
+  }
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mats.get(key));
+  if (flip) m.scale.x = -1;
+  return m;
+}
+
+// ── 직접 그린 그림(Kenney 그림체: 단색 + 진한 테두리 + 밝은 배) ───────
+const INK = '#2b3a55';
+function canvasTex(w, h, draw) {
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  const g = c.getContext('2d');
+  g.lineJoin = 'round';
+  g.lineCap = 'round';
+  draw(g, w, h);
+  return prep(new THREE.CanvasTexture(c));
+}
+const fillStroke = (g, fill, lw = 8, stroke = INK) => {
+  g.fillStyle = fill;
+  g.fill();
+  g.lineWidth = lw;
+  g.strokeStyle = stroke;
+  g.stroke();
+};
+const memo = (fn) => { let v; return () => (v ??= fn()); };
+
+export const drawn = {
+  // 해파리: 분홍 갓 + 구불구불 다리
+  jelly: memo(() => canvasTex(128, 160, (g) => {
+    g.lineWidth = 7;
+    g.strokeStyle = '#d27bc7';
+    for (const x of [36, 52, 68, 84, 96]) {
+      g.beginPath();
+      g.moveTo(x, 70);
+      g.bezierCurveTo(x - 12, 100, x + 12, 120, x - 4, 152);
+      g.stroke();
+    }
+    g.beginPath();
+    g.moveTo(14, 74);
+    g.bezierCurveTo(14, 8, 114, 8, 114, 74);
+    g.quadraticCurveTo(98, 84, 82, 74);
+    g.quadraticCurveTo(64, 86, 46, 74);
+    g.quadraticCurveTo(30, 84, 14, 74);
+    g.closePath();
+    fillStroke(g, '#f4a6e6', 7, '#8a3f86');
+    g.fillStyle = 'rgba(255,255,255,0.55)';
+    g.beginPath();
+    g.ellipse(46, 40, 14, 9, -0.5, 0, Math.PI * 2);
+    g.fill();
+  })),
+  // 거품(묶음에 거품 그림이 덜 올라와서 직접): 하얀 고리 + 반짝
+  bubble: memo(() => canvasTex(64, 64, (g) => {
+    g.beginPath();
+    g.arc(32, 32, 24, 0, Math.PI * 2);
+    g.lineWidth = 6;
+    g.strokeStyle = 'rgba(255,255,255,0.9)';
+    g.stroke();
+    g.fillStyle = 'rgba(255,255,255,0.9)';
+    g.beginPath();
+    g.arc(23, 22, 5, 0, Math.PI * 2);
+    g.fill();
+  })),
+  // 상어(왼쪽을 봄)
+  shark: memo(() => canvasTex(512, 256, (g) => {
+    // 꼬리
+    g.beginPath();
+    g.moveTo(400, 128);
+    g.lineTo(492, 40);
+    g.quadraticCurveTo(470, 128, 496, 214);
+    g.closePath();
+    fillStroke(g, '#7d93b5', 10);
+    // 등지느러미
+    g.beginPath();
+    g.moveTo(220, 84);
+    g.quadraticCurveTo(262, 18, 300, 22);
+    g.quadraticCurveTo(286, 60, 300, 92);
+    g.closePath();
+    fillStroke(g, '#7d93b5', 10);
+    // 몸
+    g.beginPath();
+    g.moveTo(30, 132);
+    g.bezierCurveTo(60, 70, 200, 66, 300, 86);
+    g.bezierCurveTo(370, 98, 410, 116, 420, 128);
+    g.bezierCurveTo(400, 150, 360, 176, 300, 180);
+    g.bezierCurveTo(200, 196, 70, 190, 30, 132);
+    g.closePath();
+    fillStroke(g, '#93a8c8', 10);
+    // 흰 배
+    g.beginPath();
+    g.moveTo(44, 142);
+    g.bezierCurveTo(110, 150, 220, 160, 330, 168);
+    g.bezierCurveTo(250, 192, 100, 192, 44, 142);
+    g.closePath();
+    g.fillStyle = '#eef3fa';
+    g.fill();
+    // 가슴지느러미
+    g.beginPath();
+    g.moveTo(170, 160);
+    g.quadraticCurveTo(190, 222, 238, 236);
+    g.quadraticCurveTo(232, 196, 222, 166);
+    g.closePath();
+    fillStroke(g, '#7d93b5', 9);
+    // 아가미, 눈, 입
+    g.lineWidth = 6;
+    g.strokeStyle = INK;
+    for (const x of [140, 156, 172]) {
+      g.beginPath();
+      g.moveTo(x, 112);
+      g.quadraticCurveTo(x - 8, 132, x, 150);
+      g.stroke();
+    }
+    g.fillStyle = INK;
+    g.beginPath();
+    g.arc(86, 112, 10, 0, Math.PI * 2);
+    g.fill();
+    g.fillStyle = '#fff';
+    g.beginPath();
+    g.arc(83, 109, 3.5, 0, Math.PI * 2);
+    g.fill();
+    g.beginPath();
+    g.moveTo(44, 146);
+    g.quadraticCurveTo(80, 160, 116, 150);
+    g.lineWidth = 6;
+    g.strokeStyle = INK;
+    g.stroke();
+    g.fillStyle = '#fff';
+    for (let i = 0; i < 5; i++) {
+      const x = 56 + i * 12;
+      g.beginPath();
+      g.moveTo(x, 151 + i * 0.6);
+      g.lineTo(x + 5, 160);
+      g.lineTo(x + 10, 151 + i * 0.6);
+      g.fill();
+    }
+  })),
+  // 문어 머리(정면에 가깝게, 짧은 다리들)
+  octopus: memo(() => canvasTex(512, 512, (g) => {
+    const red = '#e8604c';
+    for (let i = 0; i < 6; i++) {
+      const x = 110 + i * 58;
+      g.beginPath();
+      g.moveTo(x - 24, 300);
+      g.bezierCurveTo(x - 40, 400, x + 40, 420, x + (i % 2 ? 50 : -50), 490);
+      g.lineTo(x + (i % 2 ? 70 : -30), 480);
+      g.bezierCurveTo(x + 50, 400, x + 30, 360, x + 26, 300);
+      g.closePath();
+      fillStroke(g, '#d9533f', 10);
+    }
+    g.beginPath();
+    g.moveTo(80, 300);
+    g.bezierCurveTo(40, 40, 472, 40, 432, 300);
+    g.bezierCurveTo(400, 350, 112, 350, 80, 300);
+    g.closePath();
+    fillStroke(g, red, 12);
+    g.fillStyle = 'rgba(255,255,255,0.35)';
+    g.beginPath();
+    g.ellipse(190, 130, 40, 24, -0.5, 0, Math.PI * 2);
+    g.fill();
+    // 무서운 눈
+    for (const x of [196, 316]) {
+      g.beginPath();
+      g.ellipse(x, 240, 36, 40, 0, 0, Math.PI * 2);
+      fillStroke(g, '#fff6d8', 9);
+      g.fillStyle = INK;
+      g.beginPath();
+      g.ellipse(x + (x < 256 ? 8 : -8), 248, 14, 20, 0, 0, Math.PI * 2);
+      g.fill();
+    }
+    g.lineWidth = 12;
+    g.strokeStyle = INK;
+    g.beginPath();
+    g.moveTo(150, 186);
+    g.lineTo(236, 210);
+    g.moveTo(362, 186);
+    g.lineTo(276, 210);
+    g.stroke();
+  })),
+  // 문어 다리 한 가닥(가로로 길게, 오른쪽이 뿌리, 왼쪽이 끝)
+  tentacle: memo(() => canvasTex(1024, 128, (g) => {
+    g.beginPath();
+    g.moveTo(1024, 22);
+    g.bezierCurveTo(700, 10, 300, 40, 40, 58);
+    g.quadraticCurveTo(6, 64, 40, 74);
+    g.bezierCurveTo(300, 92, 700, 120, 1024, 108);
+    g.closePath();
+    fillStroke(g, '#e8604c', 10);
+    g.fillStyle = '#ffd2b8';
+    for (let i = 0; i < 16; i++) {
+      const x = 90 + i * 58;
+      const y = 70 + (x / 1024) * 24;
+      const r = 6 + (x / 1024) * 9;
+      g.beginPath();
+      g.arc(x, y, r, 0, Math.PI * 2);
+      g.fill();
+      g.lineWidth = 4;
+      g.strokeStyle = '#b8402e';
+      g.stroke();
+    }
+  })),
+  // 전복: 타원 껍데기 + 숨구멍 줄
+  abalone: memo(() => canvasTex(128, 128, (g) => {
+    g.beginPath();
+    g.ellipse(64, 66, 52, 38, -0.3, 0, Math.PI * 2);
+    fillStroke(g, '#8a7a5a', 8);
+    g.beginPath();
+    g.ellipse(70, 70, 34, 22, -0.3, 0, Math.PI * 2);
+    g.fillStyle = '#b6a27a';
+    g.fill();
+    g.fillStyle = '#4a3f2e';
+    for (let i = 0; i < 5; i++) {
+      g.beginPath();
+      g.arc(26 + i * 16, 50 - i * 5, 4, 0, Math.PI * 2);
+      g.fill();
+    }
+  })),
+  // 성게: 보라 가시 공
+  urchin: memo(() => canvasTex(128, 128, (g) => {
+    g.lineWidth = 6;
+    g.strokeStyle = '#3c2450';
+    for (let i = 0; i < 18; i++) {
+      const a = (i / 18) * Math.PI * 2;
+      g.beginPath();
+      g.moveTo(64 + Math.cos(a) * 20, 64 + Math.sin(a) * 20);
+      g.lineTo(64 + Math.cos(a) * 60, 64 + Math.sin(a) * 60);
+      g.stroke();
+    }
+    g.beginPath();
+    g.arc(64, 64, 32, 0, Math.PI * 2);
+    fillStroke(g, '#6a3d8a', 8, '#2a1838');
+    g.fillStyle = 'rgba(255,255,255,0.35)';
+    g.beginPath();
+    g.arc(52, 52, 9, 0, Math.PI * 2);
+    g.fill();
+  })),
+  // 해삼: 길쭉하고 오돌토돌
+  cucumber: memo(() => canvasTex(160, 96, (g) => {
+    g.beginPath();
+    g.moveTo(20, 48);
+    g.bezierCurveTo(20, 14, 140, 10, 144, 46);
+    g.bezierCurveTo(146, 80, 24, 84, 20, 48);
+    g.closePath();
+    fillStroke(g, '#9a4a3a', 8);
+    g.fillStyle = '#c86a50';
+    for (let i = 0; i < 7; i++) {
+      g.beginPath();
+      g.arc(36 + i * 16, 30 + (i % 2) * 6, 6, 0, Math.PI * 2);
+      g.fill();
+    }
+  })),
+};
