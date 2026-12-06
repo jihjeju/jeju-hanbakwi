@@ -159,7 +159,7 @@ function finish(won) {
     kicker: won ? '특산물' : '앗, 아야!',
     title: won ? '감귤을 찾았다!' : '숲길에서 지쳤어요',
     sub: won
-      ? `검게 물들었던 감귤이 제 빛깔을 되찾았어요.<br/>모은 감귤 🍊 ${s.tangerines}개`
+      ? '검게 물들었던 감귤이 제 빛깔을 되찾았어요.'
       : `모은 감귤 🍊 ${s.tangerines} / ${GOAL}개`,
     buttons: won
       ? [
@@ -227,7 +227,6 @@ function react(events) {
       $lv.classList.remove('up'); void $lv.offsetWidth; $lv.classList.add('up');
     } else if (e === 'goal') {
       sfx.heart();
-      hud.toast(`감귤 ${GOAL}개! 숲길 끝이 보여요`, 2200);
     } else if (e === 'dead') {
       finish(false);
     } else if (e === 'finish') {
