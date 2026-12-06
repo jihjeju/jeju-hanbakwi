@@ -101,36 +101,15 @@
 .boss-card--final .boss-place { color: var(--c); filter: none; font-size: 17px; }
 .boss-card--final .clear-ribbon { top: 22px; left: -36px; }
 
-/* 다섯째 칸에 마우스·손을 올리면: 둘레로 보라색 악한 기운이 피어오름 */
+/* 다섯째 칸에 마우스·손을 올리면: 칸이 부르르 떨리며 둘레에 보라색 악한 기운(칸과 함께 흔들림) */
 .final-slot { position: relative; display: grid; place-items: center; }
-.final-slot .boss-card { z-index: 1; }
-.evil-aura { position: absolute; inset: -34px; pointer-events: none; opacity: 0; transition: opacity 0.35s; z-index: 0; }
-.evil-aura::before {
-  content: ''; position: absolute; inset: 30px; border-radius: 26px;
-  box-shadow: 0 0 30px 14px rgba(130, 35, 220, 0.9), 0 0 80px 36px rgba(60, 0, 110, 0.65);
-  animation: auraPulse 0.9s ease-in-out infinite alternate;
-}
-.evil-aura i {
-  position: absolute; left: var(--x); top: var(--y); width: var(--s); height: var(--s);
-  margin: calc(var(--s) / -2) 0 0 calc(var(--s) / -2); border-radius: 50%;
-  background: radial-gradient(circle, rgba(165, 60, 255, 1), rgba(80, 0, 150, 0.85) 45%, rgba(40, 0, 70, 0) 72%);
-  filter: blur(2px); opacity: 0;
-  animation: wisp var(--t) var(--d) ease-in infinite;
-}
-.final-slot:hover .evil-aura, .final-slot.aura .evil-aura, .final-slot:focus-within .evil-aura { opacity: 1; }
 .final-slot:hover .boss-card--final, .final-slot.aura .boss-card--final, .final-slot:focus-within .boss-card--final {
   animation: evilShake 0.45s linear infinite;
-  box-shadow: 0 9px 0 var(--ink), 0 0 36px rgba(160, 60, 255, 0.85);
+  box-shadow: 0 9px 0 var(--ink), 0 0 18px 6px rgba(150, 50, 240, 0.95), 0 0 46px 18px rgba(110, 20, 200, 0.75), 0 0 90px 34px rgba(60, 0, 110, 0.55);
 }
 .final-slot:hover .boss-img, .final-slot.aura .boss-img, .final-slot:focus-within .boss-img {
   filter: drop-shadow(0 0 12px rgba(190, 90, 255, 0.95)) drop-shadow(0 0 4px rgba(60, 0, 110, 0.9));
 }
-@keyframes wisp {
-  0% { transform: translate(0, 0) scale(0.35); opacity: 0; }
-  20% { opacity: 1; }
-  100% { transform: translate(var(--dx), var(--dy)) scale(1.5); opacity: 0; }
-}
-@keyframes auraPulse { from { opacity: 0.65; transform: scale(0.98); } to { opacity: 1; transform: scale(1.03); } }
 @keyframes evilShake {
   0%, 100% { transform: translate(0, -6px) rotate(-1deg); }
   25% { transform: translate(-1.5px, -7px) rotate(-1.4deg); }
@@ -138,19 +117,17 @@
   75% { transform: translate(-1px, -6px) rotate(-1.2deg); }
 }
 
-/* 다섯째 칸을 누르면: 보라 칸이 번쩍 터지며 사라지고, 고르기 화면이 걷혀 뒤의 3D 장면(귤봇이 화산으로 날아감)이 보임 */
+/* 다섯째 칸을 누르면: 보라 칸이 번쩍 터지며 고르기 화면이 걷히고, 만화처럼 귤봇이 화산으로 날아가는 장면(fly-volcano.js) */
 #select-screen.launching > :not(.select-pages),
 #select-screen.launching .select-page[data-page="1"] { opacity: 0; transition: opacity 0.3s; pointer-events: none; }
 #select-screen.launching .final-slot { animation: finalGone 0.55s cubic-bezier(0.3, 0, 0.6, 1) forwards; pointer-events: none; }
-#select-screen.launching .evil-aura { opacity: 1; }
+#select-screen.launching .boss-card--final {
+  box-shadow: 0 9px 0 var(--ink), 0 0 18px 6px rgba(150, 50, 240, 0.95), 0 0 46px 18px rgba(110, 20, 200, 0.75), 0 0 90px 34px rgba(60, 0, 110, 0.55);
+}
 @keyframes finalGone {
   0% { transform: scale(1); opacity: 1; filter: brightness(1); }
   35% { transform: scale(1.08); opacity: 1; filter: brightness(1.8) saturate(1.4); }
   100% { transform: scale(1.5); opacity: 0; filter: brightness(2.5) blur(6px); }
-}
-.launch-flash {
-  position: fixed; inset: 0; z-index: 40; pointer-events: none; opacity: 0;
-  background: radial-gradient(circle at 50% 45%, rgba(255, 255, 255, 0.95), rgba(210, 160, 255, 0.85) 35%, rgba(120, 40, 200, 0.6) 70%);
 }
 
 /* 쪽 넘기는 빨간 세모 화살표(네 칸을 다 깨면 생김) */

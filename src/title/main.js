@@ -4,6 +4,7 @@ import { toy, mesh } from '../shared/engine/materials.js';
 import { lavaGlow } from '../shared/lava.js';
 import { createHallasan, FACE_Y } from './hallasan.js';
 import { playCutscene } from './cutscene.js';
+import { playFlyToVolcano } from './fly-volcano.js';
 import { createHero } from '../shared/hero.js';
 import { lowPoly } from './lowpoly.js';
 import { getClear, allCleared } from '../shared/logic/clears.js';
@@ -251,30 +252,12 @@ selectEl.addEventListener('click', (e) => {
 selectEl.addEventListener('dragstart', (e) => e.preventDefault());
 
 // ── 다섯째 칸: 악한 기운 · 누르면 귤봇이 화산으로 날아감 ──
+// 마우스를 올리면(터치는 손을 대고 있는 동안) 칸이 부르르 떨리며 보라색 기운(title.css).
+// 누르면 보라 칸이 번쩍 터지며 고르기 화면이 걷히고, 오프닝 만화 마지막 칸처럼 귤봇이
+// 한라산 분화구로 날아가는 짧은 만화 장면(fly-volcano.js)이 나온 뒤 다섯째 칸 페이지로.
 const finalSlot = selectEl.querySelector('.final-slot');
 const finalCard = finalSlot?.querySelector('.boss-card');
-const aura = finalSlot?.querySelector('.evil-aura');
-if (aura) {
-  // 칸 둘레를 따라 보랏빛 연기 방울을 흩뿌림(위로 피어오르며 사라짐)
-  const N = 30;
-  for (let i = 0; i < N; i++) {
-    const w = document.createElement('i');
-    const k = i / N;
-    // 둘레(네모)를 따라 한 바퀴: 위 → 오른쪽 → 아래 → 왼쪽
-    const e = k * 4;
-    const side = Math.floor(e);
-    const f = e - side;
-    const [x, y] = [[f, 0], [1, f], [1 - f, 1], [0, 1 - f]][side];
-    w.style.setProperty('--x', `${8 + x * 84}%`);
-    w.style.setProperty('--y', `${10 + y * 80}%`);
-    w.style.setProperty('--s', `${34 + ((i * 37) % 34)}px`);
-    w.style.setProperty('--dx', `${(x - 0.5) * 50 + Math.sin(i * 2.3) * 14}px`);
-    w.style.setProperty('--dy', `${-40 - ((i * 53) % 40) + (y - 0.5) * 20}px`);
-    w.style.setProperty('--t', `${1.3 + ((i * 29) % 10) / 10}s`);
-    w.style.setProperty('--d', `${-((i * 0.37) % 1.6).toFixed(2)}s`);
-    aura.appendChild(w);
-  }
-  // 터치: 손을 올리고 있는 동안에도 기운이 보이게
+if (finalSlot) {
   let off = 0;
   finalSlot.addEventListener('pointerdown', () => { clearTimeout(off); finalSlot.classList.add('aura'); });
   const release = () => { off = setTimeout(() => finalSlot.classList.remove('aura'), 500); };
@@ -282,112 +265,21 @@ if (aura) {
   finalSlot.addEventListener('pointercancel', release);
   finalSlot.addEventListener('pointerleave', release);
 }
-
-// 누르면: 보라 칸이 번쩍 터지며 고르기 화면이 걷히고, 뒤 장면에서 귤봇이 웅크렸다가
-// 만화 마지막 칸처럼 포물선을 그리며 한라산 분화구로 날아 들어감 → 번쩍 → 다섯째 칸 페이지로.
-const LAUNCH = { crouch: 0.75, jump: 1.05, arrive: 3.0, leave: 3.55 };
-let flight = null;
-const flashEl = document.createElement('div');
-flashEl.className = 'launch-flash';
-document.body.appendChild(flashEl);
-const flyCurve = new THREE.QuadraticBezierCurve3(new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3());
-const flyPos = new THREE.Vector3();
-const flyNext = new THREE.Vector3();
-function startLaunch(href) {
-  if (flight) return;
-  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) { location.href = href; return; }
-  mode = 'launch';
-  flight = { t: 0, href, jumped: false, arrived: false, gone: false, left: false };
-  selectEl.classList.add('launching');
-  finalSlot?.classList.add('aura');
-  sfx.whoosh();
-  stage.shake(0.15);
-  flashEl.style.opacity = '0.55';
-  const target = CRATER_TOP.clone().add(new THREE.Vector3(0, 1.5, 0));
-  flyCurve.v0.copy(HERO_POS);
-  flyCurve.v1.set((HERO_POS.x + target.x) * 0.5, target.y + 9, (HERO_POS.z + target.z) * 0.45);
-  flyCurve.v2.copy(target);
-  hero.root.rotation.order = 'YXZ';
-}
+let flying = false;
 finalCard?.addEventListener('click', (e) => {
   e.preventDefault();
-  startLaunch(finalCard.href);
+  if (flying) return;
+  flying = true;
+  const go = () => { location.href = finalCard.href; };
+  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) { go(); return; }
+  mode = 'launch';
+  selectEl.classList.add('launching');
+  finalSlot.classList.add('aura');
+  sfx.whoosh();
+  setTimeout(() => playFlyToVolcano({ onDone: go }), 450);
 });
 // 뒤로 가기로 돌아왔을 때(페이지가 그대로 되살아나면) 처음 상태로
-window.addEventListener('pageshow', (e) => { if (e.persisted && flight) location.reload(); });
-
-function updateLaunch(dt, t) {
-  const L = flight;
-  L.t += dt;
-  const k = L.t;
-  flashEl.style.opacity = String(L.arrived ? Math.max(0, 1 - (k - LAUNCH.arrive) * 2.2) : Math.max(0, 0.55 - k * 2));
-  // 1) 산 쪽으로 돌아서 웅크림
-  if (k < LAUNCH.jump) {
-    hero.lookAt(CRATER_TOP);
-    hero.land(k > 0.25 ? 1 : 0);
-    hero.armsUp(0);
-    const squash = THREE.MathUtils.smoothstep(k, 0.25, LAUNCH.crouch) * 0.18;
-    hero.root.scale.set(1 + squash * 0.5, 1 - squash, 1 + squash * 0.5);
-    if (k > 0.3 && Math.random() < 0.6) particles.burst(HERO_POS, { count: 1, color: [0xb46cff, 0x6a1ab0, 0xffd27a], speed: 1.5, up: 1.5, life: 0.5, size: 0.9, flat: true });
-  }
-  // 2) 펄쩍! 포물선을 그리며 분화구로(점점 빨라짐)
-  if (!L.jumped && k >= LAUNCH.jump) {
-    L.jumped = true;
-    hero.land(0);
-    hero.armsUp(1);
-    hero.startle();
-    sfx.jump();
-    sfx.whoosh();
-    stage.shake(0.2);
-    particles.burst(HERO_POS, { count: 36, color: [0xffe9a8, 0xd9b3ff, 0x9a4aff], speed: 6, up: 2, life: 0.8, size: 1.4, flat: true });
-    particles.burst(HERO_POS, { count: 20, color: [0xffd27a, 0xffffff, 0xb46cff], speed: 3, up: 6, life: 0.7, size: 1 });
-  }
-  if (L.jumped && !L.gone) {
-    const u = THREE.MathUtils.clamp((k - LAUNCH.jump) / (LAUNCH.arrive - LAUNCH.jump), 0, 1);
-    const p = 1 - (1 - u) ** 1.6; // 처음엔 힘차게, 끝으로 갈수록 빨려 들어가듯
-    flyCurve.getPoint(Math.min(1, p), flyPos);
-    flyCurve.getPoint(Math.min(1, p + 0.02), flyNext);
-    hero.root.position.copy(flyPos);
-    // 날아가는 쪽으로 몸을 숙임(슈퍼히어로 자세)
-    hero.root.rotation.y = Math.atan2(-(flyNext.x - flyPos.x), -(flyNext.z - flyPos.z));
-    hero.root.rotation.x = -1.1 * THREE.MathUtils.smoothstep(u, 0, 0.2);
-    const sc = 1 + u * 0.6;
-    hero.root.scale.setScalar(sc);
-    // 빛 꼬리(점점 굵어짐)
-    particles.burst(flyPos, { count: 2, color: [0xffd27a, 0xffffff, 0xb46cff], speed: 0.4, up: 0.3, life: 0.6, size: 0.6 + u * 1.6, gravity: -0.5 });
-    if (u >= 1) {
-      L.arrived = true;
-      L.gone = true;
-      hero.root.visible = false;
-      halla.erupt();
-      sfx.boom();
-      sfx.tick();
-      stage.shake(0.4);
-      particles.burst(CRATER_TOP, { count: 50, color: [0xffffff, 0xffd27a, 0xd9b3ff, 0x9a4aff], speed: 6, up: 4, life: 1.1, size: 4, gravity: 0 });
-      flashEl.style.opacity = '1';
-    }
-  }
-  hero.update(dt, t);
-  // 카메라: 귤봇 뒤를 따라가며 산을 올려다봄
-  const hp = hero.root.visible ? hero.root.position : CRATER_TOP;
-  const follow = THREE.MathUtils.smoothstep(k, LAUNCH.jump, LAUNCH.jump + 0.6);
-  camPos.set(
-    THREE.MathUtils.lerp(HERO_POS.x + 1.6, hp.x + 0.9, follow),
-    THREE.MathUtils.lerp(4.5, hp.y + 1.1, follow),
-    THREE.MathUtils.lerp(HERO_POS.z + 9, hp.z + 3.6, follow),
-  );
-  camLook.set(
-    THREE.MathUtils.lerp(0, hp.x, follow),
-    THREE.MathUtils.lerp(5, hp.y + 0.3, follow),
-    THREE.MathUtils.lerp(MOUNT_Z + 12, hp.z - 4, follow),
-  );
-  camera.position.lerp(camPos, Math.max(Math.min(1, dt * 4), follow)); // 날기 시작하면 바짝 따라붙음
-  camera.lookAt(camLook);
-  if (k >= LAUNCH.leave && !L.left) {
-    L.left = true;
-    location.href = L.href;
-  }
-}
+window.addEventListener('pageshow', (e) => { if (e.persisted && flying) location.reload(); });
 
 // 보스 페이지에서 돌아왔을 때(#select) 바로 고르기 화면으로.
 if (location.hash === '#select') {
@@ -438,11 +330,8 @@ stage.loop((dt, t) => {
     if (!highest || b.position.y > highest.position.y) highest = b;
     if (b.position.y < -0.2) landed(b);
   }
-  if (flight) updateLaunch(dt, t);
-  else {
-    hero.lookAt(highest ? highest.position : faceTarget);
-    hero.update(dt, t);
-  }
+  hero.lookAt(highest ? highest.position : faceTarget);
+  hero.update(dt, t);
 
   // 연기: 분화구에서 피어올라 커지며 흩어짐
   for (const c of smoke) {
@@ -469,7 +358,6 @@ stage.loop((dt, t) => {
   }
   emberMesh.instanceMatrix.needsUpdate = true;
 
-  if (flight) return; // 날아가는 동안은 updateLaunch 가 카메라를 움직임
   // 카메라: 주인공 등 뒤에서 산을 올려다봄(살짝 흔들리는 핸드헬드 느낌)
   const sel = mode !== 'title';
   camPos.set(
