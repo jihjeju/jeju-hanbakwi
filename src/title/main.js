@@ -6,7 +6,7 @@ import { createHallasan, FACE_Y } from './hallasan.js';
 import { playCutscene } from './cutscene.js';
 import { createHero } from '../shared/hero.js';
 import { lowPoly } from './lowpoly.js';
-import { getClear } from '../shared/logic/clears.js';
+import { getClear, allCleared } from '../shared/logic/clears.js';
 import { sfx } from '../shared/engine/audio.js';
 
 // 첫 화면: 화가 난 한라산이 용암구를 뿜고, 주인공 귤봇이 주상절리 바위 위에서 뒤돌아 구경합니다.
@@ -162,7 +162,7 @@ function showSelect() {
   mode = 'select';
   titleEl.classList.add('hidden');
   selectEl.classList.remove('hidden');
-  selectEl.querySelector('.boss-card')?.focus();
+  focusPage();
 }
 function showTitle() {
   mode = 'title';
@@ -187,11 +187,78 @@ for (const card of selectEl.querySelectorAll('.boss-card[data-boss]')) {
   ribbon.textContent = '클리어';
   card.prepend(ribbon);
 }
+// ── 보스 고르기 두 쪽 ──
+// 앞의 네 칸을 다 깨면 오른쪽에 빨간 세모 화살표가 생김. 누르거나, 화면을 왼쪽으로 밀거나, → 키로
+// 두 번째 쪽(다섯째 칸 「제주도를 지켜라」)으로. 돌아올 땐 왼쪽 화살표 · 오른쪽으로 밀기 · ← 키.
+// 시험용: 주소에 ?unlock=1 이면 깬 기록 없이도 열림.
+const pagesEl = selectEl.querySelector('.select-pages');
+const nextBtn = selectEl.querySelector('.page-next');
+const prevBtn = selectEl.querySelector('.page-prev');
+const unlocked = allCleared(window.localStorage) || new URLSearchParams(location.search).has('unlock');
+const PAGE_KEY = 'jeju-select-page';
+let page = 1;
+function focusPage() {
+  pagesEl.querySelector(`.select-page[data-page="${page}"] .boss-card`)?.focus({ preventScroll: true });
+}
+function setPage(n, { focus = true, sound = true } = {}) {
+  if ((n === 2 && !unlocked) || n === page) return;
+  page = n;
+  pagesEl.dataset.page = String(n);
+  for (const el of pagesEl.querySelectorAll('.select-page')) {
+    const on = el.dataset.page === String(n);
+    el.setAttribute('aria-hidden', String(!on));
+    for (const c of el.querySelectorAll('.boss-card')) {
+      if (on) c.removeAttribute('tabindex');
+      else c.setAttribute('tabindex', '-1');
+    }
+  }
+  nextBtn.classList.toggle('hidden', n !== 1);
+  prevBtn.classList.toggle('hidden', n !== 2);
+  try { window.sessionStorage.setItem(PAGE_KEY, String(n)); } catch { /* 저장 막힘 */ }
+  if (sound) sfx.whoosh();
+  if (focus) setTimeout(focusPage, 80); // 숨김(visibility)이 풀린 뒤에야 칸에 초점이 감
+}
+if (unlocked) {
+  nextBtn.classList.remove('hidden');
+  nextBtn.classList.add('appear');
+}
+nextBtn.addEventListener('click', () => setPage(2));
+prevBtn.addEventListener('click', () => setPage(1));
+window.addEventListener('keydown', (e) => {
+  if (mode !== 'select' || e.repeat) return;
+  if (e.key === 'ArrowRight') setPage(2);
+  else if (e.key === 'ArrowLeft') setPage(1);
+});
+// 밀어서 넘기기(터치·마우스): 옆으로 50px 넘게, 위아래보다 옆으로 더 많이
+let swipe = null;
+let swiped = 0;
+selectEl.addEventListener('pointerdown', (e) => { swipe = { x: e.clientX, y: e.clientY }; });
+selectEl.addEventListener('pointerup', (e) => {
+  if (!swipe || mode !== 'select') return;
+  const dx = e.clientX - swipe.x;
+  const dy = e.clientY - swipe.y;
+  swipe = null;
+  if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy) * 1.3) return;
+  const before = page;
+  setPage(dx < 0 ? 2 : 1);
+  if (page !== before) swiped = performance.now();
+});
+selectEl.addEventListener('pointercancel', () => { swipe = null; });
+// 밀다가 손을 뗀 자리가 칸이면 그 칸으로 들어가 버리지 않게
+selectEl.addEventListener('click', (e) => {
+  if (performance.now() - swiped < 400) { e.preventDefault(); e.stopPropagation(); }
+}, true);
+selectEl.addEventListener('dragstart', (e) => e.preventDefault());
+
 // 보스 페이지에서 돌아왔을 때(#select) 바로 고르기 화면으로.
 if (location.hash === '#select') {
   mode = 'select';
   titleEl.classList.add('hidden');
   selectEl.classList.remove('hidden');
+  // 다섯째 칸에서 돌아왔으면 두 번째 쪽 그대로
+  let last = null;
+  try { last = window.sessionStorage.getItem(PAGE_KEY); } catch { /* 저장 막힘 */ }
+  if (last === '2') setPage(2, { focus: false, sound: false });
 }
 
 // ── 루프 ───────────────────────────────────────────
