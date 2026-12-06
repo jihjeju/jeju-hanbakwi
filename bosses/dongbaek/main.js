@@ -44,7 +44,7 @@ for (let i = 0; i < LEVELS; i++) {
 const gaugeBack = new THREE.Mesh(new THREE.BoxGeometry(LEVELS * 0.42 + 0.12, 0.46, 0.2), toy(0x2b2233, { cache: false }));
 gaugeBack.position.z = -0.12;
 gauge.add(gaugeBack);
-gauge.traverse((o) => { if (o.isMesh) { o.material.depthTest = false; o.renderOrder = 5; } }); // 발판에 가려지지 않게
+gauge.traverse((o) => { if (o.isMesh) { o.material.depthTest = false; o.renderOrder = o === gaugeBack ? 5 : 6; } }); // 발판에 가려지지 않게
 gauge.visible = false;
 scene.add(gauge);
 
@@ -144,7 +144,7 @@ function showReady() {
     kicker: '성산일출봉',
     title: '오름을 오르다',
     sub: '<b>꾹 누르기</b> Space · ↑ · 클릭 · 화면 터치 — 누른 시간만큼 높이 뛰어요(3초 동안 5단계)<br/>'
-      + '오른쪽에서 왼쪽으로 흘러가는 발판에 맞춰 <b>위로만</b> 뛰어 정상까지!<br/>'
+      + '층마다 하나씩 <b>왔다 갔다 하는 발판</b>을 타고, 위층 발판이 머리 위로 올 때 <b>위로만</b> 뛰어 정상까지!<br/>'
       + '<b>돌</b> 보통 · <b>진흙</b> 한 단계 덜 뛰어요 · <b>나무</b> 5초 안에 안 뛰면 부서져요<br/>'
       + '떨어지면 체력이 1 깎이고 뛰었던 발판에서 다시 시작해요.',
     buttons: [
@@ -190,7 +190,7 @@ function updateInfo() {
 }
 
 // ── 일어난 일에 맞춘 연출 ────────────────────────────
-const feet = (dy = 0) => new THREE.Vector3(0, s.y + dy, 0.6);
+const feet = (dy = 0) => new THREE.Vector3(s.x, s.y + dy, 0.6);
 const DUST = { stone: [0xdfe3e6, 0xb0b6bb], mud: [0x8e6038, 0x5a3a22], wood: [0xd8a868, 0x8a5a30], ground: [0xe0c08a, 0xb08850] };
 const kindNow = () => (s.plat < 0 ? 'ground' : level.lanes[s.lane].plats[s.plat].kind);
 function react(events) {
@@ -221,8 +221,6 @@ function react(events) {
       sfx.boom();
       stage.shake(0.15);
       particles.burst(feet(-0.1), { count: 16, color: DUST.wood, speed: 3.5, up: 1.5, life: 0.8, size: 1.1, gravity: 14 });
-    } else if (e === 'slip') {
-      sfx.whoosh();
     } else if (e === 'fall') {
       sfx.hurt();
       stage.shake(0.25);
@@ -261,7 +259,7 @@ stage.loop((dt, t) => {
   // 귤봇: 힘을 모으는 동안 웅크림, 공중에선 팔을 위로
   const charging = mode === 'play' && s.charging;
   crouch += ((charging ? 0.35 + (chargeLevel(s.charge) / LEVELS) * 0.25 : 0) - crouch) * Math.min(1, dt * 10);
-  hero.root.position.set(0, s.y + (mode === 'ready' ? Math.abs(Math.sin(t * 3)) * 0.15 : 0), 0);
+  hero.root.position.set(s.x, s.y + (mode === 'ready' ? Math.abs(Math.sin(t * 3)) * 0.15 : 0), 0);
   hero.root.scale.set(HERO_SCALE * (1 + crouch * 0.25), HERO_SCALE * (1 - crouch * 0.4), HERO_SCALE * (1 + crouch * 0.25));
   hero.run(false);
   hero.armsUp(cheered ? 1 : s.air && s.vy > 0 ? 0.6 : 0);
@@ -272,7 +270,7 @@ stage.loop((dt, t) => {
   gauge.visible = charging;
   if (charging) {
     const n = chargeLevel(s.charge);
-    gauge.position.set(0, s.y + 2.1 - crouch * 0.7, 1.2);
+    gauge.position.set(s.x, s.y + 2.1 - crouch * 0.7, 1.2);
     gaugeCells.forEach((m, i) => {
       const on = i < n;
       m.material.color.setHex(on ? GAUGE_ON[i] : 0x5a5060);

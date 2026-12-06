@@ -132,7 +132,7 @@ export function buildOreum(scene, level) {
   for (let k = 0; k < 30; k++) { // 지그재그 돌계단(벽에 붙은 장식)
     const y = yA + 0.4 + k * ((yB - yA) / 30);
     const x = ((Math.floor(k / 6) % 2) ? 1 : -1) * (-5 + (k % 6) * 2);
-    box(back, 2, 0.3, 1.2, haze(C.stoneTop), x, y, BZ + 0.5);
+    box(back, 2, 0.3, 0.7, haze(0x8c7866, 0.1), x, y, BZ + 0.1);
   }
   for (const side of [-1, 1]) { // 절벽 양옆 멀리 선 바위 기둥
     for (let y = yA - 3; y < yB + 4; y += 3) {
@@ -154,7 +154,7 @@ export function buildOreum(scene, level) {
   freeze(back);
   root.add(back);
 
-  // ── 양옆 앞쪽 테두리(발판이 화면 끝에서 돌아오는 게 안 보이게) ─────────
+  // ── 양옆 앞쪽 테두리(바위·돌담) ─────────
   const frame = new THREE.Group();
   for (const side of [-1, 1]) {
     for (let y = -2; y < TOP_Y + 4; y += 1.4) {
@@ -261,9 +261,8 @@ export function buildOreum(scene, level) {
       // 발판
       for (const it of plats) {
         const { g, lane, p, k, tint } = it;
-        const x = platX(lane, p, s.t, s.shift[lane.i]);
-        const broken = isBroken(s, level, lane.i, k);
-        g.visible = !broken && Math.abs(x) < 15;
+        const x = platX(lane, p, s.t);
+        g.visible = !isBroken(s, level, lane.i);
         if (!g.visible) continue;
         g.position.x = x;
         g.position.y = lane.y;

@@ -1,6 +1,7 @@
 // 「오름을 오르다」(성산일출봉) 규칙. 화면 없이 숫자만 다루는 순수 함수라 tests/ 에서 시험합니다.
-//   - 귤봇은 화면 가운데(x = 0)에 있고 **위로만** 뜁니다. 누르고 있는 시간(최대 3초)으로 높이가 5단계로 정해짐.
-//   - 발판은 층(lane)마다 오른쪽에서 왼쪽으로 흘러갑니다. 서 있는 발판이 밑에서 빠져나가면 떨어짐.
+//   - 층(lane)마다 발판이 **하나**씩 있고 좌우로 왔다 갔다 합니다(처음엔 오른쪽에서 왼쪽으로).
+//   - 귤봇은 서 있는 발판을 타고 같이 움직이고, **위로만** 뜁니다(공중에서는 x 그대로).
+//     누르고 있는 시간(최대 3초)으로 높이가 5단계로 정해짐. 위층 발판이 머리 위로 올 때 맞춰 뛰기.
 //   - 오를 때는 발판을 뚫고 지나가고, 내려올 때 발밑에 발판이 있으면 올라섬(한쪽으로만 막힘).
 //   - 뛰었던 발판보다 아래로 떨어지면 체력 1 깎이고, 뛰었던 발판 위에서 다시 시작.
 //   - 발판: 돌(보통) · 진흙(누른 것보다 한 단계 덜 뜀) · 나무(올라서고 5초 안에 안 뛰면 부서짐)
@@ -16,7 +17,6 @@ export const APEX_PAD = 0.55; // 목표 층보다 이만큼 더 높이 솟음(�
 export const FOOT = 0.25; // 발판 끝에서 이만큼은 걸쳐도 서 있음
 export const WOOD_TIME = 5; // 나무 발판이 버티는 시간
 export const FALL_DEPTH = 1.4; // 뛰었던 발판보다 이만큼 아래로 내려가면 떨어진 것
-export const WRAP = 26; // 발판이 한 바퀴 도는 폭(-13 ~ 13). 화면 밖에서 오른쪽으로 돌아옴
 export const MAX_HP = 10;
 export const HEIGHT_M = 182; // 성산일출봉 높이(화면에 m 로 보여 줌)
 
@@ -44,13 +44,12 @@ export function jumpV(lanes) {
 }
 
 // ── 코스 만들기 ──────────────────────────────────────
-// 돌려주는 값: { lanes: [{ i, y, ledge, speed, plats: [{ base, w, kind:'stone'|'mud'|'wood' }] }] }
-//   발판 x(t) = wrap(base + shift - speed × t)  (speed > 0 → 오른쪽에서 왼쪽으로)
-// 힘을 다 모으는 데 3초 걸리므로 발판이 느긋하게 지나가야 함(가운데 서면 2~3초 버팀)
+// 돌려주는 값: { lanes: [{ i, y, ledge, speed, range, plats: [{ base, w, kind:'stone'|'mud'|'wood' }] }] }
+//   층마다 발판 하나(plats[0]). -range ~ +range 사이를 speed 로 왔다 갔다(base 는 처음 자리)
 const MIX = {
-  path: { stone: 0.8, mud: 0.2, wood: 0, speed: [0.7, 1.0], w: [3.4, 4.2], n: 4 },
-  cliff: { stone: 0.5, mud: 0.25, wood: 0.25, speed: [0.9, 1.25], w: [3.0, 3.6], n: 4 },
-  peak: { stone: 0.4, mud: 0.25, wood: 0.35, speed: [1.1, 1.45], w: [2.6, 3.2], n: 4 },
+  path: { stone: 0.8, mud: 0.2, wood: 0, speed: [1.5, 2.0], w: [3.4, 4.0], range: [4, 5] },
+  cliff: { stone: 0.5, mud: 0.25, wood: 0.25, speed: [1.9, 2.5], w: [3.0, 3.5], range: [5, 6] },
+  peak: { stone: 0.4, mud: 0.25, wood: 0.35, speed: [2.3, 2.9], w: [2.6, 3.1], range: [5.5, 6.5] },
 };
 export function makeLevel({ seed = 5 } = {}) {
   const rnd = mulberry32(seed);
@@ -59,61 +58,60 @@ export function makeLevel({ seed = 5 } = {}) {
   for (let i = 0; i <= TOP; i++) {
     const y = i * LANE_H;
     if (LEDGES.includes(i)) {
-      lanes.push({ i, y, ledge: true, speed: 0, plats: [] });
+      lanes.push({ i, y, ledge: true, speed: 0, range: 0, plats: [] });
       continue;
     }
     const mix = MIX[sectionAt(i)];
     const speed = +between(mix.speed).toFixed(2);
-    const n = mix.n;
-    const off = rnd() * WRAP;
-    const plats = [];
-    for (let k = 0; k < n; k++) {
-      const r = rnd();
-      const kind = r < mix.stone ? 'stone' : r < mix.stone + mix.mud ? 'mud' : 'wood';
-      const base = +(off + (k * WRAP) / n + (rnd() - 0.5) * 1.2).toFixed(2);
-      plats.push({ base, w: +between(mix.w).toFixed(2), kind });
-    }
-    lanes.push({ i, y, ledge: false, speed, plats });
+    const range = +between(mix.range).toFixed(2);
+    const r = rnd();
+    const kind = r < mix.stone ? 'stone' : r < mix.stone + mix.mud ? 'mud' : 'wood';
+    const base = +(rnd() * 4 * range).toFixed(2);
+    lanes.push({ i, y, ledge: false, speed, range, plats: [{ base, w: +between(mix.w).toFixed(2), kind }] });
   }
   return { lanes };
 }
 
-const wrap = (x) => ((((x + WRAP / 2) % WRAP) + WRAP) % WRAP) - WRAP / 2;
-export function platX(lane, p, t, shift = 0) {
-  return wrap(p.base + shift - lane.speed * t);
+// 왔다 갔다: u 가 늘면 +range 에서 -range 로(왼쪽으로) 갔다가 다시 오른쪽으로
+export function platX(lane, p, t) {
+  const R = lane.range ?? 0;
+  if (R <= 0) return p.x ?? 0;
+  const P = 4 * R;
+  const u = ((((p.base + lane.speed * t) % P) + P) % P);
+  return u < 2 * R ? R - u : u - 3 * R;
 }
-// 한 바퀴 돌 때마다 바뀌는 번호(부서진 나무는 화면 밖을 돌아 다시 나오면 멀쩡해짐)
-function cycle(lane, p, t, shift) {
-  return Math.floor((p.base + shift - lane.speed * t + WRAP / 2) / WRAP);
+// 발판이 움직이는 방향(-1 왼쪽, +1 오른쪽, 0 멈춤)
+export function platDir(lane, p, t) {
+  const R = lane.range ?? 0;
+  if (R <= 0 || !lane.speed) return 0;
+  const P = 4 * R;
+  const u = ((((p.base + lane.speed * t) % P) + P) % P);
+  return u < 2 * R ? -1 : 1;
 }
 
 // ── 한 프레임 ────────────────────────────────────────
 export function newClimber(lv) {
   return {
-    t: 0, y: 0, vy: 0, air: false,
+    t: 0, x: 0, y: 0, vy: 0, air: false,
     lane: 0, plat: -1, // 서 있는 곳(층, 발판 번호 / 쉼터 땅이면 -1)
     from: { lane: 0, plat: -1 }, // 뛰었던(마지막으로 서 있던) 곳 → 떨어지면 여기서 다시
     charge: 0, charging: false,
     standT: 0, // 지금 발판에 서 있은 시간(나무 발판용)
     hp: MAX_HP, best: 0, dead: false, finished: false,
-    shift: lv.lanes.map(() => 0), // 다시 시작할 때 발판을 귤봇 밑으로 옮긴 만큼
-    broken: new Map(), // '층:번호' → 부서진 바퀴 번호
+    broken: new Set(), // 부서진 나무 발판(층 번호). 그 발판에서 다시 시작하면 멀쩡해짐
   };
 }
 
-const key = (lane, idx) => `${lane}:${idx}`;
-export function isBroken(s, lv, laneI, idx, t = s.t) {
-  const lane = lv.lanes[laneI];
-  const b = s.broken.get(key(laneI, idx));
-  return b !== undefined && b === cycle(lane, lane.plats[idx], t, s.shift[laneI]);
+export function isBroken(s, lv, laneI) {
+  return s.broken.has(laneI);
 }
-// x = 0 밑에 있는 발판 번호(없으면 null, 쉼터 땅이면 -1)
+// 귤봇(x) 밑에 있는 발판 번호(없으면 null, 쉼터 땅이면 -1)
 export function platUnder(s, lv, laneI, t = s.t) {
   const lane = lv.lanes[laneI];
   if (lane.ledge) return -1;
   for (let k = 0; k < lane.plats.length; k++) {
     const p = lane.plats[k];
-    if (Math.abs(platX(lane, p, t, s.shift[laneI])) <= p.w / 2 + FOOT && !isBroken(s, lv, laneI, k, t)) return k;
+    if (Math.abs(platX(lane, p, t) - s.x) <= p.w / 2 + FOOT && !isBroken(s, lv, laneI)) return k;
   }
   return null;
 }
@@ -123,7 +121,7 @@ export function standingKind(s, lv) {
 }
 
 // input: { held: 점프 버튼을 누르고 있음 }
-// 돌려주는 값: 일어난 일 ['charge:<단계>','jump','land','mud','slip','crack','break','fall','respawn','dead','finish']
+// 돌려주는 값: 일어난 일 ['charge:<단계>','jump','land','mud','crack','break','fall','respawn','dead','finish']
 export function stepClimb(s, input, dt, lv) {
   const ev = [];
   if (s.dead || s.finished) return ev;
@@ -131,25 +129,21 @@ export function stepClimb(s, input, dt, lv) {
   const t = s.t;
 
   if (!s.air) {
-    // 발밑이 빠져나갔거나 나무가 부서졌나
+    // 발판을 타고 같이 움직임. 나무는 5초가 지나면 부서짐
     if (s.plat >= 0) {
       const lane = lv.lanes[s.lane];
       const p = lane.plats[s.plat];
+      s.x = platX(lane, p, t);
       s.standT += dt;
       if (p.kind === 'wood') {
         const before = s.standT - dt;
         if (before < WOOD_TIME - 2 && s.standT >= WOOD_TIME - 2) ev.push('crack');
         if (s.standT >= WOOD_TIME) {
-          s.broken.set(key(s.lane, s.plat), cycle(lane, p, t, s.shift[s.lane]));
+          s.broken.add(s.lane);
           ev.push('break');
           s.air = true;
           s.vy = 0;
         }
-      }
-      if (!s.air && Math.abs(platX(lane, p, t, s.shift[s.lane])) > p.w / 2 + FOOT) {
-        ev.push('slip');
-        s.air = true;
-        s.vy = 0;
       }
       if (s.air) { s.charging = false; s.charge = 0; }
     }
@@ -217,14 +211,13 @@ export function stepClimb(s, input, dt, lv) {
   return ev;
 }
 
-// 뛰었던 발판 위로 되돌림: 그 발판이 귤봇 밑(x = 0)에 오도록 그 층을 옮기고, 부서졌으면 다시 멀쩡하게
+// 뛰었던 발판 위로 되돌림(그 발판이 지금 있는 자리로). 부서졌으면 다시 멀쩡하게
 export function respawn(s, lv) {
   const { lane: li, plat: k } = s.from;
   const lane = lv.lanes[li];
   if (k >= 0) {
-    const p = lane.plats[k];
-    s.shift[li] += -platX(lane, p, s.t, s.shift[li]);
-    s.broken.delete(key(li, k));
+    s.broken.delete(li);
+    s.x = platX(lane, lane.plats[k], s.t);
   }
   s.lane = li;
   s.plat = k;
