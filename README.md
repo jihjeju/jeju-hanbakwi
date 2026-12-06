@@ -21,6 +21,19 @@ npm run build    # dist/ 에 배포용 파일
 npm run build:preview  # dist-preview/ 에 claude.ai 미리보기용 파일(귤봇 모델을 스크립트 안에 담음)
 ```
 
+## 안드로이드 앱으로 켜기 (Android Studio)
+
+`android/` 폴더는 Capacitor 로 이 웹 게임을 감싼 안드로이드 앱 프로젝트입니다. 필요한 것: Node 22 이상, Android Studio.
+
+```bash
+npm install
+npm run android        # 게임을 빌드해 android/ 에 복사하고 Android Studio 를 엶
+```
+
+Android Studio 가 열리면 Gradle 동기화가 끝날 때까지 기다린 뒤, 위쪽에서 휴대폰(USB 디버깅)이나 에뮬레이터를 고르고 ▶ Run 을 누릅니다.
+`npm run android` 가 Android Studio 를 못 찾으면 `npm run android:sync` 를 한 뒤 Android Studio 에서 `android` 폴더를 직접 엽니다.
+게임을 고친 뒤에는 `npm run android:sync` 를 다시 하고 ▶ Run 을 누르면 됩니다.
+
 ## 폴더
 
 | 폴더 | 내용 |
