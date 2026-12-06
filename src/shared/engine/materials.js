@@ -1,9 +1,9 @@
 import * as THREE from 'three';
 
-// 아스트로봇풍 "반짝이는 장난감" 재질.
-//  - 기본: 매끈한 플라스틱(투명 코팅 + 주변 반사)
-//  - matte: 흙·풀처럼 덜 반짝이는 큰 바닥
-//  - flat: 각진 면(바위, 바다 물결)
+// 블록(복셀) 장난감 재질: 반짝이지 않는 단색 + 각진 면.
+// 면마다 밝기가 또렷하게 갈려서 네모난 블록이 잘 보입니다.
+//  - opts.rough 로 살짝 광택을 줄 수 있음(기본 0.9)
+//  - matte / flat / clearcoat / sheen 은 예전 코드와 맞추려고 받기만 함
 const cache = new Map();
 
 export function toy(color, opts = {}) {
@@ -17,17 +17,13 @@ export function toy(color, opts = {}) {
     transparent: !!opts.transparent,
     opacity: opts.opacity ?? 1,
   };
-  const m = opts.matte
-    ? new THREE.MeshStandardMaterial({ ...common, roughness: opts.rough ?? 0.85, metalness: 0 })
-    : new THREE.MeshPhysicalMaterial({
-        ...common,
-        roughness: opts.rough ?? 0.38,
-        metalness: opts.metal ?? 0,
-        clearcoat: opts.clearcoat ?? 0.8,
-        clearcoatRoughness: 0.18,
-        sheen: opts.sheen ?? 0,
-        sheenColor: new THREE.Color(0xffffff),
-      });
+  const m = new THREE.MeshStandardMaterial({
+    ...common,
+    flatShading: true,
+    roughness: Math.max(0.75, opts.rough ?? 0.9),
+    metalness: 0,
+    envMapIntensity: 0.35,
+  });
   if (key) cache.set(key, m);
   return m;
 }

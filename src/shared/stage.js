@@ -90,16 +90,16 @@ export const MOODS = {
   },
 };
 
-// 몽글몽글한 구름(공 몇 개를 뭉친 것).
+// 블록 구름(납작한 상자 몇 개를 쌓은 것).
 // opts.color / opts.glow 로 연기 구름(어두운 회색 + 아래쪽 용암빛)도 만들 수 있습니다.
 export function makeCloud(scale = 1, opts = {}) {
   const g = new THREE.Group();
   const mat = toy(opts.color ?? 0xffffff, {
     matte: true, rough: 1, emissive: opts.glow ?? opts.color ?? 0xffffff, emissiveIntensity: opts.glowIntensity ?? 0.35,
   });
-  const blobs = [[0, 0, 0, 1.6], [1.6, -0.2, 0.3, 1.2], [-1.5, -0.3, -0.2, 1.1], [0.6, 0.7, 0, 1.0]];
-  for (const [x, y, z, r] of blobs) {
-    const m = mesh(new THREE.SphereGeometry(r, 24, 16), mat, { cast: false });
+  const blocks = [[0, 0, 0, 3.6, 1.6, 2.4], [2.2, -0.3, 0.2, 2.2, 1.0, 2.0], [-2.1, -0.3, -0.1, 2.0, 1.0, 1.8], [0.5, 1.0, 0, 2.0, 1.0, 1.6]];
+  for (const [x, y, z, w, h, d] of blocks) {
+    const m = mesh(new THREE.BoxGeometry(w, h, d), mat, { cast: false });
     m.position.set(x, y, z);
     g.add(m);
   }

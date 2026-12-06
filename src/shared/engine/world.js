@@ -6,10 +6,10 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
 // 렌더러·장면·카메라·하늘·햇빛을 한곳에서 만듭니다.
-// 그래픽 방향: 아스트로봇풍 "반짝이는 장난감 세상"
-//   - 주변 반사(환경맵)로 플라스틱 광택
-//   - 빛 번짐(bloom)으로 반짝이는 하이라이트
-//   - 부드러운 그림자, 따뜻한 오후 햇살
+// 그래픽 방향: 네모난 블록(복셀) 장난감 세상
+//   - 반짝이지 않는 단색 블록, 면마다 밝기가 또렷
+//   - 또렷하고 진한 그림자
+//   - 용암·눈처럼 빛나는 것만 살짝 빛 번짐(bloom)
 // 라운드마다 setMood() 로 하늘색과 해의 방향을 바꿉니다.
 
 const SKY_VERT = /* glsl */ `
@@ -100,7 +100,7 @@ export class World {
     this.sun = new THREE.DirectionalLight(0xffe2b8, 2.6);
     this.sun.castShadow = true;
     this.sun.shadow.mapSize.set(this.low ? 1024 : 2048, this.low ? 1024 : 2048);
-    this.sun.shadow.radius = 5;
+    this.sun.shadow.radius = 1.5; // 블록 그림자는 또렷하게
     this.sun.shadow.blurSamples = 12;
     const sc = this.sun.shadow.camera;
     sc.left = -22; sc.right = 22; sc.top = 22; sc.bottom = -22; sc.near = 1; sc.far = 120;

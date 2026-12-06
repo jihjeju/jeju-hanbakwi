@@ -21,10 +21,10 @@ const halla = createHallasan({ anger: 1 });
 halla.root.position.set(0, 0, MOUNT_Z);
 scene.add(halla.root);
 
-// ── 주상절리(육각 기둥) ─────────────────────────────
+// ── 바위 기둥(네모 블록) ─────────────────────────────
 const basalt = toy(0x2e2a33, { flat: true, rough: 0.45, clearcoat: 0.5 });
 const basaltTop = toy(0x45404c, { flat: true, rough: 0.5, clearcoat: 0.4 });
-const hexGeo = new THREE.CylinderGeometry(1, 1, 1, 6);
+const hexGeo = new THREE.BoxGeometry(1.7, 1, 1.7);
 function column(x, z, h, r = 0.9) {
   const c = mesh(hexGeo, basalt, { receive: true });
   c.scale.set(r, h, r);
@@ -37,15 +37,13 @@ function column(x, z, h, r = 0.9) {
 }
 let seed = 3;
 const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-// 주인공이 선 바위: 높이가 비슷한 기둥 묶음
+// 주인공이 선 바위: 높이가 비슷한 블록 기둥을 바둑판처럼
 const HERO_POS = new THREE.Vector3(-2.3, 1.2, 4.2);
 for (let q = -2; q <= 2; q++) {
   for (let r = -2; r <= 2; r++) {
-    if (Math.abs(q + r) > 2) continue;
-    const x = HERO_POS.x + 1.55 * (q + r / 2);
-    const z = HERO_POS.z + 1.34 * r;
-    const edge = Math.abs(q) + Math.abs(r) + Math.abs(q + r) >= 4;
-    column(x, z, 1.8 - (edge ? rnd() * 0.6 : 0) + rnd() * 0.08, 0.9);
+    if (Math.abs(q) + Math.abs(r) > 3) continue;
+    const edge = Math.max(Math.abs(q), Math.abs(r)) === 2;
+    column(HERO_POS.x + 1.7 * q, HERO_POS.z + 1.7 * r, 1.8 - (edge ? Math.round(rnd() * 2) * 0.25 : 0), 1);
   }
 }
 // 양옆 높은 기둥 숲(화면 테두리)
@@ -87,7 +85,7 @@ for (let i = 0; i < 6; i++) {
 // ── 불씨(떠오르는 작은 불티) ────────────────────────
 const EMBERS = 140;
 const emberMesh = new THREE.InstancedMesh(
-  new THREE.SphereGeometry(0.06, 6, 4),
+  new THREE.BoxGeometry(0.1, 0.1, 0.1),
   new THREE.MeshBasicMaterial({ color: 0xffb060, toneMapped: false }),
   EMBERS,
 );
@@ -100,7 +98,7 @@ const dummy = new THREE.Object3D();
 
 // ── 용암구 분출 ─────────────────────────────────────
 const balls = [];
-const ballGeo = new THREE.IcosahedronGeometry(1, 3);
+const ballGeo = new THREE.BoxGeometry(1.5, 1.5, 1.5); // 네모난 용암 블록
 const ballMat = lavaGlow(3.5);
 for (let i = 0; i < 28; i++) {
   const b = mesh(ballGeo, ballMat, { cast: true });
@@ -214,6 +212,7 @@ stage.loop((dt, t) => {
     b.position.y += u.vy * dt;
     b.position.z += u.vz * dt;
     b.rotation.x += dt * 3;
+    b.rotation.z += dt * 2;
     if (Math.random() < 0.5) particles.burst(b.position, { count: 1, color: [0xffa040, 0x6a4a4a], speed: 0.6, up: 1, life: 0.6, size: 1.2, gravity: -1 });
     if (!highest || b.position.y > highest.position.y) highest = b;
     if (b.position.y < -0.2) landed(b);

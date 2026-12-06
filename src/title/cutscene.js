@@ -83,26 +83,27 @@ function makePanelScene(env, bg) {
 function createSpirit() {
   const g = new THREE.Group();
   const dark = new THREE.MeshStandardMaterial({ color: 0x140a1c, emissive: 0x2a0a3a, emissiveIntensity: 0.5, roughness: 0.9 });
-  const core = mesh(new THREE.SphereGeometry(1.1, 32, 20), dark, { cast: false });
+  const core = mesh(new THREE.BoxGeometry(1.9, 1.9, 1.9), dark, { cast: false });
   core.scale.set(1, 1.15, 1);
   g.add(core);
   const blobs = [];
   for (let i = 0; i < 7; i++) {
-    const b = mesh(new THREE.SphereGeometry(0.4 + (i % 3) * 0.15, 16, 12), dark, { cast: false });
+    const r = 0.7 + (i % 3) * 0.25;
+    const b = mesh(new THREE.BoxGeometry(r, r, r), dark, { cast: false });
     g.add(b);
     blobs.push(b);
   }
   // 뾰족한 머리 뿔 두 개
   for (const s of [-1, 1]) {
-    const horn = mesh(new THREE.ConeGeometry(0.28, 0.9, 12), dark, { cast: false });
+    const horn = mesh(new THREE.BoxGeometry(0.4, 0.8, 0.4), dark, { cast: false });
     horn.position.set(s * 0.55, 1.15, 0);
     horn.rotation.z = -s * 0.4;
     g.add(horn);
   }
   const eyeMat = new THREE.MeshBasicMaterial({ color: 0xff2a2a, toneMapped: false });
   for (const s of [-1, 1]) {
-    const eye = mesh(new THREE.CapsuleGeometry(0.14, 0.3, 6, 12), eyeMat, { cast: false });
-    eye.rotation.z = Math.PI / 2 + s * 0.45;
+    const eye = mesh(new THREE.BoxGeometry(0.55, 0.22, 0.1), eyeMat, { cast: false });
+    eye.rotation.z = -s * 0.4;
     eye.position.set(s * 0.38, 0.25, 0.95);
     g.add(eye);
   }
@@ -121,7 +122,7 @@ function createSpirit() {
 // 검은 안개 꼬리(어두운 공이 커졌다가 사라짐)
 function createFog(scene, n = 60) {
   const mat = new THREE.MeshStandardMaterial({ color: 0x1a0f22, emissive: 0x1a0626, emissiveIntensity: 0.4, roughness: 1, transparent: true, opacity: 0.85, depthWrite: false });
-  const geo = new THREE.SphereGeometry(0.6, 14, 10);
+  const geo = new THREE.BoxGeometry(1, 1, 1);
   const items = Array.from({ length: n }, () => {
     const m = new THREE.Mesh(geo, mat);
     m.visible = false;
@@ -154,13 +155,15 @@ function createFog(scene, n = 60) {
 function createSoul() {
   const g = new THREE.Group();
   const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xdff4ff, emissiveIntensity: 0.9, roughness: 0.3 });
-  const head = mesh(new THREE.SphereGeometry(0.5, 20, 14), mat, { cast: false });
-  const tail = mesh(new THREE.ConeGeometry(0.42, 1.1, 16), mat, { cast: false });
-  tail.rotation.x = Math.PI / 2; // 꼬리는 +z(뒤)로
-  tail.position.z = 0.65;
+  const head = mesh(new THREE.BoxGeometry(0.9, 0.9, 0.9), mat, { cast: false });
+  const tail = mesh(new THREE.BoxGeometry(0.5, 0.5, 0.7), mat, { cast: false }); // 꼬리는 +z(뒤)로
+  tail.position.set(0, -0.1, 0.75);
+  const tip = mesh(new THREE.BoxGeometry(0.25, 0.25, 0.4), mat, { cast: false });
+  tip.position.set(0, -0.15, 1.25);
+  g.add(tip);
   const eyeMat = new THREE.MeshBasicMaterial({ color: 0x223044 });
   for (const s of [-1, 1]) {
-    const e = mesh(new THREE.SphereGeometry(0.07, 8, 6), eyeMat, { cast: false });
+    const e = mesh(new THREE.BoxGeometry(0.13, 0.18, 0.05), eyeMat, { cast: false });
     e.position.set(s * 0.17, 0.08, -0.46);
     g.add(e);
   }
@@ -169,7 +172,7 @@ function createSoul() {
 }
 
 function hexColumn(scene, x, z, h, r, mat, capMat) {
-  const geo = new THREE.CylinderGeometry(1, 1, 1, 6);
+  const geo = new THREE.BoxGeometry(1.6, 1, 1.6);
   const c = mesh(geo, mat);
   c.scale.set(r, h, r);
   c.position.set(x, h / 2 - 1, z);
@@ -182,13 +185,17 @@ function hexColumn(scene, x, z, h, r, mat, capMat) {
 
 function house(x, z, s = 1) {
   const g = new THREE.Group();
-  const wall = mesh(new THREE.CylinderGeometry(1.1, 1.15, 1.1, 20), toy(0x7a7380, { rough: 0.6, clearcoat: 0.3 }));
+  const wall = mesh(new THREE.BoxGeometry(2, 1.1, 2), toy(0x8a8290));
   wall.position.y = 0.55;
-  const roof = mesh(new THREE.SphereGeometry(1.35, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), toy(0xd8a85a, { rough: 0.7, clearcoat: 0.2 }));
-  roof.position.y = 1.05;
-  roof.scale.y = 0.7;
+  // 초가지붕: 블록 두 단
+  const roofMat = toy(0xe0b060);
+  const roof = mesh(new THREE.BoxGeometry(2.5, 0.5, 2.5), roofMat);
+  roof.position.y = 1.35;
+  const roofTop = mesh(new THREE.BoxGeometry(1.6, 0.4, 1.6), roofMat);
+  roofTop.position.y = 1.8;
+  g.add(roofTop);
   const door = mesh(new THREE.BoxGeometry(0.5, 0.7, 0.1), toy(0x5a3a26));
-  door.position.set(0, 0.35, 1.12);
+  door.position.set(0, 0.35, 1.02);
   g.add(wall, roof, door);
   g.position.set(x, 0, z);
   g.scale.setScalar(s);
@@ -205,9 +212,8 @@ function buildPanels(env) {
     const h = createHallasan({ anger: 0 });
     h.root.scale.setScalar(0.35);
     P.scene.add(h.root);
-    const ground = mesh(new THREE.CircleGeometry(40, 48), toy(0x4fa34a, { matte: true }));
-    ground.rotation.x = -Math.PI / 2;
-    ground.position.y = -0.3;
+    const ground = mesh(new THREE.BoxGeometry(80, 0.2, 80), toy(0x5cb84a));
+    ground.position.y = -0.4;
     P.scene.add(ground);
     const spirit = createSpirit();
     P.scene.add(spirit.root);
@@ -274,7 +280,7 @@ function buildPanels(env) {
     const balls = [];
     const ballMat = new THREE.MeshStandardMaterial({ color: 0xff5a00, emissive: 0xff3a00, emissiveIntensity: 3, roughness: 0.5 });
     for (let i = 0; i < 16; i++) {
-      const b = mesh(new THREE.IcosahedronGeometry(0.35, 2), ballMat, { cast: false });
+      const b = mesh(new THREE.BoxGeometry(0.55, 0.55, 0.55), ballMat, { cast: false });
       b.visible = false;
       b.userData = { v: new THREE.Vector3(), alive: false };
       P.scene.add(b);
@@ -323,11 +329,11 @@ function buildPanels(env) {
     const P = makePanelScene(env, [0x2a6aa0, 0x9ad8f0]);
     const sea = makeSea({ size: 120, seg: 40, color: 0x12b0e0, emissive: 0x0a5a8a, y: -0.2, amp: 0.15 });
     P.scene.add(sea);
-    const island = mesh(new THREE.CylinderGeometry(8, 8.6, 1, 48), toy(0x5aa04a, { matte: true }));
+    const island = mesh(new THREE.BoxGeometry(16, 1, 16), toy(0x5cb84a));
     island.scale.z = 0.62;
     island.position.y = -0.2;
     P.scene.add(island);
-    const shore = mesh(new THREE.CylinderGeometry(8.7, 9.1, 0.8, 48), toy(0x3a3640, { flat: true }));
+    const shore = mesh(new THREE.BoxGeometry(17.6, 0.8, 17.6), toy(0xf0dca0)); // 모래 해변
     shore.scale.z = 0.62;
     shore.position.y = -0.45;
     P.scene.add(shore);
@@ -387,7 +393,7 @@ function buildPanels(env) {
     const stone = toy(0x3e3a44, { flat: true, rough: 0.6 });
     for (let i = 0; i < 40; i++) {
       const side = i % 2 ? 1 : -1;
-      const r = mesh(new THREE.DodecahedronGeometry(0.32, 0), stone);
+      const r = mesh(new THREE.BoxGeometry(0.5, 0.45, 0.5), stone);
       r.position.set(side * (5 + (i % 4 > 1 ? 0.12 : 0)), 0.25 + (i % 3) * 0.1, -16 + (i >> 1) * 0.85);
       r.rotation.set(i, i * 2, 0);
       P.scene.add(r);
@@ -414,7 +420,7 @@ function buildPanels(env) {
     const balls = [];
     const ballMat = new THREE.MeshStandardMaterial({ color: 0xff5a00, emissive: 0xff3a00, emissiveIntensity: 3, roughness: 0.5 });
     for (let i = 0; i < 6; i++) {
-      const b = mesh(new THREE.IcosahedronGeometry(0.4, 2), ballMat, { cast: false });
+      const b = mesh(new THREE.BoxGeometry(0.6, 0.6, 0.6), ballMat, { cast: false });
       b.visible = false;
       b.userData = { v: new THREE.Vector3(), alive: false };
       P.scene.add(b);
@@ -513,7 +519,8 @@ function buildPanels(env) {
     P.scene.add(cracks);
     // 튀는 바위 파편
     const debris = Array.from({ length: 14 }, () => {
-      const d = mesh(new THREE.DodecahedronGeometry(0.12 + Math.random() * 0.12, 0), basaltTop, { cast: false });
+      const ds = 0.2 + Math.random() * 0.2;
+      const d = mesh(new THREE.BoxGeometry(ds, ds, ds), basaltTop, { cast: false });
       d.visible = false;
       d.userData.v = new THREE.Vector3();
       P.scene.add(d);

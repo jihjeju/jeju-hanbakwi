@@ -5,7 +5,7 @@ const MAX = 400;
 
 export class Particles {
   constructor(scene) {
-    const geo = new THREE.IcosahedronGeometry(0.12, 0);
+    const geo = new THREE.BoxGeometry(0.2, 0.2, 0.2) // 네모 블록 파편;
     const mat = new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false });
     this.mesh = new THREE.InstancedMesh(geo, mat, MAX);
     this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
