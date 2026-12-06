@@ -15,6 +15,7 @@ export default defineConfig({
         harubang: page('bosses/harubang/index.html'),
         tewak: page('bosses/tewak/index.html'),
         dongbaek: page('bosses/dongbaek/index.html'),
+        gamgyul: page('bosses/gamgyul/index.html'),
       },
     },
   },
