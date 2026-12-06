@@ -182,7 +182,7 @@ export function buildSea(scene, level) {
 
   // ── 미사일 상어(둘째 구간): 몸 + 조준 고리 + 겨누는 줄 ─────
   const sharkMeshes = new Map();
-  const lineMat = new THREE.MeshBasicMaterial({ color: 0xff3b30, transparent: true, opacity: 0.5, depthWrite: false, toneMapped: false });
+  const lineMat = new THREE.MeshBasicMaterial({ color: 0xff3b30, transparent: true, opacity: 0.25, depthWrite: false, toneMapped: false });
   const sharkMesh = (k) => {
     if (!sharkMeshes.has(k)) {
       const body = plane(drawn.shark(), 3, 1.5, { depthWrite: false });
@@ -358,17 +358,17 @@ export function buildSea(scene, level) {
         m.body.scale.y = 1 + Math.sin(t * (k.dashing ? 22 : 9)) * 0.04;
         m.mark.visible = m.line.visible = !k.dashing;
         if (!k.dashing) {
-          const blink = Math.sin(m.age * 18) > -0.3 ? 1 : 0.35;
+          const blink = Math.sin(m.age * 18) > -0.3 ? 1 : 0.45; // 깜빡임
           const tight = 1.5 - Math.min(1, m.age / 0.9) * 0.6; // 점점 좁혀 조임
           m.mark.position.set(0, s.y, 0.6);
           m.mark.scale.setScalar(tight);
           m.mark.rotation.z = m.age * 2.5;
-          m.mark.material.opacity = blink;
+          m.mark.material.opacity = 0.5 * blink; // 반투명 조준
           const len = Math.hypot(k.x, s.y - k.y);
           m.line.position.set(k.x / 2, (k.y + s.y) / 2, 0.3);
           m.line.scale.x = len;
           m.line.rotation.z = Math.atan2(s.y - k.y, -k.x);
-          lineMat.opacity = 0.25 + 0.35 * blink;
+          lineMat.opacity = 0.25 * blink;
         }
       }
 

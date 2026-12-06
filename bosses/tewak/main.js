@@ -87,6 +87,9 @@ function reset() {
   hero.armsUp(0);
   hero.root.visible = true;
   hud.hideBoss();
+  // 시험용 ?at= 으로 보스 구간에서 시작하면 보스 막대도 바로
+  if (phaseAt(s.t) === 'dolphin') hud.showBoss('돌고래');
+  if (phaseAt(s.t) === 'octopus') hud.showBoss('문어');
   updateInfo();
 }
 function start() {
@@ -228,9 +231,6 @@ const sunDir = new THREE.Vector3(...UNDERWATER.sun).normalize();
 let tilt = 0;
 reset();
 showReady();
-// 시험용 ?at= 으로 보스 구간에서 시작하면 보스 막대도 바로
-if (phaseAt(START_AT) === 'dolphin') hud.showBoss('돌고래');
-if (phaseAt(START_AT) === 'octopus') hud.showBoss('문어');
 
 stage.loop((dt, t) => {
   corner.setPaused(mode === 'paused');
