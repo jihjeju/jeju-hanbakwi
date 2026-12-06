@@ -32,7 +32,7 @@ const LIE = 1.32; // 슬라이드 때 뒤로 눕는 각도(라디안, 약 76°)
 const info = document.createElement('div');
 info.className = 'run-info';
 info.innerHTML = `
-  <div class="run-progress"><div class="run-fill"></div><span class="run-bot">🤖</span><span class="run-exit">끝</span></div>
+  <div class="run-progress"><div class="run-fill"></div><span class="run-bot">🤖</span><img class="run-exit" src="../../img/boss-harubang.png" alt="동굴 끝: 검게 물든 돌하르방" /></div>
   <div class="run-nums"><span class="run-dist">0 m</span><span class="run-tang">🍊 0</span></div>`;
 document.body.appendChild(info);
 const $dist = info.querySelector('.run-dist');
@@ -277,7 +277,6 @@ stage.loop((dt, t) => {
       cheered = true;
       sfx.heart();
       hero.startle();
-      hud.toast('돌하르방이 돌아왔어요!', 1600);
     }
     if (endT > 5.8) finish(true);
   }

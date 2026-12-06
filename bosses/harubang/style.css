@@ -12,9 +12,13 @@
   background: linear-gradient(90deg, #ff6a1a, #ffd23f);
 }
 .run-bot { position: absolute; top: 50%; transform: translate(-50%, -55%); font-size: 18px; }
+/* 게이지 오른쪽 끝: 오른쪽으로 살짝 기운 검게 물든 돌하르방 */
 .run-exit {
-  position: absolute; right: -6px; top: 50%; transform: translate(100%, -50%); padding-left: 6px;
-  font: 900 12px system-ui, sans-serif; color: #fff4d6;
+  position: absolute; right: -4px; top: 50%; width: 44px; height: 44px;
+  transform: translate(62%, -34%) rotate(14deg);
+  filter: drop-shadow(1px 0 0 #fff3d8) drop-shadow(-1px 0 0 #fff3d8) drop-shadow(0 1px 0 #fff3d8) drop-shadow(0 -1px 0 #fff3d8)
+    drop-shadow(0 0 6px rgba(255, 140, 60, 0.7));
+  pointer-events: none;
 }
 .run-nums {
   display: flex; gap: 22px; font: 900 22px system-ui, sans-serif; color: #fff3d8;
