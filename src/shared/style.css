@@ -104,3 +104,16 @@ kbd {
 #btn-jump { right: 24px; bottom: 34px; background: var(--sea); color: #fff; }
 #btn-punch { right: 112px; bottom: 74px; background: var(--tangerine); color: #fff; }
 #btn-pause { right: 16px; top: 64px; width: 48px; height: 48px; font-size: 18px; }
+
+/* 오른쪽 위 모서리 버튼: [멈춤][홈] (createCornerButtons) */
+.corner-btns { position: fixed; top: 12px; right: 14px; z-index: 20; display: flex; gap: 8px; }
+.corner-btn {
+  width: 44px; height: 44px; padding: 0; display: grid; place-items: center;
+  border-radius: 14px; box-shadow: 0 3px 0 var(--ink);
+}
+.corner-btn svg { width: 24px; height: 24px; fill: var(--ink); stroke: none; }
+.corner-home svg { fill: none; stroke: var(--ink); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.corner-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
+.has-corner #btn-pause { display: none !important; }
+/* 보스 체력바(오른쪽 위)가 모서리 버튼 밑으로 */
+.has-corner .boss-bar { margin-top: 46px; }
