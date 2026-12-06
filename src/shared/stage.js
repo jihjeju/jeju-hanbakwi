@@ -82,11 +82,11 @@ export const MOODS = {
     sunColor: 0xffa060, sunIntensity: 2.6, hemiSky: 0xffc2a0, hemiGround: 0x40202a, fog: [40, 160],
     exposure: 1.1,
   },
-  // 화난 한라산: 용광로 분위기를 파스텔로. 보랏빛 하늘 → 복숭아빛 지평선, 옅은 그림자.
+  // 화난 한라산: 용광로처럼 뜨거운 붉은 하늘. 용암이 빛나도록 빛 번짐을 세게.
   volcano: {
-    top: 0x6e58b0, horizon: 0xffb08a, bottom: 0xe08a9a, sun: [-0.5, 0.45, -0.6],
-    sunColor: 0xffc8a0, sunIntensity: 2.3, hemiSky: 0xffd8d0, hemiGround: 0x9a6a8a, hemiIntensity: 1.05,
-    fog: [90, 260], exposure: 0.95, bloom: 0.35, shadow: 0.5,
+    top: 0x2a1030, horizon: 0xff6a2a, bottom: 0x3a0d0d, sun: [-0.5, 0.35, -0.6],
+    sunColor: 0xff9a50, sunIntensity: 2.2, hemiSky: 0xff9a70, hemiGround: 0x3a1010, hemiIntensity: 0.8,
+    fog: [35, 140], exposure: 1.05, bloom: 0.55,
   },
 };
 

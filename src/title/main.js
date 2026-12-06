@@ -12,7 +12,7 @@ const stage = createStage({ mood: MOODS.volcano });
 const { scene, camera, particles } = stage;
 
 // ── 제주 바다 ──────────────────────────────────────
-const sea = makeSea({ size: 320, seg: 90, color: 0x7adcec, emissive: 0x2a8aa8, y: -0.4, amp: 0.22 }); // 붉은 노을빛에 묻히지 않게 살짝 자체 발광
+const sea = makeSea({ size: 320, seg: 90, color: 0x12b0e0, emissive: 0x0a5a8a, y: -0.4, amp: 0.22 }); // 붉은 노을빛에 묻히지 않게 살짝 자체 발광
 scene.add(sea);
 
 // ── 화난 한라산 ────────────────────────────────────
@@ -22,8 +22,8 @@ halla.root.position.set(0, 0, MOUNT_Z);
 scene.add(halla.root);
 
 // ── 주상절리(육각 기둥) ─────────────────────────────
-const basalt = toy(0x7a6e94, { flat: true, rough: 0.55, clearcoat: 0.35 });
-const basaltTop = toy(0x9a90b4, { flat: true, rough: 0.55, clearcoat: 0.3 });
+const basalt = toy(0x2e2a33, { flat: true, rough: 0.45, clearcoat: 0.5 });
+const basaltTop = toy(0x45404c, { flat: true, rough: 0.5, clearcoat: 0.4 });
 const hexGeo = new THREE.CylinderGeometry(1, 1, 1, 6);
 function column(x, z, h, r = 0.9) {
   const c = mesh(hexGeo, basalt, { receive: true });
@@ -70,7 +70,7 @@ scene.add(heroGlow);
 // ── 연기 구름 ──────────────────────────────────────
 const smoke = [];
 for (let i = 0; i < 7; i++) {
-  const c = makeCloud(1.2, { color: 0xc8a0b8, glow: 0xff9a8a, glowIntensity: 0.2 });
+  const c = makeCloud(1.2, { color: 0x3a2a30, glow: 0xff5a2a, glowIntensity: 0.12 });
   c.userData.life = i / 7;
   c.userData.phase = i * 1.7;
   smoke.push(c);
@@ -78,7 +78,7 @@ for (let i = 0; i < 7; i++) {
 }
 const skyClouds = [];
 for (let i = 0; i < 6; i++) {
-  const c = makeCloud(2 + rnd() * 1.5, { color: 0xffd0c8, glow: 0xffb0a0, glowIntensity: 0.35 });
+  const c = makeCloud(2 + rnd() * 1.5, { color: 0x6a3a40, glow: 0xff7a4a, glowIntensity: 0.25 });
   c.position.set(-80 + i * 32, 26 + rnd() * 10, -70 - rnd() * 30);
   skyClouds.push(c);
   scene.add(c);
@@ -88,7 +88,7 @@ for (let i = 0; i < 6; i++) {
 const EMBERS = 140;
 const emberMesh = new THREE.InstancedMesh(
   new THREE.SphereGeometry(0.06, 6, 4),
-  new THREE.MeshBasicMaterial({ color: 0xffd0a0, toneMapped: false }),
+  new THREE.MeshBasicMaterial({ color: 0xffb060, toneMapped: false }),
   EMBERS,
 );
 emberMesh.frustumCulled = false;

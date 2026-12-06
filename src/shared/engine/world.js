@@ -100,8 +100,7 @@ export class World {
     this.sun = new THREE.DirectionalLight(0xffe2b8, 2.6);
     this.sun.castShadow = true;
     this.sun.shadow.mapSize.set(this.low ? 1024 : 2048, this.low ? 1024 : 2048);
-    this.sun.shadow.radius = 8;
-    this.sun.shadow.intensity = 0.6; // 그림자를 옅게(파스텔 그림 같은 부드러운 명암)
+    this.sun.shadow.radius = 5;
     this.sun.shadow.blurSamples = 12;
     const sc = this.sun.shadow.camera;
     sc.left = -22; sc.right = 22; sc.top = 22; sc.bottom = -22; sc.near = 1; sc.far = 120;
@@ -121,7 +120,7 @@ export class World {
     window.addEventListener('resize', () => this.resize());
   }
 
-  // mood: { top, horizon, bottom, sun:[x,y,z], sunColor, sunIntensity, hemiSky, hemiGround, fog:[near,far], bloom, shadow(그림자 진하기 0~1) }
+  // mood: { top, horizon, bottom, sun:[x,y,z], sunColor, sunIntensity, hemiSky, hemiGround, fog:[near,far], bloom }
   setMood(m) {
     this.skyUniforms.top.value.set(m.top);
     this.skyUniforms.horizon.value.set(m.horizon);
@@ -140,7 +139,6 @@ export class World {
     this.scene.fog.far = m.fog?.[1] ?? 170;
     this.renderer.toneMappingExposure = m.exposure ?? 1.0;
     if (m.bloom != null) this.bloom.strength = m.bloom;
-    this.sun.shadow.intensity = m.shadow ?? 0.6;
   }
 
   resize() {

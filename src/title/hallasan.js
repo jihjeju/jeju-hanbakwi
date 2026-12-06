@@ -24,26 +24,26 @@ function radiusAt(y) {
   return 0;
 }
 
-const GENTLE = { rock: new THREE.Color(0x92cc80), crater: new THREE.Color(0x7ad4f0) };
-const ANGRY = { rock: new THREE.Color(0x9c6474), crater: new THREE.Color(0xff8a5a) };
+const GENTLE = { rock: new THREE.Color(0x6f9a52), crater: new THREE.Color(0x3aa8e0) };
+const ANGRY = { rock: new THREE.Color(0x5b3a36), crater: new THREE.Color(0xff5a00) };
 
 export function createHallasan({ anger = 1, trees = true } = {}) {
   const root = new THREE.Group();
   const body = new THREE.Group();
   root.add(body);
 
-  const rockMat = toy(0x9c6474, { rough: 0.6, clearcoat: 0.3, cache: false });
+  const rockMat = toy(0x5b3a36, { rough: 0.55, clearcoat: 0.4, cache: false });
   const rock = mesh(new THREE.LatheGeometry(PROFILE.map(([r, y]) => new THREE.Vector2(r, y)), 96), rockMat, { receive: true });
   body.add(rock);
   const skirt = mesh(
     new THREE.LatheGeometry([[24.9, -3], [24.3, -1], [21.3, 1.5], [19.6, 2.6], [19.0, 3.0]].map(([r, y]) => new THREE.Vector2(r, y)), 96),
-    toy(0x78b878, { rough: 0.6, clearcoat: 0.25 }),
+    toy(0x3f7a30, { rough: 0.5, clearcoat: 0.3 }),
     { receive: true },
   );
   body.add(skirt);
 
   if (trees) {
-    const forest = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 2), toy(0x62ae74, { rough: 0.55, clearcoat: 0.35 }), 180);
+    const forest = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 2), toy(0x2f6a2a, { rough: 0.45, clearcoat: 0.5 }), 180);
     const d = new THREE.Object3D();
     for (let i = 0; i < forest.count; i++) {
       const a = (i / forest.count) * Math.PI * 2 + Math.sin(i * 7.3) * 0.05;
@@ -70,7 +70,7 @@ export function createHallasan({ anger = 1, trees = true } = {}) {
   body.add(craterLight);
 
   // 흘러내리는 용암 줄기(화날수록 진하게)
-  const streamMat = new THREE.MeshStandardMaterial({ color: 0xff9a70, emissive: 0xff6a4a, emissiveIntensity: 1.2, roughness: 0.5, envMapIntensity: 0.2 });
+  const streamMat = new THREE.MeshStandardMaterial({ color: 0xff5a00, emissive: 0xff3a00, emissiveIntensity: 1.5, roughness: 0.5, envMapIntensity: 0.2 });
   const streams = [];
   for (const a of [0.75, 1.35, 2.2, -0.8, -1.45, -2.4, 3.1]) {
     const pts = [];
@@ -90,8 +90,8 @@ export function createHallasan({ anger = 1, trees = true } = {}) {
   face.rotation.x = -0.62; // 산 경사만큼 뒤로 눕힘
   body.add(face);
   const eyeWhite = toy(0xfffaf0, { rough: 0.2, clearcoat: 1, cache: false });
-  const pupilMat = toy(0x2a1e3a, { rough: 0.15, clearcoat: 1 });
-  const browMat = toy(0x4a3040, { rough: 0.5 });
+  const pupilMat = toy(0x1a1020, { rough: 0.1, clearcoat: 1 });
+  const browMat = toy(0x241818, { rough: 0.5 });
   const eyes = [];
   for (const s of [-1, 1]) {
     const eye = new THREE.Group();
@@ -110,7 +110,7 @@ export function createHallasan({ anger = 1, trees = true } = {}) {
     face.add(eye);
     eyes.push({ g: eye, pupil, brow, side: s });
   }
-  const mouthMat = toy(0x4a2438, { rough: 0.4 });
+  const mouthMat = toy(0x2a1010, { rough: 0.4 });
   const frown = mesh(new THREE.TorusGeometry(1.5, 0.36, 12, 32, Math.PI), mouthMat); // ∩
   frown.position.set(0, -3.4, 1.0); // 산 경사보다 앞으로 빼서 묻히지 않게
   face.add(frown);
@@ -137,8 +137,8 @@ export function createHallasan({ anger = 1, trees = true } = {}) {
     const a = level;
     rockMat.color.copy(GENTLE.rock).lerp(ANGRY.rock, a);
     craterMat.color.copy(GENTLE.crater).lerp(ANGRY.crater, a);
-    craterMat.emissiveIntensity = a * 2.4;
-    streamMat.emissiveIntensity = a * 1.2;
+    craterMat.emissiveIntensity = a * 3.2;
+    streamMat.emissiveIntensity = a * 1.5;
     for (const t of streams) t.visible = a > 0.05;
     for (const t of streams) t.scale.setScalar(Math.max(0.01, a));
     frown.scale.set(1.2 * a, 0.6 * a + 0.0001, 1);
@@ -166,7 +166,7 @@ export function createHallasan({ anger = 1, trees = true } = {}) {
       // 분출: 위로만 늘어남(옆으로 줄지 않아 밑동이 드러나지 않음). 밑바닥 높이는 그대로 고정.
       body.scale.set(1, SY * (1 + p * 0.06), 1);
       body.position.y = (body.scale.y - SY) * 3;
-      craterLight.intensity = level * (150 + p * 450 + Math.sin(t * 13) * 20);
+      craterLight.intensity = level * (380 + p * 900 + Math.sin(t * 13) * 40);
       nextBlink -= dt;
       if (nextBlink <= 0) { blink = 1; nextBlink = 2.5 + Math.random() * 3; }
       blink = Math.max(0, blink - dt * 7);
