@@ -5,6 +5,7 @@ import { lavaGlow } from '../shared/lava.js';
 import { createHallasan, FACE_Y } from './hallasan.js';
 import { playCutscene } from './cutscene.js';
 import { createHero } from '../shared/hero.js';
+import { lowPoly } from './lowpoly.js';
 import { sfx } from '../shared/engine/audio.js';
 
 // 첫 화면: 화가 난 한라산이 용암구를 뿜고, 주인공 귤봇이 주상절리 바위 위에서 뒤돌아 구경합니다.
@@ -21,10 +22,10 @@ const halla = createHallasan({ anger: 1 });
 halla.root.position.set(0, 0, MOUNT_Z);
 scene.add(halla.root);
 
-// ── 바위 기둥(네모 블록) ─────────────────────────────
+// ── 주상절리 바위 기둥(육각) ─────────────────────────
 const basalt = toy(0x2e2a33, { flat: true, rough: 0.45, clearcoat: 0.5 });
 const basaltTop = toy(0x45404c, { flat: true, rough: 0.5, clearcoat: 0.4 });
-const hexGeo = new THREE.BoxGeometry(1.7, 1, 1.7);
+const hexGeo = new THREE.CylinderGeometry(0.98, 0.98, 1, 6);
 function column(x, z, h, r = 0.9) {
   const c = mesh(hexGeo, basalt, { receive: true });
   c.scale.set(r, h, r);
@@ -37,13 +38,13 @@ function column(x, z, h, r = 0.9) {
 }
 let seed = 3;
 const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-// 주인공이 선 바위: 높이가 비슷한 블록 기둥을 바둑판처럼
+// 주인공이 선 바위: 높이가 비슷한 육각 기둥을 벌집처럼
 const HERO_POS = new THREE.Vector3(-2.3, 1.2, 4.2);
 for (let q = -2; q <= 2; q++) {
   for (let r = -2; r <= 2; r++) {
-    if (Math.abs(q) + Math.abs(r) > 3) continue;
-    const edge = Math.max(Math.abs(q), Math.abs(r)) === 2;
-    column(HERO_POS.x + 1.7 * q, HERO_POS.z + 1.7 * r, 1.8 - (edge ? Math.round(rnd() * 2) * 0.25 : 0), 1);
+    if (Math.abs(q + r) > 2) continue;
+    const edge = Math.max(Math.abs(q), Math.abs(r), Math.abs(q + r)) === 2;
+    column(HERO_POS.x + 1.7 * (q + r / 2), HERO_POS.z + 1.47 * r, 1.8 - (edge ? Math.round(rnd() * 2) * 0.25 : 0), 1);
   }
 }
 // 양옆 높은 기둥 숲(화면 테두리)
@@ -85,7 +86,7 @@ for (let i = 0; i < 6; i++) {
 // ── 불씨(떠오르는 작은 불티) ────────────────────────
 const EMBERS = 140;
 const emberMesh = new THREE.InstancedMesh(
-  new THREE.BoxGeometry(0.1, 0.1, 0.1),
+  new THREE.OctahedronGeometry(0.07, 0),
   new THREE.MeshBasicMaterial({ color: 0xffb060, toneMapped: false }),
   EMBERS,
 );
@@ -98,7 +99,7 @@ const dummy = new THREE.Object3D();
 
 // ── 용암구 분출 ─────────────────────────────────────
 const balls = [];
-const ballGeo = new THREE.BoxGeometry(1.5, 1.5, 1.5); // 네모난 용암 블록
+const ballGeo = new THREE.IcosahedronGeometry(0.85, 0); // 각진 용암 덩어리
 const ballMat = lavaGlow(3.5);
 for (let i = 0; i < 28; i++) {
   const b = mesh(ballGeo, ballMat, { cast: true });
@@ -139,6 +140,8 @@ function landed(b) {
   b.userData.alive = false;
   b.visible = false;
 }
+
+lowPoly(scene); // 공·원기둥 등을 각진 로우폴리로
 
 // ── 화면 전환 ───────────────────────────────────────
 const titleEl = document.getElementById('title-screen');

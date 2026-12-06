@@ -8,12 +8,12 @@ import { toy, mesh } from './engine/materials.js';
 export function showPlaceholder({ mood, floor, sea = false, bossColor, bossName, place, type }) {
   const stage = createStage({ mood });
   const { scene, camera } = stage;
-  const ground = mesh(new THREE.BoxGeometry(26, 1, 26), toy(floor, { matte: true }), { receive: true });
+  const ground = mesh(new THREE.CylinderGeometry(14, 14, 1, 10), toy(floor, { matte: true }), { receive: true });
   ground.position.y = -0.5;
   scene.add(ground);
   const water = sea ? makeSea({ y: -1 }) : null;
   if (water) scene.add(water);
-  const boss = mesh(new THREE.BoxGeometry(4.2, 4.2, 4.2), toy(bossColor));
+  const boss = mesh(new THREE.IcosahedronGeometry(2.8, 0), toy(bossColor));
   boss.position.y = 3;
   scene.add(boss);
   for (let i = 0; i < 6; i++) {

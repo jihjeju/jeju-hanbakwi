@@ -4,9 +4,9 @@ import * as THREE from 'three';
 const MAX = 400;
 
 export class Particles {
-  // round: true 면 동그란 알갱이(만화 컷씬처럼 매끈한 그림체용), 기본은 네모 블록 파편
+  // 각진 로우폴리 알갱이(Kenney 풍). round 는 예전 코드와 맞추려고 받기만 함
   constructor(scene, { round = false } = {}) {
-    const geo = round ? new THREE.IcosahedronGeometry(0.13, 1) : new THREE.BoxGeometry(0.2, 0.2, 0.2);
+    const geo = new THREE.IcosahedronGeometry(0.13, 0);
     const mat = new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false });
     this.mesh = new THREE.InstancedMesh(geo, mat, MAX);
     this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);

@@ -2,9 +2,10 @@ import * as THREE from 'three';
 import { toy, mesh } from '../shared/engine/materials.js';
 import { Particles } from '../shared/engine/particles.js';
 import { sfx } from '../shared/engine/audio.js';
-import { createRoundHero } from './hero-round.js';
-import { createRoundHallasan } from './hallasan-round.js';
-import { illustrate, makeIsland, glowSprite, questionSprite } from './comic-style.js';
+import { createHero } from '../shared/hero.js';
+import { createHallasan } from './hallasan.js';
+import { makeIsland, glowSprite, questionSprite } from './comic-style.js';
+import { lowPoly } from './lowpoly.js';
 import './cutscene.css';
 
 // GAME START 뒤에 나오는 오프닝 만화 한 페이지.
@@ -12,7 +13,7 @@ import './cutscene.css';
 //   ① 악령이 씌우면 웃던 한라산이 화나고, 빠져나가면 다시 웃음(반복)  ② 한라산이 불같이 화냄
 //   ③ 제주의 보물(감귤·동백꽃·해녀의 테왁·돌하르방)이 검게 물들고 "?"가 뜸
 //   ④ 계속 분출하는 한라산을 피해 친구 귤봇들이 마을에서 도망  ⑤ 주인공 등장
-// 만화만 제주 일러스트 지도 같은 매끈한 그림체(comic-style.js). 첫 화면은 블록 그래픽.
+// 그림체는 첫 화면과 같은 Kenney 풍 로우폴리(lowpoly.js). 귤봇은 Kenney 캐릭터 모델을 로봇으로 꾸민 것(shared/hero.js).
 //
 // 그리는 방법: 칸마다 장면을 렌더 타깃(텍스처)에 그린 뒤, 사선 칸 모양의 면에 붙여 페이지를 만듭니다.
 
@@ -279,7 +280,7 @@ function buildPanels(env) {
     glow.scale.set(26, 26, 1);
     glow.position.set(0, 5, -8);
     P.scene.add(glow);
-    const h = createRoundHallasan({ anger: 0 });
+    const h = createHallasan({ anger: 0 });
     h.root.scale.setScalar(0.35);
     P.scene.add(h.root);
     const spirit = createSpirit();
@@ -364,7 +365,7 @@ function buildPanels(env) {
   {
     const P = makePanelScene(env, SKY.dusk);
     P.scene.add(makeIsland({ radius: 13, seed: 5 }));
-    const h = createRoundHallasan({ anger: 0.3 });
+    const h = createHallasan({ anger: 0.3 });
     h.root.scale.setScalar(0.35);
     P.scene.add(h.root);
     const balls = [];
@@ -488,7 +489,7 @@ function buildPanels(env) {
       r.rotation.set(i, i * 2, 0);
       P.scene.add(r);
     }
-    const h = createRoundHallasan({ anger: 1, trees: false });
+    const h = createHallasan({ anger: 1, trees: false });
     h.root.scale.setScalar(0.62); // 마을 뒤로 크게 버티고 선 화산
     h.root.position.set(3, 0, -40);
     P.scene.add(h.root);
@@ -497,7 +498,7 @@ function buildPanels(env) {
     const LANES = [-2.6, 1.8, -0.6, 3.2, 0.6];
     const STOP = [-1.2, -0.4, 0.4, -2.2, -3];
     const friends = accents.map((c, i) => {
-      const f = createRoundHero({ accent: c });
+      const f = createHero({ accent: c });
       f.root.rotation.y = Math.PI; // 얼굴이 카메라(+z) 쪽
       f.lane = LANES[i];
       f.delay = i * 0.55;
@@ -587,11 +588,11 @@ function buildPanels(env) {
       const s = i % 2 ? 1 : -1;
       hexColumn(P.scene, s * (4.5 + (i % 6) * 1.7), -7 - (i % 3) * 2, 2.5 + (i % 4) * 1.3, 0.85, basalt, basaltTop);
     }
-    const h = createRoundHallasan({ anger: 1, trees: false });
+    const h = createHallasan({ anger: 1, trees: false });
     h.root.scale.setScalar(0.4);
     h.root.position.set(9, -1, -40);
     P.scene.add(h.root);
-    const hero = createRoundHero();
+    const hero = createHero();
     hero.root.rotation.y = Math.PI; // 얼굴이 카메라 쪽으로
     P.scene.add(hero.root);
     // 떨어질 때의 빛 꼬리
@@ -704,7 +705,7 @@ function buildPanels(env) {
   }
 
   // 만화 그림체: 모든 칸의 재질을 단계 음영으로
-  for (const p of panels) illustrate(p.scene);
+  for (const p of panels) lowPoly(p.scene);
   return panels;
 }
 

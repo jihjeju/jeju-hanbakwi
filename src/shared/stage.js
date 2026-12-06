@@ -97,10 +97,13 @@ export function makeCloud(scale = 1, opts = {}) {
   const mat = toy(opts.color ?? 0xffffff, {
     matte: true, rough: 1, emissive: opts.glow ?? opts.color ?? 0xffffff, emissiveIntensity: opts.glowIntensity ?? 0.35,
   });
-  const blocks = [[0, 0, 0, 3.6, 1.6, 2.4], [2.2, -0.3, 0.2, 2.2, 1.0, 2.0], [-2.1, -0.3, -0.1, 2.0, 1.0, 1.8], [0.5, 1.0, 0, 2.0, 1.0, 1.6]];
-  for (const [x, y, z, w, h, d] of blocks) {
-    const m = mesh(new THREE.BoxGeometry(w, h, d), mat, { cast: false });
+  // 각진 공(로우폴리) 몇 개를 뭉친 구름
+  const puffs = [[0, 0, 0, 1.6], [1.9, -0.35, 0.2, 1.15], [-1.8, -0.35, -0.1, 1.05], [0.6, 0.85, 0, 1.1]];
+  for (const [x, y, z, r] of puffs) {
+    const m = mesh(new THREE.IcosahedronGeometry(r, 0), mat, { cast: false });
     m.position.set(x, y, z);
+    m.scale.set(1.2, 0.8, 1);
+    m.rotation.set(x, z, y);
     g.add(m);
   }
   g.scale.setScalar(scale);

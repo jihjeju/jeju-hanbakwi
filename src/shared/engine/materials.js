@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 
-// 블록(복셀) 장난감 재질: 반짝이지 않는 단색 + 각진 면.
-// 면마다 밝기가 또렷하게 갈려서 네모난 블록이 잘 보입니다.
+// 로우폴리 장난감 재질(Kenney 에셋 느낌): 반짝이지 않는 단색 + 각진 면.
+// 면마다 밝기가 또렷하게 갈려서 도형의 각이 잘 보입니다.
 //  - opts.rough 로 살짝 광택을 줄 수 있음(기본 0.9)
 //  - matte / flat / clearcoat / sheen 은 예전 코드와 맞추려고 받기만 함
 const cache = new Map();
