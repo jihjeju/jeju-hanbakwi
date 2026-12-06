@@ -186,7 +186,7 @@ function showReady() {
     sub: '<b>꾹 누르기</b> Space · ↑ · 클릭 · 화면 터치 — 누른 시간만큼 높이 뛰어요(1.2초 동안 5단계)<br/>'
       + '층마다 하나씩 <b>왔다 갔다 하는 발판</b>을 타고, 위층 발판이 머리 위로 올 때 <b>위로만</b> 뛰어 정상까지!<br/>'
       + '<b>돌</b> 보통 · <b>진흙</b> 한 단계 덜 뛰어요 · <b>나무</b> 5초 안에 안 뛰면 부서져요<br/>'
-      + '발판을 놓치면 아래로 떨어져요. 중간 쉼터 땅에 걸리면 거기서 다시 올라가고,<br/><b>맨 밑 흙길 바닥</b>까지 떨어지면 체력이 1 깎이고 뛰었던 발판에서 다시 시작해요.',
+      + '발판을 놓치면 아래로 떨어져요. 차오르는 <b>바다</b>에 빠지면 뛰었던 발판에서 다시,<br/><b>맨 밑 흙길 바닥</b>까지 떨어지면 체력이 1 깎이고 뛰었던 발판에서 다시 시작해요.',
     buttons: [
       { label: '오르기 시작!', primary: true, onClick: start },
       { label: '홈', onClick: toSelect },
@@ -263,6 +263,9 @@ function react(events) {
       stage.shake(0.25);
       stage.hitstop(0.05);
       if (s.hp === 3) hud.toast('체력이 얼마 안 남았어요!');
+    } else if (e === 'splash') {
+      sfx.splash();
+      particles.burst(new THREE.Vector3(s.splashAt.x, s.splashAt.y, 0.6), { count: 18, color: [0xffffff, 0x9ef0ff, 0x2bb6c9], speed: 3, up: 4, life: 0.7, size: 1.1, gravity: 12 });
     } else if (e === 'respawn') {
       particles.burst(feet(0.6), { count: 12, color: [0xffffff, 0xffe08a], speed: 2, up: 1, life: 0.5, size: 0.9, gravity: 0 });
     } else if (e === 'dead') {

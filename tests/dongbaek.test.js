@@ -180,6 +180,28 @@ describe('오름을 오르다: 발판', () => {
     run(lv, s, 2, (st) => ({ held: false }));
     expect(s.sea).toBe(sea);
   });
+  it('떨어지다 바다에 빠지면 뛰었던 발판에서 다시(체력 그대로, 잠긴 쉼터 땅은 못 붙잡음)', () => {
+    const lv = tiny([
+      { ledge: true }, // 1층 쉼터 땅(바다에 잠김)
+      { plats: [{ x: 6, w: 2, kind: 'stone' }] },
+      { plats: [{ x: 6, w: 2, kind: 'stone' }] },
+      { plats: [{ x: 0, w: 3, kind: 'stone' }] }, // 4층(여기서 뜀)
+      { plats: [{ x: 6, w: 2, kind: 'stone' }] },
+    ]);
+    const s = newClimber(lv);
+    standOn(s, 4);
+    s.sea = 3; // 1층(1.8) 위까지 바다
+    const ev = run(lv, s, 3, (st) => {
+      if (st.air) lv.lanes[4].plats[0].x = 9; // 뛰는 사이 발판을 치움 → 놓침
+      return { held: st.t < 0.05 };
+    });
+    expect(ev).toContain('splash');
+    expect(ev).not.toContain('fall');
+    expect(s.hp).toBe(MAX_HP);
+    expect(s.lane).toBe(4); // 뛰었던 발판 위
+    expect(s.air).toBe(false);
+    expect(s.x).toBe(9);
+  });
   it('맨 밑 바닥(0층)까지 떨어지면 체력 1, 뛰었던 발판에서 다시', () => {
     const lv = tiny([
       { plats: [{ x: 6, w: 2, kind: 'stone' }] }, // 1층 발판은 옆에
