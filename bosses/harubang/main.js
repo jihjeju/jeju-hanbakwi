@@ -143,8 +143,8 @@ function showReady() {
     sub: '귤봇이 저절로 달려요. 용암이 뒤쫓아 와요!<br/>'
       + '<b>점프</b> Space · ↑ · 왼쪽 클릭<br/>'
       + '<b>슬라이드</b> 오른쪽 클릭 · ↓ · S 누르고 있기 — 공으로 변해 매달린 바위 밑으로<br/>'
-      + `감귤 ${SHIELD_EVERY}개를 모으면 한 번 막아 주는 <b>하늘색 쉴드</b>!<br/>`
-      + `${DISPLAY_LENGTH} M, 동굴 끝까지 살아남으세요.`,
+      + `감귤 ${SHIELD_EVERY}개를 모으면 <b>쉴드</b>!<br/>`
+      + '동굴 끝까지 살아남으세요.',
     buttons: [
       { label: '달리기 시작!', primary: true, onClick: start },
       { label: '← 보스 고르기', onClick: toSelect },
