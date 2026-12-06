@@ -4,8 +4,9 @@ import { createStage } from '../../src/shared/stage.js';
 import { createHud } from '../../src/shared/hud.js';
 import { createHero, preloadHero } from '../../src/shared/hero.js';
 import { sfx, toggleMute } from '../../src/shared/engine/audio.js';
-import { makeCourse, newRunner, stepRunner, MAX_HP, LENGTH, DISPLAY_LENGTH, displayDist } from './logic.js';
+import { makeCourse, newRunner, stepRunner, speedAt, MAX_HP, LENGTH, DISPLAY_LENGTH, displayDist } from './logic.js';
 import { buildCave } from './cave.js';
+import { makeBall } from './ball.js';
 import './style.css';
 
 // 동굴 분위기: 어두운 보라빛, 용암 쪽에서 오는 주황빛
@@ -22,11 +23,12 @@ const course = makeCourse({ seed: 7 });
 const cave = buildCave(scene, course);
 const hero = createHero();
 hero.root.rotation.y = -Math.PI / 2; // 오른쪽(+x)으로 달림
-// 슬라이드 때 몸을 뒤로 눕히려고: 먼저 오른쪽을 보게 돌린 뒤(y) 화면 기준(z)으로 눕힘
-hero.root.rotation.order = 'ZYX';
 scene.add(hero.root);
-const heroBlob = hero.root.children.find((o) => o.isMesh); // 발밑 둥근 그림자(누우면 숨김)
-const LIE = 1.32; // 슬라이드 때 뒤로 눕는 각도(라디안, 약 76°)
+// 슬라이드 때는 귤봇이 몸을 말아 흰 로봇 공으로 변해 굴러감
+const heroBody = hero.root.children.find((o) => !o.isMesh); // 귤봇 모델이 들어가는 묶음
+const heroBlob = hero.root.children.find((o) => o.isMesh); // 발밑 둥근 그림자
+const ball = makeBall();
+scene.add(ball.root);
 
 // 화면 위: 거리·감귤·진행 막대
 const info = document.createElement('div');
@@ -43,7 +45,7 @@ const $bot = info.querySelector('.run-bot');
 let s = newRunner();
 let mode = 'ready'; // ready → play ⇄ paused → dead | ending(동굴 끝 연출) → clear
 let endT = 0; // 동굴 끝 연출이 시작된 뒤 지난 시간
-let lie = 0; // 슬라이드 자세(0 서 있음 ~ 1 누움)
+let curl = 0; // 공으로 변한 정도(0 귤봇 ~ 1 공)
 let cheered = false; // 돌하르방이 돌아왔을 때 만세 했는지
 
 // ── 입력: 점프(Space·↑·W·클릭·점프 버튼), 슬라이드(↓·S·J·K·슬라이드 버튼, 누르고 있기) ──
@@ -94,12 +96,11 @@ function reset() {
   endT = 0;
   if (START_AT) s.x = START_AT;
   cave.reset();
-  lie = 0;
+  curl = 0;
   cheered = false;
   hero.land(0);
   hero.armsUp(0);
   hero.root.visible = true;
-  hero.root.rotation.z = 0;
   hud.setHearts(s.hp, MAX_HP);
   updateInfo();
 }
@@ -198,6 +199,7 @@ function react(events) {
       particles.burst(at(0.05), { count: 8, color: [0xc8a080, 0x9a7a60], speed: 2, up: 1, life: 0.35, size: 0.9, flat: true });
     } else if (e === 'slideStart') {
       sfx.whoosh();
+      particles.burst(at(0.3), { count: 8, color: [0xffffff, 0xffe0b0], speed: 2, up: 0.5, life: 0.3, size: 0.7, gravity: 0 });
       particles.burst(at(0.05), { count: 10, color: [0xc8a080, 0x9a7a60], speed: 2.2, up: 0.8, life: 0.35, size: 0.9, flat: true });
     } else if (e === 'hurt') {
       sfx.hurt();
@@ -245,8 +247,8 @@ stage.loop((dt, t) => {
     runDust -= dt;
     if (s.grounded && runDust <= 0) {
       runDust = s.sliding ? 0.03 : 0.12;
-      // 슬라이드 중엔 등이 바닥을 쓸며 흙먼지가 더 많이 일어남
-      const p = s.sliding ? new THREE.Vector3(s.x - 0.5, 0.08, 0) : at(0.05);
+      // 슬라이드 중엔 공이 바닥을 구르며 흙먼지가 더 많이 일어남
+      const p = s.sliding ? new THREE.Vector3(s.x - 0.2, 0.06, 0) : at(0.05);
       particles.burst(p, { count: s.sliding ? 2 : 1, color: [0xb09070, 0x8a7060], speed: s.sliding ? 1.2 : 0.6, up: s.sliding ? 1.2 : 0.6, life: 0.35, size: 0.8 });
     }
   }
@@ -256,16 +258,19 @@ stage.loop((dt, t) => {
   // 귤봇 모습
   hero.root.position.set(s.x, s.y, 0);
 
-  // 슬라이드: 쪼그려 앉지 않고 발을 앞으로 뻗은 채 뒤로 누워 미끄러짐(팔은 머리 위로)
+  // 슬라이드: 귤봇이 쏙 작아지고 흰 로봇 공이 톡 나와 굴러감(끝나면 다시 귤봇)
   const sliding = mode === 'play' && s.sliding;
-  lie += ((sliding ? 1 : 0) - lie) * Math.min(1, dt * (sliding ? 18 : 10));
+  curl += ((sliding ? 1 : 0) - curl) * Math.min(1, dt * (sliding ? 22 : 14));
+  if (!sliding && curl < 0.01) curl = 0;
   hero.run(mode === 'play' && s.grounded && !sliding);
   hero.land(0);
-  hero.armsUp(sliding ? 0.75 : cheered ? 1 : 0);
-  hero.root.rotation.z = lie * LIE; // +z 로 돌리면 머리가 뒤(-x)로 넘어감, 발끝이 회전축
-  hero.root.position.y = s.y + lie * 0.22 + (sliding ? Math.sin(t * 40) * 0.01 : 0); // 등이 바닥에 묻히지 않게
-  if (heroBlob) heroBlob.visible = lie < 0.3;
-  hero.root.visible = !(s.inv > 0 && mode === 'play' && Math.floor(t * 14) % 2 === 0);
+  hero.armsUp(cheered ? 1 : 0);
+  const blink = s.inv > 0 && mode === 'play' && Math.floor(t * 14) % 2 === 0;
+  if (heroBody) heroBody.scale.setScalar(Math.max(0.001, 1 - curl));
+  if (heroBlob) heroBlob.visible = curl < 0.5;
+  ball.update(mode === 'paused' ? 0 : dt, s.x, s.y, mode === 'play' ? speedAt(s.x) : 0, curl);
+  if (blink) ball.root.visible = false;
+  hero.root.visible = !blink;
   hero.update(mode === 'paused' ? 0 : dt, t);
 
   cave.update(mode === 'paused' ? 0 : dt, t, s.x, mode === 'paused' ? null : particles);
