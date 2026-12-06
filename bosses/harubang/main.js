@@ -4,9 +4,10 @@ import { createStage } from '../../src/shared/stage.js';
 import { createHud } from '../../src/shared/hud.js';
 import { createHero, preloadHero } from '../../src/shared/hero.js';
 import { sfx, toggleMute } from '../../src/shared/engine/audio.js';
-import { makeCourse, newRunner, stepRunner, speedAt, MAX_HP, LENGTH, DISPLAY_LENGTH, displayDist } from './logic.js';
+import { makeCourse, newRunner, stepRunner, speedAt, SHIELD_EVERY, MAX_HP, LENGTH, DISPLAY_LENGTH, displayDist } from './logic.js';
 import { buildCave } from './cave.js';
 import { makeBall } from './ball.js';
+import { makeShield } from './shield.js';
 import './style.css';
 
 // 동굴 분위기: 어두운 보라빛, 용암 쪽에서 오는 주황빛
@@ -29,16 +30,19 @@ const heroBody = hero.root.children.find((o) => !o.isMesh); // 귤봇 모델이 
 const heroBlob = hero.root.children.find((o) => o.isMesh); // 발밑 둥근 그림자
 const ball = makeBall();
 scene.add(ball.root);
+const shield = makeShield(); // 감귤 100개마다 생기는 하늘색 쉴드
+scene.add(shield.root);
 
 // 화면 위: 거리·감귤·진행 막대
 const info = document.createElement('div');
 info.className = 'run-info';
 info.innerHTML = `
   <div class="run-progress"><div class="run-fill"></div><span class="run-bot">🤖</span><img class="run-exit" src="../../img/boss-harubang.png" alt="동굴 끝: 검게 물든 돌하르방" /></div>
-  <div class="run-nums"><span class="run-dist">0 m</span><span class="run-tang">🍊 0</span></div>`;
+  <div class="run-nums"><span class="run-dist">0 m</span><span class="run-tang">🍊 0</span><span class="run-shield" hidden>🛡️</span></div>`;
 document.body.appendChild(info);
 const $dist = info.querySelector('.run-dist');
 const $tang = info.querySelector('.run-tang');
+const $shield = info.querySelector('.run-shield');
 const $fill = info.querySelector('.run-fill');
 const $bot = info.querySelector('.run-bot');
 
@@ -91,11 +95,14 @@ const slideHeld = () => input.keys.has('ArrowDown') || input.keys.has('KeyS') ||
 const toSelect = () => { location.href = '../../index.html#select'; };
 // 시험용: 주소 뒤에 ?at=120 을 붙이면 120m 지점부터 시작
 const START_AT = Number(new URLSearchParams(location.search).get('at')) || 0;
+const START_SHIELD = new URLSearchParams(location.search).has('shield'); // 시험용: ?shield=1 이면 쉴드를 들고 시작
 function reset() {
   s = newRunner();
   endT = 0;
   if (START_AT) s.x = START_AT;
   cave.reset();
+  shield.off();
+  if (START_SHIELD) { s.shield = true; shield.on(); }
   curl = 0;
   cheered = false;
   hero.land(0);
@@ -110,7 +117,7 @@ function start() {
   hud.hideCard();
   mode = 'play';
   sfx.start();
-  hud.toast(`달려라 귤봇! 용암을 피해 ${DISPLAY_LENGTH} M 끝까지!`, 1800);
+  hud.toast('용암을 피해 끝까지 달려라', 1800);
 }
 function togglePause() {
   if (mode === 'play') {
@@ -135,8 +142,9 @@ function showReady() {
     title: '용암을 피해라',
     sub: '귤봇이 저절로 달려요. 용암이 뒤쫓아 와요!<br/>'
       + '<b>점프</b> Space · ↑ · 왼쪽 클릭<br/>'
-      + '<b>슬라이드</b> 오른쪽 클릭 · ↓ · S 누르고 있기 — 누워서 매달린 바위 밑으로<br/>'
-      + `감귤을 모으며 ${DISPLAY_LENGTH} M, 동굴 끝까지 살아남으세요.`,
+      + '<b>슬라이드</b> 오른쪽 클릭 · ↓ · S 누르고 있기 — 공으로 변해 매달린 바위 밑으로<br/>'
+      + `감귤 ${SHIELD_EVERY}개를 모으면 한 번 막아 주는 <b>하늘색 쉴드</b>!<br/>`
+      + `${DISPLAY_LENGTH} M, 동굴 끝까지 살아남으세요.`,
     buttons: [
       { label: '달리기 시작!', primary: true, onClick: start },
       { label: '← 보스 고르기', onClick: toSelect },
@@ -153,20 +161,17 @@ function reachEnd() {
   cave.revealStatue();
   sfx.roar();
   stage.shake(0.5);
-  hud.toast(`${DISPLAY_LENGTH} M · 동굴의 끝`, 2000);
 }
 function finish(won) {
   mode = won ? 'clear' : 'dead';
   if (won) sfx.win();
   else sfx.lose();
-  const best = Math.max(Number(localStorage.getItem('manjang-best') || 0), s.tangerines);
-  if (won) localStorage.setItem('manjang-best', String(best));
   hud.card({
-    kicker: won ? `${DISPLAY_LENGTH} M · 동굴의 끝` : '앗, 뜨거워!',
+    kicker: won ? '만장굴' : '앗, 뜨거워!',
     title: won ? '돌하르방을 찾았다!' : '용암에 잡혔어요',
     sub: won
-      ? `검게 물들었던 돌하르방이 제 모습을 되찾았어요.<br/>모은 감귤 <b>${s.tangerines}</b>개 · 남은 하트 ${'♥'.repeat(s.hp)} · 최고 기록 감귤 ${best}개`
-      : `${displayDist(s.x)} M 까지 달렸어요 (끝까지 ${DISPLAY_LENGTH - displayDist(s.x)} M)<br/>모은 감귤 ${s.tangerines}개`,
+      ? '검게 물들었던 돌하르방이 제 모습을 되찾았어요.'
+      : `${displayDist(s.x)} M 까지 달렸어요 (끝까지 ${DISPLAY_LENGTH - displayDist(s.x)} M)`,
     buttons: won
       ? [
         { label: '다음 기억 찾으러 가기 →', primary: true, onClick: toSelect },
@@ -182,6 +187,7 @@ function updateInfo() {
   const k = Math.min(1, s.x / LENGTH);
   $dist.textContent = `${displayDist(s.x)} M`;
   $tang.textContent = `🍊 ${s.tangerines}`;
+  $shield.hidden = !s.shield;
   $fill.style.width = `${k * 100}%`;
   $bot.style.left = `${k * 100}%`;
 }
@@ -209,6 +215,17 @@ function react(events) {
       hud.setHearts(Math.max(0, s.hp), MAX_HP);
       particles.burst(at(0.7), { count: 18, color: [0xffffff, 0xff8a3a, 0x8a8494], speed: 4, up: 3, life: 0.6, size: 1.1 });
       if (s.hp === 1) hud.toast('하트가 하나 남았어요!');
+    } else if (e === 'shield') {
+      // 감귤 100개: 하늘색 쉴드가 몸을 감쌈
+      shield.on();
+      sfx.heart();
+      particles.burst(at(0.7), { count: 16, color: [0x8fdcff, 0xdff6ff, 0xffffff], speed: 3, up: 1.5, life: 0.5, size: 0.9, gravity: 0 });
+    } else if (e === 'shieldBreak') {
+      // 부딪힘: 하트 대신 쉴드가 와장창
+      shield.break(particles);
+      sfx.slam();
+      stage.shake(0.25);
+      stage.hitstop(0.05);
     } else if (e === 'fall') {
       sfx.splash();
       particles.burst(at(0.2), { count: 26, color: [0xffdc5a, 0xff8c1e, 0xc83c14], speed: 3.5, up: 7, life: 0.8, size: 1.3, gravity: 12 });
@@ -269,6 +286,7 @@ stage.loop((dt, t) => {
   if (heroBody) heroBody.scale.setScalar(Math.max(0.001, 1 - curl));
   if (heroBlob) heroBlob.visible = curl < 0.5;
   ball.update(mode === 'paused' ? 0 : dt, s.x, s.y, mode === 'play' ? speedAt(s.x) : 0, curl);
+  shield.update(mode === 'paused' ? 0 : dt, t, s.x, s.y, curl);
   if (blink) ball.root.visible = false;
   hero.root.visible = !blink;
   hero.update(mode === 'paused' ? 0 : dt, t);

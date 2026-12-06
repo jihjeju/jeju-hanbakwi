@@ -17,6 +17,7 @@ export const COYOTE = 0.1; // 발판에서 막 떨어진 뒤에도 점프를 받
 export const JUMP_BUFFER = 0.12; // 땅에 닿기 직전에 누른 점프를 기억하는 시간
 export const SLIDE_MIN = 0.45; // 슬라이드를 톡 눌러도 이만큼은 유지
 export const INVINCIBLE = 1.5; // 맞은 뒤 무적 시간
+export const SHIELD_EVERY = 100; // 감귤을 이만큼 모을 때마다 쉴드(한 번 막아 줌, 하나만 가짐)
 export const HALF_W = 0.28; // 귤봇 판정 반너비
 export const STAND_H = 1.15; // 서 있을 때 판정 키
 export const SLIDE_H = 0.55; // 슬라이드할 때 판정 키
@@ -162,12 +163,12 @@ export function hitObstacle(c, s) {
 export function newRunner() {
   return {
     x: 2, y: 0, vy: 0, grounded: true, jumps: 0, coyote: 0, buffer: 0, slideT: 0, sliding: false,
-    inv: 0, slow: 0, hp: MAX_HP, tangerines: 0, got: new Set(), finished: false, dead: false,
+    inv: 0, slow: 0, hp: MAX_HP, shield: false, tangerines: 0, got: new Set(), finished: false, dead: false,
   };
 }
 
 // 한 프레임 진행. input: { jump: 이번에 누름, slide: 이번에 누름, slideHeld: 누르고 있음 }
-// 돌려주는 값: 일어난 일 목록 ['jump','land','slideStart','hurt','fall','pickup','dead','finish']
+// 돌려주는 값: 일어난 일 목록 ['jump','land','slideStart','hurt','shield','shieldBreak','fall','pickup','dead','finish']
 export function stepRunner(s, input, dt, c) {
   const ev = [];
   if (s.dead || s.finished) return ev;
@@ -231,6 +232,13 @@ export function stepRunner(s, input, dt, c) {
   }
 
   const hurt = () => {
+    // 쉴드가 있으면 하트 대신 쉴드가 깨지고 잠깐 무적
+    if (s.shield) {
+      s.shield = false;
+      s.inv = INVINCIBLE;
+      ev.push('shieldBreak');
+      return;
+    }
     s.hp -= 1;
     s.inv = INVINCIBLE;
     s.slow = 0.5;
@@ -259,6 +267,10 @@ export function stepRunner(s, input, dt, c) {
       s.got.add(i);
       s.tangerines += 1;
       ev.push('pickup');
+      if (s.tangerines % SHIELD_EVERY === 0 && !s.shield) {
+        s.shield = true;
+        ev.push('shield');
+      }
     }
   }
   if (!s.dead && s.x >= c.length) {

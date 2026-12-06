@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   makeCourse, speedAt, inPit, supportBelow, hitObstacle, newRunner, stepRunner,
-  LENGTH, DISPLAY_LENGTH, displayDist, MAX_HP, JUMP_V, GRAVITY, HANG_Y, PLATFORM_Y, INVINCIBLE,
+  LENGTH, DISPLAY_LENGTH, displayDist, MAX_HP, JUMP_V, GRAVITY, HANG_Y, PLATFORM_Y, INVINCIBLE, SHIELD_EVERY,
 } from '../bosses/harubang/logic.js';
 
 const DT = 1 / 60;
@@ -181,5 +181,64 @@ describe('용암을 피해라: 실제 코스를 끝까지 달릴 수 있다', ()
     const { s } = run(c, 120, auto);
     expect(s.finished).toBe(true);
     expect(s.dead).toBe(false);
+  });
+});
+
+describe('용암을 피해라: 감귤 쉴드', () => {
+  // 감귤 n개를 귤봇 바로 앞 바닥에 깔아 줌
+  const row = (n, from = 4) => Array.from({ length: n }, (_, i) => ({ x: from + i * 0.3, y: 0.6 }));
+  it(`감귤 ${SHIELD_EVERY}개를 모으면 쉴드가 생긴다`, () => {
+    expect(SHIELD_EVERY).toBe(100);
+    const c = empty({ length: 400, tangerines: row(SHIELD_EVERY) });
+    const s = newRunner();
+    const events = [];
+    let before = null;
+    for (let t = 0; t < 6; t += DT) {
+      events.push(...stepRunner(s, {}, DT, c));
+      if (s.tangerines === SHIELD_EVERY - 1 && before === null) before = s.shield;
+    }
+    expect(before).toBe(false);
+    expect(s.tangerines).toBe(SHIELD_EVERY);
+    expect(s.shield).toBe(true);
+    expect(events.filter((e) => e === 'shield').length).toBe(1);
+  });
+  it('쉴드가 있으면 부딪혀도 하트 대신 쉴드만 깨진다', () => {
+    const s = newRunner();
+    s.shield = true;
+    const { events } = run(empty({ blocks: [{ x0: 8, x1: 9, h: 1 }] }), 1.5, () => ({}), s);
+    expect(events).toContain('shieldBreak');
+    expect(events).not.toContain('hurt');
+    expect(s.hp).toBe(MAX_HP);
+    expect(s.shield).toBe(false);
+  });
+  it('쉴드가 깨진 뒤 잠깐은 무적, 그다음엔 다시 하트를 잃는다', () => {
+    const s = newRunner();
+    s.shield = true;
+    const blocks = [{ x0: 8, x1: 9, h: 1 }, { x0: 10, x1: 11, h: 1 }, { x0: 30, x1: 31, h: 1 }];
+    const { events } = run(empty({ blocks }), 4, () => ({}), s);
+    expect(events.filter((e) => e === 'shieldBreak').length).toBe(1);
+    expect(events.filter((e) => e === 'hurt').length).toBe(1);
+    expect(s.hp).toBe(MAX_HP - 1);
+  });
+  it('쉴드가 있으면 용암 구덩이에 빠져도 쉴드만 깨지고 튀어 오른다', () => {
+    const s = newRunner();
+    s.shield = true;
+    const { events } = run(empty({ pits: [{ x0: 8, x1: 11 }] }), 3, () => ({}), s);
+    expect(events).toContain('fall');
+    expect(events).toContain('shieldBreak');
+    expect(s.hp).toBe(MAX_HP);
+    expect(s.y).toBe(0);
+  });
+  it('쉴드는 하나만: 이미 있으면 200개째에 또 생기지 않고, 없으면 다시 생긴다', () => {
+    const c = empty({ length: 400, tangerines: row(SHIELD_EVERY * 2) });
+    const kept = newRunner();
+    const a = run(c, 12, () => ({}), kept);
+    expect(kept.tangerines).toBe(SHIELD_EVERY * 2);
+    expect(a.events.filter((e) => e === 'shield').length).toBe(1);
+    const broke = newRunner();
+    broke.tangerines = SHIELD_EVERY; // 100개를 모았지만 쉴드는 이미 깨짐
+    const b = run(empty({ length: 400, tangerines: row(SHIELD_EVERY) }), 12, () => ({}), broke);
+    expect(b.events.filter((e) => e === 'shield').length).toBe(1);
+    expect(broke.shield).toBe(true);
   });
 });
