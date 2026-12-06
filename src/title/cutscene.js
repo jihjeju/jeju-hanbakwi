@@ -1,0 +1,757 @@
+import * as THREE from 'three';
+import { toy, mesh } from '../shared/engine/materials.js';
+import { Particles } from '../shared/engine/particles.js';
+import { sfx } from '../shared/engine/audio.js';
+import { makeSea } from '../shared/stage.js';
+import { createHero } from '../shared/hero.js';
+import { createHallasan } from './hallasan.js';
+import './cutscene.css';
+
+// GAME START 뒤에 나오는 오프닝 만화 한 페이지.
+// 네모 하나가 사선으로 5칸으로 갈라지고, 칸마다 3D 장면이 차례로 재생됩니다.
+//   ① 악령이 순한 한라산에 씌움  ② 한라산이 화남  ③ 하얀 영혼들이 흩어짐
+//   ④ 친구 귤봇들이 마을에서 도망  ⑤ 주인공 등장
+//
+// 그리는 방법: 칸마다 장면을 렌더 타깃(텍스처)에 그린 뒤, 사선 칸 모양의 면에 붙여 페이지를 만듭니다.
+
+// 칸 모양(페이지 기준 0~1, y 는 아래로). 칸 사이 틈이 흰 여백이 됩니다.
+const PANELS = [
+  [[0, 0], [0.545, 0], [0.47, 0.345], [0, 0.37]],
+  [[0.565, 0], [1, 0], [1, 0.305], [0.49, 0.343]],
+  [[0, 0.39], [0.44, 0.366], [0.53, 0.645], [0, 0.615]],
+  [[0.46, 0.365], [1, 0.325], [1, 0.69], [0.55, 0.647]],
+  [[0, 0.635], [1, 0.71], [1, 1], [0, 1]],
+];
+const CAPTIONS = [
+  '평화롭던 어느 날, 검은 안개를 두른 악령이 한라산에 스며들었어요.',
+  '순하던 한라산이 불같이 화를 내기 시작했어요!',
+  '섬을 지키던 하얀 영혼들은 사방으로 흩어져 버렸고…',
+  '마을의 귤봇 친구들도 허둥지둥 도망쳤어요!',
+  '그때, 한 귤봇이 나타났어요. 흩어진 영혼을 모아 제주를 되찾으러!',
+];
+const DURATION = [5, 4, 4, 4, 5];
+const BORDER = 4; // 칸 테두리 두께(px)
+
+const ease = {
+  out: (k) => 1 - (1 - k) ** 3,
+  inOut: (k) => (k < 0.5 ? 4 * k * k * k : 1 - (-2 * k + 2) ** 3 / 2),
+  back: (k) => 1 + 2.7 * (k - 1) ** 3 + 1.7 * (k - 1) ** 2,
+};
+const clamp01 = (v) => Math.min(1, Math.max(0, v));
+const seg = (t, a, b) => clamp01((t - a) / (b - a));
+
+// ── 칸 하나의 장면 뼈대 ──────────────────────────────
+function gradientTexture() {
+  const c = document.createElement('canvas');
+  c.width = 2;
+  c.height = 256;
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const set = (top, bottom) => {
+    const g = c.getContext('2d');
+    const gr = g.createLinearGradient(0, 0, 0, 256);
+    gr.addColorStop(0, `#${new THREE.Color(top).getHexString()}`);
+    gr.addColorStop(1, `#${new THREE.Color(bottom).getHexString()}`);
+    g.fillStyle = gr;
+    g.fillRect(0, 0, 2, 256);
+    tex.needsUpdate = true;
+  };
+  return { tex, set };
+}
+
+function makePanelScene(env, bg) {
+  const scene = new THREE.Scene();
+  const grad = gradientTexture();
+  grad.set(...bg);
+  scene.background = grad.tex;
+  scene.environment = env;
+  scene.environmentIntensity = 0.45;
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x6a5a5a, 1.1));
+  const sun = new THREE.DirectionalLight(0xfff0dd, 2.2);
+  sun.position.set(5, 10, 8);
+  scene.add(sun);
+  const camera = new THREE.PerspectiveCamera(40, 1.5, 0.1, 300);
+  const particles = new Particles(scene);
+  const c1 = new THREE.Color();
+  const c2 = new THREE.Color();
+  return {
+    scene, camera, particles, sun,
+    setBg: (top, bottom) => grad.set(top, bottom),
+    // 두 하늘색 사이를 섞기
+    lerpBg(a, b, k) {
+      c1.set(a[0]).lerp(new THREE.Color(b[0]), k);
+      c2.set(a[1]).lerp(new THREE.Color(b[1]), k);
+      grad.set(c1, c2);
+    },
+  };
+}
+
+// 검은 안개를 두른 붉은 눈의 악령
+function createSpirit() {
+  const g = new THREE.Group();
+  const dark = new THREE.MeshStandardMaterial({ color: 0x140a1c, emissive: 0x2a0a3a, emissiveIntensity: 0.5, roughness: 0.9 });
+  const core = mesh(new THREE.SphereGeometry(1.1, 32, 20), dark, { cast: false });
+  core.scale.set(1, 1.15, 1);
+  g.add(core);
+  const blobs = [];
+  for (let i = 0; i < 7; i++) {
+    const b = mesh(new THREE.SphereGeometry(0.4 + (i % 3) * 0.15, 16, 12), dark, { cast: false });
+    g.add(b);
+    blobs.push(b);
+  }
+  // 뾰족한 머리 뿔 두 개
+  for (const s of [-1, 1]) {
+    const horn = mesh(new THREE.ConeGeometry(0.28, 0.9, 12), dark, { cast: false });
+    horn.position.set(s * 0.55, 1.15, 0);
+    horn.rotation.z = -s * 0.4;
+    g.add(horn);
+  }
+  const eyeMat = new THREE.MeshBasicMaterial({ color: 0xff2a2a, toneMapped: false });
+  for (const s of [-1, 1]) {
+    const eye = mesh(new THREE.CapsuleGeometry(0.14, 0.3, 6, 12), eyeMat, { cast: false });
+    eye.rotation.z = Math.PI / 2 + s * 0.45;
+    eye.position.set(s * 0.38, 0.25, 0.95);
+    g.add(eye);
+  }
+  return {
+    root: g,
+    update(t) {
+      blobs.forEach((b, i) => {
+        const a = t * (1.5 + i * 0.2) + i;
+        b.position.set(Math.cos(a) * 1.15, Math.sin(a * 1.3) * 0.6 - 0.4, Math.sin(a) * 1.15);
+      });
+      core.scale.set(1 + Math.sin(t * 6) * 0.06, 1.15 + Math.cos(t * 5) * 0.06, 1);
+    },
+  };
+}
+
+// 검은 안개 꼬리(어두운 공이 커졌다가 사라짐)
+function createFog(scene, n = 60) {
+  const mat = new THREE.MeshStandardMaterial({ color: 0x1a0f22, emissive: 0x1a0626, emissiveIntensity: 0.4, roughness: 1, transparent: true, opacity: 0.85, depthWrite: false });
+  const geo = new THREE.SphereGeometry(0.6, 14, 10);
+  const items = Array.from({ length: n }, () => {
+    const m = new THREE.Mesh(geo, mat);
+    m.visible = false;
+    scene.add(m);
+    return { m, life: 0 };
+  });
+  let k = 0;
+  return {
+    emit(p, spread = 0.6) {
+      const it = items[k];
+      k = (k + 1) % n;
+      it.life = 1;
+      it.m.visible = true;
+      it.m.position.set(p.x + (Math.random() - 0.5) * spread, p.y + (Math.random() - 0.5) * spread, p.z + (Math.random() - 0.5) * spread);
+    },
+    update(dt) {
+      for (const it of items) {
+        if (it.life <= 0) continue;
+        it.life -= dt * 0.9;
+        it.m.position.y += dt * 0.4;
+        const s = Math.sin(clamp01(it.life) * Math.PI) * 1.6;
+        it.m.scale.setScalar(Math.max(0.001, s));
+        if (it.life <= 0) it.m.visible = false;
+      }
+    },
+  };
+}
+
+// 하얀 영혼(꼬리 달린 작은 유령)
+function createSoul() {
+  const g = new THREE.Group();
+  const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xdff4ff, emissiveIntensity: 0.9, roughness: 0.3 });
+  const head = mesh(new THREE.SphereGeometry(0.5, 20, 14), mat, { cast: false });
+  const tail = mesh(new THREE.ConeGeometry(0.42, 1.1, 16), mat, { cast: false });
+  tail.rotation.x = Math.PI / 2; // 꼬리는 +z(뒤)로
+  tail.position.z = 0.65;
+  const eyeMat = new THREE.MeshBasicMaterial({ color: 0x223044 });
+  for (const s of [-1, 1]) {
+    const e = mesh(new THREE.SphereGeometry(0.07, 8, 6), eyeMat, { cast: false });
+    e.position.set(s * 0.17, 0.08, -0.46);
+    g.add(e);
+  }
+  g.add(head, tail);
+  return g;
+}
+
+function hexColumn(scene, x, z, h, r, mat, capMat) {
+  const geo = new THREE.CylinderGeometry(1, 1, 1, 6);
+  const c = mesh(geo, mat);
+  c.scale.set(r, h, r);
+  c.position.set(x, h / 2 - 1, z);
+  scene.add(c);
+  const cap = mesh(geo, capMat);
+  cap.scale.set(r * 0.98, 0.06, r * 0.98);
+  cap.position.set(x, h - 1, z);
+  scene.add(cap);
+}
+
+function house(x, z, s = 1) {
+  const g = new THREE.Group();
+  const wall = mesh(new THREE.CylinderGeometry(1.1, 1.15, 1.1, 20), toy(0x7a7380, { rough: 0.6, clearcoat: 0.3 }));
+  wall.position.y = 0.55;
+  const roof = mesh(new THREE.SphereGeometry(1.35, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), toy(0xd8a85a, { rough: 0.7, clearcoat: 0.2 }));
+  roof.position.y = 1.05;
+  roof.scale.y = 0.7;
+  const door = mesh(new THREE.BoxGeometry(0.5, 0.7, 0.1), toy(0x5a3a26));
+  door.position.set(0, 0.35, 1.12);
+  g.add(wall, roof, door);
+  g.position.set(x, 0, z);
+  g.scale.setScalar(s);
+  return g;
+}
+
+// ── 다섯 장면 ────────────────────────────────────────
+function buildPanels(env) {
+  const panels = [];
+
+  // ① 악령이 순한 한라산에 씌움
+  {
+    const P = makePanelScene(env, [0x7ccfff, 0xe0f6ff]);
+    const h = createHallasan({ anger: 0 });
+    h.root.scale.setScalar(0.35);
+    P.scene.add(h.root);
+    const ground = mesh(new THREE.CircleGeometry(40, 48), toy(0x4fa34a, { matte: true }));
+    ground.rotation.x = -Math.PI / 2;
+    ground.position.y = -0.3;
+    P.scene.add(ground);
+    const spirit = createSpirit();
+    P.scene.add(spirit.root);
+    const fog = createFog(P.scene);
+    const top = h.craterTop();
+    const from = new THREE.Vector3(-12, 11, -2);
+    const mid = new THREE.Vector3(-5, 12, 5);
+    const above = top.clone().add(new THREE.Vector3(0, 2.2, 0));
+    const pos = new THREE.Vector3();
+    const curve = new THREE.QuadraticBezierCurve3(from, mid, above);
+    let dived = false;
+    P.camera.position.set(0, 4.6, 15);
+    P.camera.lookAt(0, 5.2, 0);
+    panels.push({
+      ...P,
+      update(dt, t) {
+        h.update(dt, t);
+        spirit.update(t);
+        if (t < 1.8) {
+          curve.getPoint(ease.inOut(t / 1.8), pos);
+          pos.y += Math.sin(t * 5) * 0.4;
+        } else if (t < 3.0) {
+          const a = (t - 1.8) * 5;
+          pos.set(Math.cos(a) * 2.4, above.y - (t - 1.8) * 0.8, Math.sin(a) * 2.4 + top.z);
+        } else if (t < 3.5) {
+          const k = ease.out(seg(t, 3.0, 3.5));
+          pos.lerpVectors(pos.set(0, above.y - 1, top.z), top, k);
+        }
+        if (t < 3.5) {
+          spirit.root.visible = true;
+          spirit.root.position.copy(pos);
+          spirit.root.scale.setScalar(1 - seg(t, 3.0, 3.5) * 0.95);
+          spirit.root.lookAt(P.camera.position);
+          if (Math.random() < 0.8) fog.emit(pos);
+        } else {
+          spirit.root.visible = false;
+          if (!dived) {
+            dived = true;
+            h.possess();
+            h.erupt();
+            P.particles.burst(top, { count: 40, color: [0x1a0f22, 0x3a1a4a, 0xff2a2a], speed: 4, up: 5, life: 1.2, size: 2.2, gravity: 2 });
+            sfx.roar();
+          }
+          if (t < 4.2) fog.emit(top, 1.5);
+        }
+        // 위를 올려다보며 불안해함 → 씌인 뒤엔 살짝 심술궂게
+        h.lookDir(t < 3.5 ? THREE.MathUtils.clamp(pos.x / 8, -1, 1) : 0, t < 3.5 ? 0.9 : 0);
+        h.setAnger(t < 3.5 ? 0 : seg(t, 3.5, 4.5) * 0.3);
+        P.lerpBg([0x7ccfff, 0xe0f6ff], [0x3a2050, 0x9a6a8a], ease.inOut(seg(t, 0.4, 3.2)));
+        fog.update(dt);
+        const shake = t > 3.5 && t < 4.1 ? 0.25 : 0;
+        P.camera.position.set((Math.random() - 0.5) * shake, 4.6 + (Math.random() - 0.5) * shake, 15);
+        P.camera.lookAt(0, 5.2, 0);
+      },
+    });
+  }
+
+  // ② 한라산이 불같이 화냄
+  {
+    const P = makePanelScene(env, [0x3a2050, 0x9a6a8a]);
+    const h = createHallasan({ anger: 0.3 });
+    h.root.scale.setScalar(0.35);
+    P.scene.add(h.root);
+    const balls = [];
+    const ballMat = new THREE.MeshStandardMaterial({ color: 0xff5a00, emissive: 0xff3a00, emissiveIntensity: 3, roughness: 0.5 });
+    for (let i = 0; i < 16; i++) {
+      const b = mesh(new THREE.IcosahedronGeometry(0.35, 2), ballMat, { cast: false });
+      b.visible = false;
+      b.userData = { v: new THREE.Vector3(), alive: false };
+      P.scene.add(b);
+      balls.push(b);
+    }
+    const top = h.craterTop();
+    let next = 1.3;
+    P.camera.position.set(0, 4.6, 12.5);
+    panels.push({
+      ...P,
+      update(dt, t) {
+        const a = ease.out(seg(t, 0.3, 1.3));
+        h.setAnger(0.3 + a * 0.7);
+        h.lookDir(0, 0);
+        if (t >= next) {
+          next = t + 0.85;
+          h.erupt();
+          sfx.boom();
+          P.particles.burst(top, { count: 24, color: [0xffe08a, 0xff8a2a, 0xff3a0a], speed: 2.5, up: 6, life: 1, size: 1.2, gravity: 6 });
+          for (let i = 0; i < 4; i++) {
+            const b = balls.find((x) => !x.userData.alive);
+            if (!b) break;
+            b.position.copy(top);
+            b.userData.v.set((Math.random() - 0.5) * 6, 7 + Math.random() * 3, 1 + Math.random() * 2);
+            b.userData.alive = true;
+            b.visible = true;
+          }
+        }
+        for (const b of balls) {
+          if (!b.userData.alive) continue;
+          b.userData.v.y -= 9 * dt;
+          b.position.addScaledVector(b.userData.v, dt);
+          if (b.position.y < 0) { b.userData.alive = false; b.visible = false; }
+        }
+        h.update(dt, t);
+        P.lerpBg([0x3a2050, 0x9a6a8a], [0xa0180a, 0xff9a3a], a);
+        const shake = t > 0.3 && t < 1.5 ? 0.18 * (1 - seg(t, 0.3, 1.5)) + 0.05 : 0.02;
+        P.camera.position.set((Math.random() - 0.5) * shake, 4.6 + (Math.random() - 0.5) * shake, 12.5);
+        P.camera.lookAt(0, 5.2, 0);
+      },
+    });
+  }
+
+  // ③ 하얀 영혼들이 섬 사방으로 흩어짐
+  {
+    const P = makePanelScene(env, [0x2a6aa0, 0x9ad8f0]);
+    const sea = makeSea({ size: 120, seg: 40, color: 0x12b0e0, emissive: 0x0a5a8a, y: -0.2, amp: 0.15 });
+    P.scene.add(sea);
+    const island = mesh(new THREE.CylinderGeometry(8, 8.6, 1, 48), toy(0x5aa04a, { matte: true }));
+    island.scale.z = 0.62;
+    island.position.y = -0.2;
+    P.scene.add(island);
+    const shore = mesh(new THREE.CylinderGeometry(8.7, 9.1, 0.8, 48), toy(0x3a3640, { flat: true }));
+    shore.scale.z = 0.62;
+    shore.position.y = -0.45;
+    P.scene.add(shore);
+    const h = createHallasan({ anger: 1, trees: false });
+    h.root.scale.setScalar(0.13);
+    h.root.position.y = 0.3;
+    P.scene.add(h.root);
+    const souls = Array.from({ length: 14 }, (_, i) => {
+      const s = createSoul();
+      s.userData.a = (i / 14) * Math.PI * 2 + Math.random() * 0.2;
+      s.userData.delay = Math.random() * 0.4;
+      P.scene.add(s);
+      return s;
+    });
+    let lastCycle = -1;
+    P.camera.position.set(0, 15, 13);
+    P.camera.lookAt(0, 0.5, 0);
+    const prev = new THREE.Vector3();
+    panels.push({
+      ...P,
+      update(dt, t) {
+        sea.update(t);
+        h.update(dt, t);
+        const cycle = Math.floor(t / 4);
+        const ct = t % 4;
+        if (cycle !== lastCycle) {
+          lastCycle = cycle;
+          h.erupt();
+          sfx.whoosh();
+          P.particles.burst(new THREE.Vector3(0, 2.5, 0), { count: 30, color: [0xffffff, 0xdff4ff], speed: 6, up: 6, life: 1, size: 1.2, gravity: 4 });
+        }
+        for (const s of souls) {
+          const k = clamp01((ct - 0.2 - s.userData.delay) / 2.6);
+          const r = 1 + ease.out(k) * 17;
+          const a = s.userData.a + Math.sin(k * 6 + s.userData.a) * 0.08;
+          prev.copy(s.position);
+          s.position.set(Math.cos(a) * r, 2 + Math.sin(k * Math.PI) * 4 + Math.sin(t * 8 + a) * 0.15, Math.sin(a) * r * 0.75);
+          s.scale.setScalar(k <= 0 ? 0.001 : Math.min(1, k * 6) * (1 - seg(k, 0.75, 1)));
+          if (k > 0 && k < 1) s.lookAt(s.position.clone().multiplyScalar(2).sub(prev));
+        }
+      },
+    });
+  }
+
+  // ④ 친구 귤봇들이 마을에서 도망
+  {
+    const P = makePanelScene(env, [0x5a1a2a, 0xff9a4a]);
+    const ground = mesh(new THREE.PlaneGeometry(80, 40), toy(0x6aa84a, { matte: true }));
+    ground.rotation.x = -Math.PI / 2;
+    P.scene.add(ground);
+    const path = mesh(new THREE.PlaneGeometry(80, 2.4), toy(0xc8b08a, { matte: true }));
+    path.rotation.x = -Math.PI / 2;
+    path.position.set(0, 0.01, 0.6);
+    P.scene.add(path);
+    for (const [x, z, s] of [[-6, -3.5, 1.1], [-1.5, -4.2, 1], [3.5, -3.4, 1.15], [8, -4.4, 0.9]]) P.scene.add(house(x, z, s));
+    // 돌담
+    const stone = toy(0x3e3a44, { flat: true, rough: 0.6 });
+    for (let i = 0; i < 24; i++) {
+      const r = mesh(new THREE.DodecahedronGeometry(0.32, 0), stone);
+      r.position.set(-10 + i * 0.85, 0.25 + (i % 2) * 0.12, -1.6);
+      r.rotation.set(i, i * 2, 0);
+      P.scene.add(r);
+    }
+    const h = createHallasan({ anger: 1, trees: false });
+    h.root.scale.setScalar(0.32);
+    h.root.position.set(5, 0, -26);
+    P.scene.add(h.root);
+    const accents = [0x4fc3f7, 0xffd23f, 0x8bc34a, 0xff6f91, 0xb388ff];
+    const friends = accents.map((c, i) => {
+      const f = createHero({ accent: c });
+      f.root.rotation.y = -Math.PI / 2; // 오른쪽(+x)으로 달림
+      f.root.position.set(-9 + i * 3.6, 0, 0.3 + (i % 2) * 0.7);
+      f.root.scale.setScalar(0.95 + (i % 3) * 0.08);
+      f.run(true);
+      f.speed = 3.4 + (i % 3) * 0.5;
+      P.scene.add(f.root);
+      return f;
+    });
+    const balls = [];
+    const ballMat = new THREE.MeshStandardMaterial({ color: 0xff5a00, emissive: 0xff3a00, emissiveIntensity: 3, roughness: 0.5 });
+    for (let i = 0; i < 6; i++) {
+      const b = mesh(new THREE.IcosahedronGeometry(0.4, 2), ballMat, { cast: false });
+      b.visible = false;
+      b.userData = { v: new THREE.Vector3(), alive: false };
+      P.scene.add(b);
+      balls.push(b);
+    }
+    let next = 0.4;
+    P.camera.position.set(0, 2, 10.5);
+    P.camera.lookAt(0, 1.1, -1);
+    panels.push({
+      ...P,
+      update(dt, t) {
+        h.update(dt, t);
+        for (const f of friends) {
+          f.root.position.x += f.speed * dt;
+          if (f.root.position.x > 11) f.root.position.x -= 22;
+          if (Math.random() < dt * 0.8) f.startle();
+          f.update(dt, t + f.speed);
+          if (Math.random() < dt * 2) P.particles.burst(f.root.position.clone().add(new THREE.Vector3(0, 1.5, 0)), { count: 1, color: 0x7fd0ff, speed: 1, up: 2, life: 0.5, size: 0.8 });
+        }
+        if (t >= next) {
+          next = t + 0.9 + Math.random() * 0.6;
+          const b = balls.find((x) => !x.userData.alive);
+          if (b) {
+            b.position.set(-8 + Math.random() * 16, 9, -3 - Math.random() * 3);
+            b.userData.v.set((Math.random() - 0.5) * 2, -2, 0);
+            b.userData.alive = true;
+            b.visible = true;
+          }
+        }
+        for (const b of balls) {
+          if (!b.userData.alive) continue;
+          b.userData.v.y -= 12 * dt;
+          b.position.addScaledVector(b.userData.v, dt);
+          if (b.position.y < 0.2) {
+            b.userData.alive = false;
+            b.visible = false;
+            P.particles.burst(b.position, { count: 14, color: [0xffd27a, 0xff7a1a, 0x5a4a4a], speed: 3, up: 4, life: 0.7, size: 1 });
+          }
+        }
+      },
+    });
+  }
+
+  // ⑤ 주인공 등장
+  {
+    const P = makePanelScene(env, [0x3a5aa0, 0xffb070]);
+    const basalt = toy(0x2e2a33, { flat: true, rough: 0.45, clearcoat: 0.5 });
+    const basaltTop = toy(0x4a4552, { flat: true, rough: 0.5 });
+    // 주인공이 내려설 발판: 가운데가 가장 높고(윗면 y=0) 바깥으로 갈수록 낮아짐
+    for (let q = -4; q <= 4; q++) {
+      for (let r = -1; r <= 1; r++) {
+        const d = Math.abs(q) + Math.abs(r);
+        hexColumn(P.scene, q * 1.5 + (r % 2) * 0.75, r * 1.3, 1 - Math.min(0.8, d * 0.12), 0.86, basalt, basaltTop);
+      }
+    }
+    // 뒤쪽 큰 기둥(주인공을 가리지 않게 멀리, 양옆으로)
+    for (let i = 0; i < 12; i++) {
+      const s = i % 2 ? 1 : -1;
+      hexColumn(P.scene, s * (4.5 + (i % 6) * 1.7), -6 - (i % 3) * 2, 2.5 + (i % 4) * 1.3, 0.85, basalt, basaltTop);
+    }
+    const h = createHallasan({ anger: 1, trees: false });
+    h.root.scale.setScalar(0.4);
+    h.root.position.set(9, -1, -38);
+    P.scene.add(h.root);
+    const hero = createHero();
+    hero.root.rotation.y = Math.PI; // 얼굴이 카메라 쪽으로
+    P.scene.add(hero.root);
+    const beamMat = new THREE.MeshBasicMaterial({ color: 0xfff0b0, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false });
+    const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 1.1, 16, 32, 1, true), beamMat);
+    beam.position.y = 8;
+    P.scene.add(beam);
+    let landed = false;
+    let cheered = false;
+    const camBase = new THREE.Vector3(0, 1.3, 5.4);
+    panels.push({
+      ...P,
+      update(dt, t) {
+        h.update(dt, t);
+        beamMat.opacity = 0.45 * seg(t, 0, 0.6) * (1 - seg(t, 2.0, 2.8));
+        beam.scale.x = beam.scale.z = 0.8 + Math.sin(t * 10) * 0.05;
+        if (t < 1.6 && Math.random() < 0.6) P.particles.burst(new THREE.Vector3((Math.random() - 0.5) * 1.6, 3 + Math.random() * 4, 0), { count: 1, color: [0xfff0b0, 0xffd27a], speed: 0.4, up: 0.2, life: 0.8, size: 0.9, gravity: 1 });
+        const fall = ease.inOut(seg(t, 0.7, 1.5));
+        hero.root.position.y = (1 - fall) * 7 + 0.0;
+        hero.root.rotation.y = Math.PI + (1 - fall) * Math.PI * 2;
+        if (!landed && t >= 1.5) {
+          landed = true;
+          sfx.slam();
+          P.particles.burst(new THREE.Vector3(0, 0.1, 0), { count: 30, color: [0xd8d0d8, 0xb8a8b0, 0xfff0b0], speed: 5, up: 2, life: 0.8, size: 1.4, flat: true });
+        }
+        const squash = landed ? Math.exp(-(t - 1.5) * 6) * Math.cos((t - 1.5) * 18) * 0.3 : 0;
+        hero.root.scale.set(1 + squash * 0.6, 1 - squash, 1 + squash * 0.6);
+        if (!cheered && t >= 2.2) {
+          cheered = true;
+          hero.armsUp(1);
+          sfx.win();
+          P.particles.burst(new THREE.Vector3(0, 1.6, 0), { count: 40, color: [0xffd23f, 0xff8a1f, 0xffffff, 0x7fd6ff], speed: 4, up: 5, life: 1.3, size: 1.2, gravity: 5 });
+        }
+        hero.update(dt, t);
+        const shake = landed && t < 1.8 ? 0.15 : 0;
+        const push = ease.out(seg(t, 1.5, 4.5));
+        P.camera.position.set(camBase.x + (Math.random() - 0.5) * shake, camBase.y + (Math.random() - 0.5) * shake, camBase.z - push * 1.2);
+        P.camera.lookAt(0, 0.9 + push * 0.1, 0);
+      },
+    });
+  }
+
+  return panels;
+}
+
+// ── 만화 페이지 합성 ────────────────────────────────
+function polyGeometry() {
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(12), 3));
+  g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(8), 2));
+  g.setIndex([0, 1, 2, 0, 2, 3]);
+  return g;
+}
+function setQuad(geo, pts, bbox) {
+  const pos = geo.attributes.position;
+  const uv = geo.attributes.uv;
+  pts.forEach(([x, y], i) => {
+    pos.setXYZ(i, x, -y, 0);
+    if (bbox) uv.setXY(i, (x - bbox.x) / bbox.w, 1 - (y - bbox.y) / bbox.h);
+  });
+  pos.needsUpdate = true;
+  uv.needsUpdate = true;
+  geo.computeBoundingSphere();
+}
+// 볼록 다각형을 바깥으로 d 만큼 부풀림(시계 방향, y 아래)
+function offsetPoly(pts, d) {
+  const n = pts.length;
+  return pts.map((p, i) => {
+    const a = pts[(i - 1 + n) % n];
+    const b = pts[(i + 1) % n];
+    const e1 = [p[0] - a[0], p[1] - a[1]];
+    const e2 = [b[0] - p[0], b[1] - p[1]];
+    const l1 = Math.hypot(...e1);
+    const l2 = Math.hypot(...e2);
+    const n1 = [e1[1] / l1, -e1[0] / l1];
+    const n2 = [e2[1] / l2, -e2[0] / l2];
+    const m = [n1[0] + n2[0], n1[1] + n2[1]];
+    const ml = Math.hypot(...m);
+    const k = d / Math.max(0.3, (m[0] / ml) * n1[0] + (m[1] / ml) * n1[1]);
+    return [p[0] + (m[0] / ml) * k, p[1] + (m[1] / ml) * k];
+  });
+}
+
+export function playCutscene(stage, { onDone } = {}) {
+  const { world } = stage;
+  const renderer = world.renderer;
+  const panels = buildPanels(world.scene.environment);
+  const lowEnd = world.low;
+
+  // 합성용 장면(화면 픽셀 좌표, y 는 위로 → 점은 -y 로 넣음)
+  // 모두 transparent 로 두어 renderOrder 순서대로 그려지게 합니다.
+  const comp = new THREE.Scene();
+  const compCam = new THREE.OrthographicCamera(0, 1, 0, -1, -10, 10);
+  const flat = (color, opacity = 1) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthTest: false, depthWrite: false, toneMapped: false, side: THREE.DoubleSide });
+  const backdrop = new THREE.Mesh(polyGeometry(), flat(0x12080e, lowEnd ? 1 : 0.62));
+  const pageBorder = new THREE.Mesh(polyGeometry(), flat(0x1a1420));
+  const page = new THREE.Mesh(polyGeometry(), flat(0xfffaf0));
+  const whole = new THREE.Mesh(polyGeometry(), flat(0x1a1420)); // 갈라지기 전의 큰 네모 테두리
+  const wholeIn = new THREE.Mesh(polyGeometry(), flat(0xfffaf0));
+  [backdrop, pageBorder, page, whole, wholeIn].forEach((m, i) => { m.renderOrder = i; m.frustumCulled = false; comp.add(m); });
+  const views = panels.map((p, i) => {
+    const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: lowEnd ? 0 : 4 });
+    const outline = new THREE.Mesh(polyGeometry(), flat(0x1a1420));
+    const fill = new THREE.Mesh(polyGeometry(), new THREE.MeshBasicMaterial({ color: 0xfffaf0, transparent: true, depthTest: false, depthWrite: false, side: THREE.DoubleSide }));
+    outline.renderOrder = 10 + i * 2;
+    fill.renderOrder = 11 + i * 2;
+    outline.frustumCulled = fill.frustumCulled = false;
+    comp.add(outline, fill);
+    return { rt, outline, fill, bbox: { x: 0, y: 0, w: 1, h: 1 } };
+  });
+
+  // DOM: 말풍선(설명), 외침, 버튼
+  const root = document.createElement('div');
+  root.className = 'comic';
+  root.innerHTML = `
+    ${CAPTIONS.map((c, i) => `<div class="comic-cap" data-i="${i}">${c}</div>`).join('')}
+    <div class="comic-shout">제주를<br/>찾아서!</div>
+    <button class="comic-skip" type="button">건너뛰기 ▶▶</button>
+    <div class="comic-hint">화면을 누르면 다음 장면</div>
+    <button class="comic-go primary" type="button">모험 시작! ▶</button>`;
+  document.body.appendChild(root);
+  const caps = [...root.querySelectorAll('.comic-cap')];
+  const shout = root.querySelector('.comic-shout');
+  const goBtn = root.querySelector('.comic-go');
+  const hint = root.querySelector('.comic-hint');
+
+  let t = 0; // 전체 시간
+  const SPLIT = 0.9; // 큰 네모가 5칸으로 갈라지는 시간
+  let cur = -1; // 지금 재생 중인 칸
+  const startedAt = []; // 칸별 시작 시간
+  let running = true;
+  let finished = false;
+
+  function advance() {
+    if (!running) return;
+    if (cur < 0) return;
+    if (t - startedAt[cur] < 0.4) return;
+    if (cur < panels.length - 1) start(cur + 1);
+    else if (t - startedAt[cur] > 2.4) finish();
+  }
+  function start(i) {
+    cur = i;
+    startedAt[i] = t;
+    caps[i].classList.add('show');
+    sfx.whoosh();
+  }
+  function finish() {
+    if (finished) return;
+    finished = true;
+    running = false;
+    root.classList.add('out');
+    stage.setRender(null);
+    setTimeout(() => root.remove(), 300);
+    for (const v of views) v.rt.dispose();
+    onDone?.();
+  }
+  root.addEventListener('pointerdown', (e) => {
+    if (e.target.closest('button')) return;
+    advance();
+  });
+  root.querySelector('.comic-skip').addEventListener('click', finish);
+  goBtn.addEventListener('click', finish);
+  stage.input.onAction((a) => {
+    if (!running) return;
+    if (a === 'jump' || a === 'confirm' || a === 'punch') advance();
+    if (a === 'pause') finish();
+  });
+
+  // 페이지 배치(화면 크기에 맞춤)
+  function layout() {
+    const W = window.innerWidth;
+    const H = window.innerHeight;
+    const aspect = W >= H ? 1.5 : 0.72;
+    let pw = Math.min(W * 0.94, (H - 40) * aspect);
+    let ph = pw / aspect;
+    if (ph > H - 40) { ph = H - 40; pw = ph * aspect; }
+    const px = (W - pw) / 2;
+    const py = (H - ph) / 2;
+    return { W, H, px, py, pw, ph };
+  }
+
+  function draw(dt) {
+    if (!running) return;
+    t += dt;
+    if (cur < 0 && t >= SPLIT) start(0);
+    if (cur >= 0 && cur < panels.length - 1 && t - startedAt[cur] >= DURATION[cur]) start(cur + 1);
+    const last = cur === panels.length - 1;
+    if (last && t - startedAt[cur] > 2.6) shout.classList.add('show');
+    if (last && t - startedAt[cur] > DURATION[cur]) { goBtn.classList.add('show'); hint.classList.add('hide'); }
+
+    const L = layout();
+    compCam.left = 0; compCam.right = L.W; compCam.top = 0; compCam.bottom = -L.H;
+    compCam.updateProjectionMatrix();
+    setQuad(backdrop.geometry, [[0, 0], [L.W, 0], [L.W, L.H], [0, L.H]]);
+    const pg = [[L.px - 12, L.py - 12], [L.px + L.pw + 12, L.py - 12], [L.px + L.pw + 12, L.py + L.ph + 12], [L.px - 12, L.py + L.ph + 12]];
+    // 갈라지기 전 큰 네모: 처음에 커지며 나타났다가 칸 테두리가 생기며 사라짐
+    const appear = ease.back(seg(t, 0, 0.35));
+    const cx = L.px + L.pw / 2;
+    const cy = L.py + L.ph / 2;
+    const scaleAbout = (pts, s) => pts.map(([x, y]) => [cx + (x - cx) * s, cy + (y - cy) * s]);
+    const big = [[L.px, L.py], [L.px + L.pw, L.py], [L.px + L.pw, L.py + L.ph], [L.px, L.py + L.ph]];
+    setQuad(page.geometry, scaleAbout(pg, appear));
+    setQuad(pageBorder.geometry, scaleAbout(offsetPoly(pg, 4), appear));
+    const wholeOn = t < SPLIT - 0.25;
+    whole.visible = wholeIn.visible = wholeOn;
+    if (wholeOn) {
+      setQuad(whole.geometry, scaleAbout(offsetPoly(big, BORDER), appear));
+      setQuad(wholeIn.geometry, scaleAbout(big, appear));
+    }
+
+    const pr = Math.min(renderer.getPixelRatio(), lowEnd ? 1 : 1.5);
+    panels.forEach((p, i) => {
+      const v = views[i];
+      // 갈라짐: 칸 테두리가 차례로 생김
+      const split = ease.back(seg(t, 0.35 + i * 0.07, 0.6 + i * 0.07));
+      const shown = split > 0;
+      v.outline.visible = v.fill.visible = shown;
+      if (!shown) return;
+      const pts = PANELS[i].map(([x, y]) => [L.px + x * L.pw, L.py + y * L.ph]);
+      const xs = pts.map((q) => q[0]);
+      const ys = pts.map((q) => q[1]);
+      v.bbox.x = Math.min(...xs);
+      v.bbox.y = Math.min(...ys);
+      v.bbox.w = Math.max(...xs) - v.bbox.x;
+      v.bbox.h = Math.max(...ys) - v.bbox.y;
+      // 칸이 시작될 때 톡 튀어나오는 느낌
+      const active = cur >= i;
+      const pop = active ? ease.back(seg(t, startedAt[i], startedAt[i] + 0.35)) : 1;
+      const pcx = xs.reduce((a, b) => a + b) / 4;
+      const pcy = ys.reduce((a, b) => a + b) / 4;
+      const s = (0.9 + 0.1 * split) * (active ? 0.92 + 0.08 * pop : 1);
+      const sp = pts.map(([x, y]) => [pcx + (x - pcx) * s, pcy + (y - pcy) * s]);
+      setQuad(v.outline.geometry, offsetPoly(sp, BORDER));
+      setQuad(v.fill.geometry, sp, v.bbox);
+      if (active) {
+        const w = Math.max(4, Math.round(v.bbox.w * pr));
+        const h = Math.max(4, Math.round(v.bbox.h * pr));
+        if (v.rt.width !== w || v.rt.height !== h) v.rt.setSize(w, h);
+        p.camera.aspect = v.bbox.w / v.bbox.h;
+        p.camera.updateProjectionMatrix();
+        p.update(dt, t - startedAt[i]);
+        p.particles.update(dt);
+        renderer.setRenderTarget(v.rt);
+        renderer.render(p.scene, p.camera);
+        renderer.setRenderTarget(null);
+        if (v.fill.material.map !== v.rt.texture) {
+          v.fill.material.map = v.rt.texture;
+          v.fill.material.color.set(0xffffff);
+          v.fill.material.needsUpdate = true;
+        }
+      }
+      // 말풍선 위치: 칸의 왼쪽 위 꼭짓점 근처
+      const c = caps[i];
+      const [x0, y0] = sp[0];
+      c.style.left = `${x0 + 14}px`;
+      c.style.top = `${y0 + 12}px`;
+      c.style.maxWidth = `${Math.max(130, v.bbox.w * 0.46)}px`;
+    });
+    // 외침: 마지막 칸 오른쪽
+    const p5 = PANELS[4].map(([x, y]) => [L.px + x * L.pw, L.py + y * L.ph]);
+    shout.style.left = `${p5[2][0] - Math.min(260, L.pw * 0.3)}px`;
+    shout.style.top = `${(p5[1][1] + p5[2][1]) / 2 - 40}px`;
+
+    // 배경(첫 화면 장면)을 먼저 그리고 그 위에 페이지를 덮음
+    if (!lowEnd) world.render();
+    const ac = renderer.autoClear;
+    renderer.autoClear = lowEnd;
+    renderer.render(comp, compCam);
+    renderer.autoClear = ac;
+  }
+
+  stage.setRender((dt) => draw(dt));
+  return { finish };
+}

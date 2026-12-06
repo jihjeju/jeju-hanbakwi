@@ -24,6 +24,7 @@ export function createStage({ mood, container = document.getElementById('app') }
   let timeScale = 1;
   let hitstop = 0;
   let shake = 0;
+  let customRender = null;
   const camBase = new THREE.Vector3();
 
   const stage = {
@@ -36,6 +37,8 @@ export function createStage({ mood, container = document.getElementById('app') }
     hitstop(sec = 0.08) { hitstop = Math.max(hitstop, sec); },
     shake(amount = 0.4) { shake = Math.max(shake, amount); },
     setTimeScale(v) { timeScale = v; },
+    // 기본 그리기(world.render) 대신 직접 그리기(예: 만화 컷씬의 칸별 화면). null 이면 원래대로.
+    setRender(fn) { customRender = fn; },
     loop(update) {
       const frame = () => {
         input.poll();
@@ -52,7 +55,8 @@ export function createStage({ mood, container = document.getElementById('app') }
           world.camera.position.y += (Math.random() - 0.5) * shake;
           shake = Math.max(0, shake - raw * 2.5);
         }
-        world.render();
+        if (customRender) customRender(dt, t, raw);
+        else world.render();
         world.camera.position.copy(camBase);
         input.endFrame();
         requestAnimationFrame(frame);

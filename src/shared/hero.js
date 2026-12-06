@@ -10,11 +10,14 @@ import { toy, mesh } from './engine/materials.js';
 //   hero.update(dt, t)          // 숨쉬기·안테나 흔들림
 //   hero.startle()              // 깜짝 놀라 팔을 듦
 //   hero.lookAt(worldPos)       // 고개를 그쪽으로
+//   hero.armsUp(1)              // 두 팔 번쩍(만세) 유지, 0 이면 내림
+//   hero.run(true)              // 허둥지둥 달리기 모션
+//   createHero({ accent: 0x4fc3f7 }) // 귀·신발·배낭 색을 바꾼 친구 귤봇
 
-export function createHero() {
+export function createHero({ accent = 0xff8a1f } = {}) {
   const root = new THREE.Group();
   const white = toy(0xf6f7fa, { rough: 0.25, clearcoat: 1 });
-  const orange = toy(0xff8a1f, { rough: 0.3, clearcoat: 1 });
+  const orange = toy(accent, { rough: 0.3, clearcoat: 1 });
   const dark = toy(0x16182a, { rough: 0.12, clearcoat: 1 });
   const leafMat = toy(0x3fae4a, { rough: 0.35 });
   const eyeMat = new THREE.MeshStandardMaterial({ color: 0xffb347, emissive: 0xff9a1f, emissiveIntensity: 2.2 });
@@ -116,6 +119,9 @@ export function createHero() {
 
   let startle = 0;
   let hop = 0;
+  let up = 0;
+  let upTarget = 0;
+  let running = false;
   const lookTarget = new THREE.Vector3();
   let looking = false;
   const tmp = new THREE.Vector3();
@@ -127,6 +133,12 @@ export function createHero() {
       startle = 1;
       hop = 1;
     },
+    armsUp(v = 1) {
+      upTarget = v;
+    },
+    run(on = true) {
+      running = on;
+    },
     lookAt(worldPos) {
       lookTarget.copy(worldPos);
       looking = true;
@@ -135,14 +147,18 @@ export function createHero() {
       startle = Math.max(0, startle - dt * 1.6);
       hop = Math.max(0, hop - dt * 3.2);
       // 숨쉬기 + 깜짝 점프
+      up += (upTarget - up) * Math.min(1, dt * 8);
       const breathe = Math.sin(t * 2.4) * 0.015;
-      body.position.y = breathe + Math.sin(hop * Math.PI) * 0.22;
+      const stride = running ? Math.abs(Math.sin(t * 14)) * 0.12 : 0;
+      body.position.y = breathe + Math.sin(hop * Math.PI) * 0.22 + stride;
+      body.rotation.x = running ? -0.28 : 0;
       body.scale.set(1 + breathe * 0.6, 1 - breathe * 0.6, 1 + breathe * 0.6);
       // 팔: 평소엔 살랑, 놀라면 번쩍
       for (const a of arms) {
         const idle = a.side * (0.25 + Math.sin(t * 2.4 + a.side) * 0.05);
-        a.g.rotation.z = THREE.MathUtils.lerp(idle, a.side * 2.6, startle);
-        a.g.rotation.x = -startle * 0.4;
+        const raise = Math.max(startle, up);
+        a.g.rotation.z = THREE.MathUtils.lerp(idle, a.side * 2.6, raise) + (up > 0.5 ? Math.sin(t * 6 + a.side) * 0.08 : 0);
+        a.g.rotation.x = -startle * 0.4 + (running ? Math.sin(t * 14 + a.side * 1.6) * 0.9 : 0);
       }
       // 안테나 잎 흔들림
       antenna.rotation.z = Math.sin(t * 5) * 0.12 + startle * Math.sin(t * 30) * 0.3;
