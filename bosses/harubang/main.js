@@ -57,13 +57,15 @@ let cheered = false; // 돌하르방이 돌아왔을 때 만세 했는지
 let jumpPressed = false;
 let slidePressed = false;
 let touchSlide = false;
+const SLIDE_KEYS = ['ArrowDown', 'KeyS', 'KeyJ', 'KeyK', 'KeyX'];
 window.addEventListener('keydown', (e) => {
   if (e.repeat) return;
   if (e.code === 'ArrowUp' || e.code === 'KeyW') jumpPressed = true;
-  if (e.code === 'ArrowDown' || e.code === 'KeyS') slidePressed = true;
+  if (SLIDE_KEYS.includes(e.code)) slidePressed = true;
 });
 // 마우스: 왼쪽 클릭 = 점프, 오른쪽 클릭(누르고 있기) = 슬라이드
 let rightHeld = false;
+const padSlideHeld = () => !!input.pad?.buttons[1]?.pressed || !!input.pad?.buttons[2]?.pressed;
 const canvas = world.renderer.domElement;
 canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 canvas.addEventListener('pointerdown', (e) => {
@@ -79,18 +81,21 @@ window.addEventListener('pointerup', (e) => { if (e.button === 2) rightHeld = fa
 window.addEventListener('blur', () => { rightHeld = false; });
 input.onAction((a) => {
   if (a === 'jump') jumpPressed = true;
-  if (a === 'punch') slidePressed = true; // J·K, 게임패드 X·B, 터치 슬라이드 버튼
+  // 'punch' 는 공용 입력이 캔버스 왼쪽 클릭에도 보냅니다. 이 게임에서 왼쪽 클릭은 점프라서,
+  // 그대로 슬라이드로 받으면 점프할 때마다 슬라이드도 걸려 귤봇이 공으로 변했습니다.
+  // 그래서 'punch' 는 게임패드(X·B)에서 온 것만 슬라이드로 받고, 키·터치는 위아래에서 직접 받습니다.
+  if (a === 'punch' && padSlideHeld()) slidePressed = true;
   if (a === 'pause') togglePause();
   if (a === 'mute') toggleMute();
   if (a === 'confirm' && mode === 'ready') start();
 });
 const slideBtn = document.getElementById('btn-punch');
 slideBtn.textContent = '슬라이드';
-slideBtn.addEventListener('touchstart', () => { touchSlide = true; });
+slideBtn.addEventListener('touchstart', () => { touchSlide = true; slidePressed = true; });
 slideBtn.addEventListener('touchend', () => { touchSlide = false; });
 slideBtn.addEventListener('touchcancel', () => { touchSlide = false; });
 const slideHeld = () => input.keys.has('ArrowDown') || input.keys.has('KeyS') || input.keys.has('KeyJ') || input.keys.has('KeyK')
-  || touchSlide || rightHeld || !!input.pad?.buttons[1]?.pressed || !!input.pad?.buttons[2]?.pressed;
+  || touchSlide || rightHeld || padSlideHeld();
 
 // ── 화면 흐름 ────────────────────────────────────────
 const toSelect = () => { location.href = '../../index.html#select'; };
