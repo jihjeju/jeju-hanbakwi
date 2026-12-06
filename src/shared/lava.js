@@ -11,9 +11,9 @@ function lavaTexture(size = 256) {
   const g = c.getContext('2d');
   // 밝은 용암 바탕
   const bg = g.createLinearGradient(0, 0, size, size);
-  bg.addColorStop(0, '#ff8a10');
-  bg.addColorStop(0.5, '#e83a00');
-  bg.addColorStop(1, '#ff7000');
+  bg.addColorStop(0, '#ffb070');
+  bg.addColorStop(0.5, '#ff7a5a');
+  bg.addColorStop(1, '#ffa060');
   g.fillStyle = bg;
   g.fillRect(0, 0, size, size);
   // 굳은 현무암 껍질 조각(가장자리도 이어지게 9칸에 같이 그림)
@@ -33,7 +33,7 @@ function lavaTexture(size = 256) {
         g.beginPath();
         pts.forEach(([px, py], k) => (k ? g.lineTo : g.moveTo).call(g, x + px + ox, y + py + oy));
         g.closePath();
-        g.fillStyle = rnd() > 0.5 ? '#1a0c0c' : '#2a1210';
+        g.fillStyle = rnd() > 0.5 ? '#6a5470' : '#7c6280'; // 연보랏빛 굳은 껍질
         g.fill();
       }
     }
@@ -77,5 +77,5 @@ export function makeLava({ size = 300, seg = 90, y = -0.5, repeat = 18, amp = 0.
 
 // 빛나는 용암 재질(용암구, 흘러내리는 용암 줄기).
 export function lavaGlow(intensity = 2.5) {
-  return new THREE.MeshStandardMaterial({ color: 0xff5a00, emissive: 0xff3a00, emissiveIntensity: intensity, roughness: 0.5, envMapIntensity: 0.2 });
+  return new THREE.MeshStandardMaterial({ color: 0xff9a70, emissive: 0xff6a4a, emissiveIntensity: intensity * 0.8, roughness: 0.5, envMapIntensity: 0.2 });
 }

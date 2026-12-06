@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 
-// 아스트로봇풍 "반짝이는 장난감" 재질.
+// 아스트로봇풍 장난감 재질을 파스텔 톤에 맞게 부드럽게(반짝임은 은은한 공단 느낌).
 //  - 기본: 매끈한 플라스틱(투명 코팅 + 주변 반사)
 //  - matte: 흙·풀처럼 덜 반짝이는 큰 바닥
 //  - flat: 각진 면(바위, 바다 물결)
@@ -21,10 +21,10 @@ export function toy(color, opts = {}) {
     ? new THREE.MeshStandardMaterial({ ...common, roughness: opts.rough ?? 0.85, metalness: 0 })
     : new THREE.MeshPhysicalMaterial({
         ...common,
-        roughness: opts.rough ?? 0.38,
+        roughness: opts.rough ?? 0.5,
         metalness: opts.metal ?? 0,
-        clearcoat: opts.clearcoat ?? 0.8,
-        clearcoatRoughness: 0.18,
+        clearcoat: opts.clearcoat ?? 0.45,
+        clearcoatRoughness: 0.35,
         sheen: opts.sheen ?? 0,
         sheenColor: new THREE.Color(0xffffff),
       });

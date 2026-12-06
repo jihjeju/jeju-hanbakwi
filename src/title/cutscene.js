@@ -182,9 +182,9 @@ function hexColumn(scene, x, z, h, r, mat, capMat) {
 
 function house(x, z, s = 1) {
   const g = new THREE.Group();
-  const wall = mesh(new THREE.CylinderGeometry(1.1, 1.15, 1.1, 20), toy(0x7a7380, { rough: 0.6, clearcoat: 0.3 }));
+  const wall = mesh(new THREE.CylinderGeometry(1.1, 1.15, 1.1, 20), toy(0xc0b8cc, { rough: 0.6, clearcoat: 0.3 }));
   wall.position.y = 0.55;
-  const roof = mesh(new THREE.SphereGeometry(1.35, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), toy(0xd8a85a, { rough: 0.7, clearcoat: 0.2 }));
+  const roof = mesh(new THREE.SphereGeometry(1.35, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), toy(0xf6c47a, { rough: 0.7, clearcoat: 0.2 }));
   roof.position.y = 1.05;
   roof.scale.y = 0.7;
   const door = mesh(new THREE.BoxGeometry(0.5, 0.7, 0.1), toy(0x5a3a26));
@@ -201,11 +201,11 @@ function buildPanels(env) {
 
   // ① 악령이 순한 한라산에 씌움
   {
-    const P = makePanelScene(env, [0x7ccfff, 0xe0f6ff]);
+    const P = makePanelScene(env, [0x9adcf5, 0xfff0e6]);
     const h = createHallasan({ anger: 0 });
     h.root.scale.setScalar(0.35);
     P.scene.add(h.root);
-    const ground = mesh(new THREE.CircleGeometry(40, 48), toy(0x4fa34a, { matte: true }));
+    const ground = mesh(new THREE.CircleGeometry(40, 48), toy(0x92cc80, { matte: true }));
     ground.rotation.x = -Math.PI / 2;
     ground.position.y = -0.3;
     P.scene.add(ground);
@@ -256,7 +256,7 @@ function buildPanels(env) {
         // 위를 올려다보며 불안해함 → 씌인 뒤엔 살짝 심술궂게
         h.lookDir(t < 3.5 ? THREE.MathUtils.clamp(pos.x / 8, -1, 1) : 0, t < 3.5 ? 0.9 : 0);
         h.setAnger(t < 3.5 ? 0 : seg(t, 3.5, 4.5) * 0.3);
-        P.lerpBg([0x7ccfff, 0xe0f6ff], [0x3a2050, 0x9a6a8a], ease.inOut(seg(t, 0.4, 3.2)));
+        P.lerpBg([0x9adcf5, 0xfff0e6], [0x8a6ab8, 0xf0b0c8], ease.inOut(seg(t, 0.4, 3.2)));
         fog.update(dt);
         const shake = t > 3.5 && t < 4.1 ? 0.25 : 0;
         P.camera.position.set((Math.random() - 0.5) * shake, 4.6 + (Math.random() - 0.5) * shake, 15);
@@ -267,12 +267,12 @@ function buildPanels(env) {
 
   // ② 한라산이 불같이 화냄
   {
-    const P = makePanelScene(env, [0x3a2050, 0x9a6a8a]);
+    const P = makePanelScene(env, [0x8a6ab8, 0xf0b0c8]);
     const h = createHallasan({ anger: 0.3 });
     h.root.scale.setScalar(0.35);
     P.scene.add(h.root);
     const balls = [];
-    const ballMat = new THREE.MeshStandardMaterial({ color: 0xff5a00, emissive: 0xff3a00, emissiveIntensity: 3, roughness: 0.5 });
+    const ballMat = new THREE.MeshStandardMaterial({ color: 0xff9a70, emissive: 0xff6a4a, emissiveIntensity: 2.4, roughness: 0.5 });
     for (let i = 0; i < 16; i++) {
       const b = mesh(new THREE.IcosahedronGeometry(0.35, 2), ballMat, { cast: false });
       b.visible = false;
@@ -310,7 +310,7 @@ function buildPanels(env) {
           if (b.position.y < 0) { b.userData.alive = false; b.visible = false; }
         }
         h.update(dt, t);
-        P.lerpBg([0x3a2050, 0x9a6a8a], [0xa0180a, 0xff9a3a], a);
+        P.lerpBg([0x8a6ab8, 0xf0b0c8], [0xe0707a, 0xffc890], a);
         const shake = t > 0.3 && t < 1.5 ? 0.18 * (1 - seg(t, 0.3, 1.5)) + 0.05 : 0.02;
         P.camera.position.set((Math.random() - 0.5) * shake, 4.6 + (Math.random() - 0.5) * shake, 12.5);
         P.camera.lookAt(0, 5.2, 0);
@@ -320,14 +320,14 @@ function buildPanels(env) {
 
   // ③ 하얀 영혼들이 섬 사방으로 흩어짐
   {
-    const P = makePanelScene(env, [0x2a6aa0, 0x9ad8f0]);
-    const sea = makeSea({ size: 120, seg: 40, color: 0x12b0e0, emissive: 0x0a5a8a, y: -0.2, amp: 0.15 });
+    const P = makePanelScene(env, [0x7ac0e8, 0xd8f4fa]);
+    const sea = makeSea({ size: 120, seg: 40, color: 0x7adcec, emissive: 0x2a8aa8, y: -0.2, amp: 0.15 });
     P.scene.add(sea);
-    const island = mesh(new THREE.CylinderGeometry(8, 8.6, 1, 48), toy(0x5aa04a, { matte: true }));
+    const island = mesh(new THREE.CylinderGeometry(8, 8.6, 1, 48), toy(0x92cc80, { matte: true }));
     island.scale.z = 0.62;
     island.position.y = -0.2;
     P.scene.add(island);
-    const shore = mesh(new THREE.CylinderGeometry(8.7, 9.1, 0.8, 48), toy(0x3a3640, { flat: true }));
+    const shore = mesh(new THREE.CylinderGeometry(8.7, 9.1, 0.8, 48), toy(0x8a80a4, { flat: true }));
     shore.scale.z = 0.62;
     shore.position.y = -0.45;
     P.scene.add(shore);
@@ -374,17 +374,17 @@ function buildPanels(env) {
 
   // ④ 친구 귤봇들이 마을에서 도망
   {
-    const P = makePanelScene(env, [0x5a1a2a, 0xff9a4a]);
-    const ground = mesh(new THREE.PlaneGeometry(80, 40), toy(0x6aa84a, { matte: true }));
+    const P = makePanelScene(env, [0xb87a9a, 0xffc8a8]);
+    const ground = mesh(new THREE.PlaneGeometry(80, 40), toy(0x9ad48a, { matte: true }));
     ground.rotation.x = -Math.PI / 2;
     P.scene.add(ground);
-    const path = mesh(new THREE.PlaneGeometry(9, 40), toy(0xc8b08a, { matte: true })); // 앞뒤로 난 마을 길
+    const path = mesh(new THREE.PlaneGeometry(9, 40), toy(0xf2e0bc, { matte: true })); // 앞뒤로 난 마을 길
     path.rotation.x = -Math.PI / 2;
     path.position.set(0.3, 0.01, -6);
     P.scene.add(path);
     for (const [x, z, s] of [[-7, -4, 1.1], [-6.5, -10, 1], [7, -5, 1.15], [6.8, -11, 0.9], [-7.5, 1, 1], [7.5, 0.5, 1.05]]) P.scene.add(house(x, z, s));
     // 돌담
-    const stone = toy(0x3e3a44, { flat: true, rough: 0.6 });
+    const stone = toy(0x958ab0, { flat: true, rough: 0.6 });
     for (let i = 0; i < 40; i++) {
       const side = i % 2 ? 1 : -1;
       const r = mesh(new THREE.DodecahedronGeometry(0.32, 0), stone);
@@ -412,7 +412,7 @@ function buildPanels(env) {
       return f;
     });
     const balls = [];
-    const ballMat = new THREE.MeshStandardMaterial({ color: 0xff5a00, emissive: 0xff3a00, emissiveIntensity: 3, roughness: 0.5 });
+    const ballMat = new THREE.MeshStandardMaterial({ color: 0xff9a70, emissive: 0xff6a4a, emissiveIntensity: 2.4, roughness: 0.5 });
     for (let i = 0; i < 6; i++) {
       const b = mesh(new THREE.IcosahedronGeometry(0.4, 2), ballMat, { cast: false });
       b.visible = false;
@@ -465,9 +465,9 @@ function buildPanels(env) {
 
   // ⑤ 주인공 등장: 슈퍼히어로 착지
   {
-    const P = makePanelScene(env, [0x2a3a80, 0xff9a5a]);
-    const basalt = toy(0x2e2a33, { flat: true, rough: 0.45, clearcoat: 0.5 });
-    const basaltTop = toy(0x4a4552, { flat: true, rough: 0.5 });
+    const P = makePanelScene(env, [0x8a7ac8, 0xffc0a0]);
+    const basalt = toy(0x7a6e94, { flat: true, rough: 0.55, clearcoat: 0.35 });
+    const basaltTop = toy(0x9a90b4, { flat: true, rough: 0.55 });
     for (let q = -5; q <= 5; q++) {
       for (let r = -2; r <= 1; r++) {
         const d = Math.abs(q) + Math.abs(r);
