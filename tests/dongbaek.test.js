@@ -180,7 +180,7 @@ describe('오름을 오르다: 발판', () => {
     run(lv, s, 2, (st) => ({ held: false }));
     expect(s.sea).toBe(sea);
   });
-  it('떨어지다 바다에 빠지면 뛰었던 발판에서 다시(체력 그대로, 잠긴 쉼터 땅은 못 붙잡음)', () => {
+  it('떨어지다 바다에 빠지면 체력 1, 뛰었던 발판에서 다시(잠긴 쉼터 땅은 못 붙잡음)', () => {
     const lv = tiny([
       { ledge: true }, // 1층 쉼터 땅(바다에 잠김)
       { plats: [{ x: 6, w: 2, kind: 'stone' }] },
@@ -196,8 +196,8 @@ describe('오름을 오르다: 발판', () => {
       return { held: st.t < 0.05 };
     });
     expect(ev).toContain('splash');
-    expect(ev).not.toContain('fall');
-    expect(s.hp).toBe(MAX_HP);
+    expect(ev.filter((e) => e === 'fall').length).toBe(1);
+    expect(s.hp).toBe(MAX_HP - 1);
     expect(s.lane).toBe(4); // 뛰었던 발판 위
     expect(s.air).toBe(false);
     expect(s.x).toBe(9);
