@@ -21,7 +21,7 @@ export const SHARK_LOCK = 1.0; // 상어가 귤봇을 겨누는(락온) 시간
 export const SHARK_V = 10; // 상어가 일자로 돌진하는 빠르기
 export const SHARK_R = 0.55; // 상어 판정 크기
 export const SHOT_V = 7; // 돌고래가 던진 것의 속도
-export const BUBBLE_R = 0.55; // 쉴드가 든 거품 방울 크기(닿으면 쉴드)
+export const BUBBLE_R = 0.55; // 방패가 든 거품 방울 크기(닿으면 체력이 꽉 찼으면 쉴드, 아니면 체력 1칸)
 export const SHOT_R = { abalone: 0.38, urchin: 0.42, cucumber: 0.36 }; // 전복·성게·해삼
 
 // 구간(초)
@@ -118,7 +118,7 @@ export function newSwimmer() {
 }
 
 // input: { flap: 이번에 누름 }
-// 돌려주는 값: 일어난 일 ['flap','edge','hurt','shield','shieldBreak','throw','lock','dash','warn','sweep','phase:<이름>','dead','finish']
+// 돌려주는 값: 일어난 일 ['flap','edge','hurt','heal','shield','shieldBreak','throw','lock','dash','warn','sweep','phase:<이름>','dead','finish']
 export function stepSwim(s, input, dt, lv) {
   const ev = [];
   if (s.dead || s.finished) return ev;
@@ -166,13 +166,18 @@ export function stepSwim(s, input, dt, lv) {
     hurt();
   }
 
-  // 쉴드 거품: 닿으면 쉴드(이미 있으면 그대로)
+  // 방패 거품: 체력이 꽉 찼으면 쉴드, 덜 찼으면 체력 1칸 채움
   (lv.bubbles ?? []).forEach((b, i) => {
     if (s.got.has(i)) return;
     if (Math.hypot(bubbleX(b, t), b.y - s.y) < BUBBLE_R + R) {
       s.got.add(i);
-      s.shield = true;
-      ev.push('shield');
+      if (s.hp < MAX_HP) {
+        s.hp += 1;
+        ev.push('heal');
+      } else {
+        s.shield = true;
+        ev.push('shield');
+      }
     }
   });
 

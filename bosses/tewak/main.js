@@ -37,11 +37,10 @@ if (heroBlob) heroBlob.visible = false;
 // 화면 위: 체력 게이지 5칸, 진행 막대(돌고래·문어 자리 표시, 끝은 검게 물든 테왁)
 const hpEl = document.createElement('div');
 hpEl.className = 'swim-hp';
-hpEl.innerHTML = `<div class="swim-hp-bar" aria-label="체력">${'<i class="swim-hp-cell"></i>'.repeat(MAX_HP)}</div><span class="swim-shield" hidden aria-label="쉴드">🛡️</span>`;
+hpEl.innerHTML = `<div class="swim-hp-bar" aria-label="체력">${'<i class="swim-hp-cell"></i>'.repeat(MAX_HP)}</div>`;
 document.body.appendChild(hpEl);
 const $hpBar = hpEl.querySelector('.swim-hp-bar');
 const $cells = [...hpEl.querySelectorAll('.swim-hp-cell')];
-const $shield = hpEl.querySelector('.swim-shield');
 const info = document.createElement('div');
 info.className = 'swim-info';
 const markAt = (name) => `${(PHASES.find((p) => p.name === name).t0 / END_T) * 100}%`;
@@ -132,7 +131,7 @@ function showReady() {
     sub: '<b>위로</b> Space · ↑ · 클릭 · 화면 터치 — 가만히 있으면 가라앉아요<br/>'
       + '물고기·해파리 사이를 지나고, 돌고래가 던지는 전복·성게·해삼,<br/>'
       + '빨간 조준 뒤 돌진하는 상어, 문어의 다리 휘두르기를 피하세요.<br/>'
-      + '바닥·수면에 닿아도 체력이 깎여요. <b>거품 속 방패</b>에 닿으면 쉴드가 한 번 막아 줘요.',
+      + '바닥·수면에 닿아도 체력이 깎여요.<br/><b>거품 속 방패</b>에 닿으면 체력 1칸, 꽉 찼으면 쉴드가 생겨요.',
     buttons: [
       { label: '헤엄치기 시작!', primary: true, onClick: start },
       { label: '홈', onClick: toSelect },
@@ -174,7 +173,7 @@ function updateInfo() {
   $bot.style.left = `${k * 100}%`;
   $cells.forEach((c, i) => c.classList.toggle('empty', i >= s.hp));
   $hpBar.classList.toggle('low', s.hp <= 2);
-  $shield.hidden = !s.shield;
+  $hpBar.classList.toggle('shielded', s.shield); // 쉴드가 있으면 체력 칸이 파란색
 }
 
 // ── 일어난 일에 맞춘 연출 ────────────────────────────
@@ -206,6 +205,14 @@ function react(events) {
       const p = sea.bubbleAt([...s.got].pop()) ?? at();
       particles.burst(p, { count: 18, color: [0xffffff, 0x8fdcff, 0xdff6ff], speed: 3, up: 1, life: 0.6, size: 1, gravity: -2 });
       shield.on();
+    } else if (e === 'heal') {
+      sfx.heart();
+      const p = sea.bubbleAt([...s.got].pop()) ?? at();
+      particles.burst(p, { count: 18, color: [0xffffff, 0x7dffb0, 0xdff6ff], speed: 3, up: 1, life: 0.6, size: 1, gravity: -2 });
+      const cell = $cells[s.hp - 1];
+      cell?.classList.remove('gain');
+      void cell?.offsetWidth;
+      cell?.classList.add('gain'); // 새로 찬 칸이 톡
     } else if (e === 'shieldBreak') {
       sfx.hurt();
       stage.shake(0.2);

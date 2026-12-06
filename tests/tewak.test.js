@@ -210,7 +210,7 @@ describe('바다 생물을 넘어서: 부딪히기', () => {
   it('돌고래는 위아래로 움직인다', () => {
     expect(dolphinY(32)).not.toBeCloseTo(dolphinY(33), 1);
   });
-  it('쉴드 거품에 닿으면 쉴드가 생기고, 한 번 맞으면 체력 대신 쉴드가 깨짐', () => {
+  it('체력이 꽉 찼을 때 방패 거품에 닿으면 쉴드가 생기고, 한 번 맞으면 체력 대신 쉴드가 깨짐', () => {
     const lv = empty({ bubbles: [{ t: 0, y: 4.5, speed: 8 }] });
     const s = newSwimmer();
     const a = run(lv, 2.5, hover(4.5), s);
@@ -221,6 +221,16 @@ describe('바다 생물을 넘어서: 부딪히기', () => {
     expect(b.events).toContain('shieldBreak');
     expect(s.shield).toBe(false);
     expect(s.hp).toBe(MAX_HP);
+  });
+  it('체력이 덜 찼을 때 방패 거품에 닿으면 쉴드 대신 체력 1칸이 참', () => {
+    const lv = empty({ bubbles: [{ t: 0, y: 4.5, speed: 8 }] });
+    const s = newSwimmer();
+    s.hp = MAX_HP - 2;
+    const { events } = run(lv, 2.5, hover(4.5), s);
+    expect(events).toContain('heal');
+    expect(events).not.toContain('shield');
+    expect(s.hp).toBe(MAX_HP - 1);
+    expect(s.shield).toBe(false);
   });
   it('쉴드 거품을 비켜 가면 쉴드 없음', () => {
     const lv = empty({ bubbles: [{ t: 0, y: 7.5, speed: 8 }] });
@@ -309,7 +319,7 @@ describe('바다 생물을 넘어서: 실제 코스를 끝까지 갈 수 있다'
     expect(events).toContain('phase:dolphin');
     expect(events).toContain('phase:octopus');
     expect(events).toContain('finish');
-    expect(events.filter((e) => e === 'shield').length).toBe(2); // 쉴드 거품 둘 다 먹음
+    expect(events.filter((e) => e === 'shield' || e === 'heal').length).toBe(2); // 방패 거품 둘 다 먹음
     expect(s.hp).toBeGreaterThan(MAX_HP / 2);
   });
 });
