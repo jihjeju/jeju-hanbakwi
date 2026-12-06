@@ -1,0 +1,44 @@
+/* 「감귤을 지켜라」 화면 위 정보 */
+/* 왼쪽 위: 체력 게이지(10칸 눈금) */
+.hp-box {
+  position: fixed; top: 16px; left: 16px; z-index: 4; display: flex; align-items: center; gap: 8px; pointer-events: none;
+  font: 900 18px system-ui, sans-serif; color: #fff3d8; -webkit-text-stroke: 4px var(--ink, #2b2233); paint-order: stroke fill;
+}
+.hp-track {
+  position: relative; width: min(190px, 24vw); height: 20px; border-radius: 999px; overflow: hidden;
+  background: rgba(30, 24, 36, 0.55); border: 3px solid var(--ink, #2b2233);
+}
+.hp-fill, .hp-lag { position: absolute; inset: 0 auto 0 0; width: 100%; border-radius: 999px; transition: width 0.25s ease-out; }
+.hp-lag { background: #fff3d8; transition: width 0.6s ease-in; }
+.hp-fill { background: linear-gradient(180deg, #8ee26a, #4cb84a); }
+.hp-box.low .hp-fill { background: linear-gradient(180deg, #ff8a6a, #e53935); animation: hpBlink 0.6s infinite; }
+.hp-track i { position: absolute; top: 3px; bottom: 3px; width: 2px; margin-left: -1px; background: rgba(43, 34, 51, 0.45); }
+.hp-box.hurt .hp-track { animation: hpShake 0.35s; }
+@keyframes hpBlink { 50% { filter: brightness(1.35); } }
+@keyframes hpShake { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+
+/* 가운데 위: 진행 막대 + 감귤 수 */
+.run-info {
+  position: fixed; top: 14px; left: 50%; transform: translateX(-50%); z-index: 3;
+  width: min(300px, 30vw); display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none;
+}
+.run-progress {
+  position: relative; width: 100%; height: 14px; border-radius: 999px;
+  background: rgba(30, 24, 36, 0.45); border: 3px solid var(--ink, #2b2233);
+}
+.run-fill { position: absolute; inset: 0 auto 0 0; width: 0; border-radius: 999px; background: linear-gradient(90deg, #ffb347, #ff8a1f); }
+.run-bot { position: absolute; top: 50%; transform: translate(-50%, -55%); font-size: 18px; }
+.run-exit {
+  position: absolute; right: -4px; top: 50%; width: 40px; height: 40px; transform: translate(60%, -50%);
+  filter: drop-shadow(1px 0 0 #fff3d8) drop-shadow(-1px 0 0 #fff3d8) drop-shadow(0 1px 0 #fff3d8) drop-shadow(0 -1px 0 #fff3d8);
+}
+.run-nums {
+  display: flex; gap: 22px; font: 900 22px system-ui, sans-serif; color: #fff3d8;
+  -webkit-text-stroke: 4px var(--ink, #2b2233); paint-order: stroke fill;
+}
+/* 하트 대신 게이지를 씀 */
+.hearts { display: none !important; }
+@media (max-width: 640px) {
+  .hp-box { top: 64px; font-size: 15px; }
+  .run-info { width: 52vw; }
+}
