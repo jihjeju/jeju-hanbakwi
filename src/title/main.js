@@ -1,11 +1,11 @@
 import * as THREE from 'three';
-import { createStage, MOODS, makeCloud, makeSea } from '../shared/stage.js';
-import { toy, mesh } from '../shared/engine/materials.js';
+import { createStage, MOODS, makeCloud } from '../shared/stage.js';
+import { mesh } from '../shared/engine/materials.js';
 import { lavaGlow } from '../shared/lava.js';
-import { createHallasan, FACE_Y } from './hallasan.js';
+import { FACE_Y } from './hallasan.js';
+import { buildTitleScene, HERO_POS, MOUNT_Z } from './title-scene.js';
 import { playCutscene } from './cutscene.js';
-import { playFlyToVolcano } from './fly-volcano.js';
-import { createHero } from '../shared/hero.js';
+import { createVolcanoFlight } from './volcano-flight.js';
 import { lowPoly } from './lowpoly.js';
 import { getClear, allCleared } from '../shared/logic/clears.js';
 import { sfx } from '../shared/engine/audio.js';
@@ -14,59 +14,7 @@ import { sfx } from '../shared/engine/audio.js';
 const stage = createStage({ mood: MOODS.volcano });
 const { scene, camera, particles } = stage;
 
-// ── 제주 바다 ──────────────────────────────────────
-const sea = makeSea({ size: 320, seg: 90, color: 0x12b0e0, emissive: 0x0a5a8a, y: -0.4, amp: 0.22 }); // 붉은 노을빛에 묻히지 않게 살짝 자체 발광
-scene.add(sea);
-
-// ── 화난 한라산 ────────────────────────────────────
-const MOUNT_Z = -42;
-const halla = createHallasan({ anger: 1 });
-halla.root.position.set(0, 0, MOUNT_Z);
-scene.add(halla.root);
-
-// ── 주상절리 바위 기둥(육각) ─────────────────────────
-const basalt = toy(0x2e2a33, { flat: true, rough: 0.45, clearcoat: 0.5 });
-const basaltTop = toy(0x45404c, { flat: true, rough: 0.5, clearcoat: 0.4 });
-const hexGeo = new THREE.CylinderGeometry(0.98, 0.98, 1, 6);
-function column(x, z, h, r = 0.9) {
-  const c = mesh(hexGeo, basalt, { receive: true });
-  c.scale.set(r, h, r);
-  c.position.set(x, h / 2 - 0.6, z);
-  scene.add(c);
-  const cap = mesh(hexGeo, basaltTop, { receive: true });
-  cap.scale.set(r * 0.98, 0.08, r * 0.98);
-  cap.position.set(x, h - 0.6, z);
-  scene.add(cap);
-}
-let seed = 3;
-const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-// 주인공이 선 바위: 높이가 비슷한 육각 기둥을 벌집처럼
-const HERO_POS = new THREE.Vector3(-2.3, 1.2, 4.2);
-for (let q = -2; q <= 2; q++) {
-  for (let r = -2; r <= 2; r++) {
-    if (Math.abs(q + r) > 2) continue;
-    const edge = Math.max(Math.abs(q), Math.abs(r), Math.abs(q + r)) === 2;
-    column(HERO_POS.x + 1.7 * (q + r / 2), HERO_POS.z + 1.47 * r, 1.8 - (edge ? Math.round(rnd() * 2) * 0.25 : 0), 1);
-  }
-}
-// 양옆 높은 기둥 숲(화면 테두리)
-for (let i = 0; i < 26; i++) {
-  const side = i % 2 ? 1 : -1;
-  const x = side * (9 + rnd() * 9);
-  const z = -2 - rnd() * 22;
-  column(x, z, 2 + rnd() * 7, 0.8 + rnd() * 0.5);
-}
-// 용암 위 징검돌
-for (const [x, z] of [[1.5, -2], [3.4, -6], [1, -10.5], [4.5, -14], [-3, -12], [6, -20]]) column(x, z, 0.9 + rnd() * 0.4, 1.1);
-
-// ── 주인공 ─────────────────────────────────────────
-const hero = createHero();
-hero.root.position.copy(HERO_POS);
-hero.root.rotation.y = 0.12; // 산 쪽을 바라봄(카메라에는 등이 보임)
-scene.add(hero.root);
-const heroGlow = new THREE.PointLight(0x7fd0ff, 8, 10, 2); // 바다빛이 주인공을 살짝 비춤
-heroGlow.position.set(HERO_POS.x + 1, 0.5, HERO_POS.z - 2.5);
-scene.add(heroGlow);
+const { sea, halla, hero, rnd } = buildTitleScene(scene);
 
 // ── 연기 구름 ──────────────────────────────────────
 const smoke = [];
@@ -253,8 +201,8 @@ selectEl.addEventListener('dragstart', (e) => e.preventDefault());
 
 // ── 다섯째 칸: 악한 기운 · 누르면 귤봇이 화산으로 날아감 ──
 // 마우스를 올리면(터치는 손을 대고 있는 동안) 칸이 부르르 떨리며 보라색 기운(title.css).
-// 누르면 보라 칸이 번쩍 터지며 고르기 화면이 걷히고, 오프닝 만화 마지막 칸처럼 귤봇이
-// 한라산 분화구로 날아가는 짧은 만화 장면(fly-volcano.js)이 나온 뒤 다섯째 칸 페이지로.
+// 누르면 보라 칸이 번쩍 터지며 고르기 화면이 걷히고, 뒤 장면의 귤봇이 오프닝 만화처럼 바로
+// 한라산 분화구로 날아감(volcano-flight.js, 이 화면 그대로) → 다섯째 칸 페이지로.
 const finalSlot = selectEl.querySelector('.final-slot');
 const finalCard = finalSlot?.querySelector('.boss-card');
 if (finalSlot) {
@@ -265,21 +213,23 @@ if (finalSlot) {
   finalSlot.addEventListener('pointercancel', release);
   finalSlot.addEventListener('pointerleave', release);
 }
-let flying = false;
+let flight = null;
 finalCard?.addEventListener('click', (e) => {
   e.preventDefault();
-  if (flying) return;
-  flying = true;
+  if (flight) return;
   const go = () => { location.href = finalCard.href; };
   if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) { go(); return; }
   mode = 'launch';
   selectEl.classList.add('launching');
   finalSlot.classList.add('aura');
-  sfx.whoosh();
-  setTimeout(() => playFlyToVolcano({ onDone: go }), 450);
+  // 이 화면 그대로, 뒤 장면의 귤봇이 바로 화산으로 날아감
+  flight = createVolcanoFlight({
+    hero, from: HERO_POS, crater: CRATER_TOP, halla, particles, camera,
+    shake: (a) => stage.shake(a), onDone: go,
+  });
 });
 // 뒤로 가기로 돌아왔을 때(페이지가 그대로 되살아나면) 처음 상태로
-window.addEventListener('pageshow', (e) => { if (e.persisted && flying) location.reload(); });
+window.addEventListener('pageshow', (e) => { if (e.persisted && flight) location.reload(); });
 
 // 보스 페이지에서 돌아왔을 때(#select) 바로 고르기 화면으로.
 if (location.hash === '#select') {
@@ -330,8 +280,11 @@ stage.loop((dt, t) => {
     if (!highest || b.position.y > highest.position.y) highest = b;
     if (b.position.y < -0.2) landed(b);
   }
-  hero.lookAt(highest ? highest.position : faceTarget);
-  hero.update(dt, t);
+  if (flight) flight.update(dt, t); // 날아가는 동안은 귤봇·카메라를 flight 가 움직임
+  else {
+    hero.lookAt(highest ? highest.position : faceTarget);
+    hero.update(dt, t);
+  }
 
   // 연기: 분화구에서 피어올라 커지며 흩어짐
   for (const c of smoke) {
@@ -358,6 +311,7 @@ stage.loop((dt, t) => {
   }
   emberMesh.instanceMatrix.needsUpdate = true;
 
+  if (flight) return;
   // 카메라: 주인공 등 뒤에서 산을 올려다봄(살짝 흔들리는 핸드헬드 느낌)
   const sel = mode !== 'title';
   camPos.set(
