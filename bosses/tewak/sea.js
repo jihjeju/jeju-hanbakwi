@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { kenney, drawn, plane } from './sprites.js';
-import { H, PHASES, END_T, DOLPHIN_X, gateX, dolphinY } from './logic.js';
+import { H, PHASES, END_T, DOLPHIN_X, BUBBLE_R, gateX, bubbleX, dolphinY } from './logic.js';
 import { jejuTewak } from '../../src/title/treasures.js';
 import { questionSprite } from '../../src/title/comic-style.js';
 import { lowPoly } from '../../src/title/lowpoly.js';
@@ -174,6 +174,15 @@ export function buildSea(scene, level) {
     return { g, grp, parts };
   });
 
+  // ── 쉴드가 든 거품 방울 ─────────────────────────────
+  const shieldBubbles = (level.bubbles ?? []).map((b, i) => {
+    const m = plane(drawn.shieldBubble(), BUBBLE_R * 2.9, BUBBLE_R * 2.9, { depthWrite: false });
+    m.visible = false;
+    m.userData = { b, i };
+    root.add(m);
+    return m;
+  });
+
   // ── 중간보스 회색 돌고래 ───────────────────────────
   const dolphin = plane(drawn.dolphin(), 4.4, 2.2, { depthWrite: false });
   dolphin.visible = false;
@@ -282,6 +291,7 @@ export function buildSea(scene, level) {
     tewakPos: TEWAK_POS,
     reveal() { reveal = 0; tewakRoot.visible = true; },
     lunge() { lungeK = 1; }, // 돌고래가 던질 때 앞으로 움찔
+    bubbleAt(i) { return shieldBubbles[i]?.position.clone(); }, // 먹은 거품 자리(터지는 연출)
     get dolphinMouth() { return v3.set(DOLPHIN_X, dolphin.position.y, 0.3).clone(); },
     reset() {
       scroll = 0;
@@ -327,6 +337,18 @@ export function buildSea(scene, level) {
           if (g.kind === 'fish') m.rotation.z = Math.sin(t * 6 + m.userData.phase) * 0.05;
           else m.scale.y = 1 + Math.sin(t * 4 + m.userData.phase) * 0.06;
         }
+      }
+
+      // 쉴드 거품: 관문처럼 흘러오며 둥실둥실, 먹으면 사라짐
+      for (const m of shieldBubbles) {
+        const { b, i } = m.userData;
+        const x = bubbleX(b, t);
+        m.visible = !s.got.has(i) && x > -9 && x < 19;
+        if (!m.visible) continue;
+        m.position.set(x, b.y + Math.sin(t * 2.4 + i) * 0.12, 0.4);
+        m.rotation.z = Math.sin(t * 1.7 + i) * 0.12;
+        const wob = Math.sin(t * 5 + i) * 0.04;
+        m.scale.set(1 + wob, 1 - wob, 1);
       }
 
       // 돌고래: 들어와서(2초) 위아래로 오가며 던지고, 끝나면 나감

@@ -2,7 +2,7 @@ import * as THREE from 'three';
 
 // 그림(스프라이트) 모음.
 //   kenney(name)        Kenney "Fish Pack"(CC0) 그림 public/models/tewak/<name>.png
-//   drawn.<이름>()       묶음에 없는 것(해파리·돌고래·상어·문어·전복·성게·해삼·거품·조준)을 같은 그림체로 직접 그림
+//   drawn.<이름>()       묶음에 없는 것(해파리·돌고래·상어·문어·전복·성게·해삼·거품·쉴드 거품·조준)을 같은 그림체로 직접 그림
 //   plane(tex, w, h)    그림을 붙인 납작한 판(카메라가 정면에서 보므로 그대로 보임)
 const BASE = new URL(import.meta.env?.DEV ? '/models/tewak/' : '../models/tewak/', import.meta.url);
 const loader = new THREE.TextureLoader();
@@ -162,6 +162,53 @@ export const drawn = {
     g.moveTo(150, 84);
     g.quadraticCurveTo(160, 78, 170, 84);
     g.stroke();
+  })),
+  // 거품 방울에 갇힌 하늘색 방패(닿으면 쉴드)
+  shieldBubble: memo(() => canvasTex(256, 256, (g) => {
+    // 방울 속 옅은 물빛
+    const in_ = g.createRadialGradient(100, 96, 10, 128, 128, 112);
+    in_.addColorStop(0, 'rgba(255,255,255,0.45)');
+    in_.addColorStop(0.7, 'rgba(190,240,255,0.22)');
+    in_.addColorStop(1, 'rgba(140,220,255,0.35)');
+    g.beginPath();
+    g.arc(128, 128, 112, 0, Math.PI * 2);
+    g.fillStyle = in_;
+    g.fill();
+    // 방패: 위는 평평, 아래는 뾰족
+    g.beginPath();
+    g.moveTo(84, 74);
+    g.lineTo(172, 74);
+    g.lineTo(172, 124);
+    g.quadraticCurveTo(170, 168, 128, 196);
+    g.quadraticCurveTo(86, 168, 84, 124);
+    g.closePath();
+    fillStroke(g, '#4fc3ff', 10, '#14558f');
+    g.beginPath();
+    g.moveTo(128, 86);
+    g.lineTo(128, 182);
+    g.moveTo(96, 112);
+    g.lineTo(160, 112);
+    g.lineWidth = 7;
+    g.strokeStyle = 'rgba(255,255,255,0.85)';
+    g.stroke();
+    g.fillStyle = 'rgba(255,255,255,0.6)';
+    g.beginPath();
+    g.ellipse(104, 92, 12, 7, -0.4, 0, Math.PI * 2);
+    g.fill();
+    // 방울 테두리 + 반짝
+    g.beginPath();
+    g.arc(128, 128, 112, 0, Math.PI * 2);
+    g.lineWidth = 9;
+    g.strokeStyle = 'rgba(255,255,255,0.95)';
+    g.stroke();
+    g.lineWidth = 12;
+    g.beginPath();
+    g.arc(128, 128, 88, Math.PI * 1.1, Math.PI * 1.45);
+    g.stroke();
+    g.fillStyle = '#fff';
+    g.beginPath();
+    g.arc(70, 92, 9, 0, Math.PI * 2);
+    g.fill();
   })),
   // 락온 조준(빨간 고리 + 십자)
   reticle: memo(() => canvasTex(128, 128, (g) => {

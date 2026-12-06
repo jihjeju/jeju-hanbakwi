@@ -20,7 +20,8 @@ export const SHARK_START_X = 12.5; // 상어가 나타나는 자리(화면 오�
 export const SHARK_LOCK = 1.0; // 상어가 귤봇을 겨누는(락온) 시간
 export const SHARK_V = 10; // 상어가 일자로 돌진하는 빠르기
 export const SHARK_R = 0.55; // 상어 판정 크기
-export const SHOT_V = 7; // 상어가 던진 것의 속도
+export const SHOT_V = 7; // 돌고래가 던진 것의 속도
+export const BUBBLE_R = 0.55; // 쉴드가 든 거품 방울 크기(닿으면 쉴드)
 export const SHOT_R = { abalone: 0.38, urchin: 0.42, cucumber: 0.36 }; // 전복·성게·해삼
 
 // 구간(초)
@@ -44,10 +45,11 @@ export function phaseAt(t) {
 //   throws: [{ t, kind:'abalone'|'urchin'|'cucumber' }]       돌고래가 던지는 때
 //   sharks: [{ t }]                                           상어가 나타나 겨누기 시작하는 때(SHARK_LOCK 뒤 돌진)
 //   sweeps: [{ t, warn, active, bands:[{ y, h }] }]          문어 다리: t 부터 warn 초 경고, 그다음 active 초 휘두름
+//   bubbles: [{ t, y, speed }]                                쉴드가 든 거품 방울(중간보스 전·후 하나씩, 두 관문 사이로 지나감)
 export function makeLevel({ seed = 11 } = {}) {
   const rnd = mulberry32(seed);
   const between = (a, b) => a + (b - a) * rnd();
-  const lv = { gates: [], throws: [], sweeps: [], sharks: [] };
+  const lv = { gates: [], throws: [], sweeps: [], sharks: [], bubbles: [] };
   const P = Object.fromEntries(PHASES.map((p) => [p.name, p]));
 
   // 상어가 나타나서(겨누기 SHARK_LOCK) 귤봇 줄(x=0)에 닿기까지
@@ -68,6 +70,19 @@ export function makeLevel({ seed = 11 } = {}) {
   };
   wave(P.wave1, { speed: 4.2, gapH: 3.6, every: 2.4, lo: 2.6, hi: 6.4, step: 2.4 });
   wave(P.wave2, { speed: 5.0, gapH: 3.1, every: 2.1, lo: 2.4, hi: 6.6, step: 2.6, sharkEvery: 3 });
+
+  // 쉴드 거품: 구간 가운데쯤, 바로 붙어 있는 두 관문(사이에 상어 없음) 한가운데로 지나가게
+  for (const p of [P.wave1, P.wave2]) {
+    const gs = lv.gates.filter((g) => g.t >= p.t0 && g.t < p.t1);
+    const pass = (g) => g.t + SPAWN_X / g.speed;
+    for (let i = Math.floor(gs.length / 2) - 1; i + 1 < gs.length; i++) {
+      const [a, b] = [gs[i], gs[i + 1]];
+      if (b.t - a.t > 2.5) continue; // 사이가 넓으면 그 자리는 상어 차례
+      const mid = (pass(a) + pass(b)) / 2;
+      lv.bubbles.push({ t: +(mid - SPAWN_X / a.speed).toFixed(3), y: +((a.gapY + b.gapY) / 2).toFixed(3), speed: a.speed });
+      break;
+    }
+  }
 
   const kinds = ['abalone', 'urchin', 'cucumber'];
   let k = Math.floor(rnd() * 3);
@@ -94,15 +109,16 @@ export function makeLevel({ seed = 11 } = {}) {
 }
 
 export const gateX = (g, t) => SPAWN_X - g.speed * (t - g.t);
+export const bubbleX = gateX; // 거품도 관문처럼 흘러옴
 export const dolphinY = (t) => START_Y + 2.6 * Math.sin((t - PHASES[2].t0) * 1.3);
 
 // ── 한 프레임 ────────────────────────────────────────
 export function newSwimmer() {
-  return { t: 0, y: START_Y, vy: 0, hp: MAX_HP, inv: 0, shots: [], sharks: [], dead: false, finished: false };
+  return { t: 0, y: START_Y, vy: 0, hp: MAX_HP, inv: 0, shield: false, got: new Set(), shots: [], sharks: [], dead: false, finished: false };
 }
 
 // input: { flap: 이번에 누름 }
-// 돌려주는 값: 일어난 일 ['flap','edge','hurt','throw','lock','dash','warn','sweep','phase:<이름>','dead','finish']
+// 돌려주는 값: 일어난 일 ['flap','edge','hurt','shield','shieldBreak','throw','lock','dash','warn','sweep','phase:<이름>','dead','finish']
 export function stepSwim(s, input, dt, lv) {
   const ev = [];
   if (s.dead || s.finished) return ev;
@@ -122,6 +138,12 @@ export function stepSwim(s, input, dt, lv) {
 
   const hurt = () => {
     if (s.inv > 0 || s.dead) return;
+    if (s.shield) { // 쉴드가 대신 깨짐(체력 그대로)
+      s.shield = false;
+      s.inv = INVINCIBLE;
+      ev.push('shieldBreak');
+      return;
+    }
     s.hp -= 1;
     s.inv = INVINCIBLE;
     ev.push('hurt');
@@ -143,6 +165,16 @@ export function stepSwim(s, input, dt, lv) {
     ev.push('edge');
     hurt();
   }
+
+  // 쉴드 거품: 닿으면 쉴드(이미 있으면 그대로)
+  (lv.bubbles ?? []).forEach((b, i) => {
+    if (s.got.has(i)) return;
+    if (Math.hypot(bubbleX(b, t), b.y - s.y) < BUBBLE_R + R) {
+      s.got.add(i);
+      s.shield = true;
+      ev.push('shield');
+    }
+  });
 
   // 위아래 해양생물 기둥
   const forgive = R * 0.8;

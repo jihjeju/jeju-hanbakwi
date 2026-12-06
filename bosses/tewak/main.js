@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { createStage } from '../../src/shared/stage.js';
 import { createHud } from '../../src/shared/hud.js';
 import { createCornerButtons } from '../../src/shared/corner.js';
+import { makeShield } from './shield.js';
 import { createHero, preloadHero } from '../../src/shared/hero.js';
 import { sfx, toggleMute } from '../../src/shared/engine/audio.js';
 import { recordClear } from '../../src/shared/logic/clears.js';
@@ -25,18 +26,22 @@ const sea = buildSea(scene, level);
 const hero = createHero();
 hero.root.rotation.order = 'ZYX'; // 오른쪽을 본 뒤(y) 화면 기준으로 기울임(z)
 hero.root.rotation.y = -Math.PI / 2; // 오른쪽(+x)을 봄
-hero.root.scale.setScalar(1.2);
+const HERO_SCALE = 1.2;
+hero.root.scale.setScalar(HERO_SCALE);
 scene.add(hero.root);
+const shield = makeShield(); // 쉴드 거품을 먹으면 허리 둘레를 도는 방패 두 개
+scene.add(shield.root);
 const heroBlob = hero.root.children.find((o) => o.isMesh); // 발밑 그림자(물속에선 숨김)
 if (heroBlob) heroBlob.visible = false;
 
 // 화면 위: 체력 게이지 5칸, 진행 막대(돌고래·문어 자리 표시, 끝은 검게 물든 테왁)
 const hpEl = document.createElement('div');
 hpEl.className = 'swim-hp';
-hpEl.innerHTML = `<div class="swim-hp-bar" aria-label="체력">${'<i class="swim-hp-cell"></i>'.repeat(MAX_HP)}</div>`;
+hpEl.innerHTML = `<div class="swim-hp-bar" aria-label="체력">${'<i class="swim-hp-cell"></i>'.repeat(MAX_HP)}</div><span class="swim-shield" hidden aria-label="쉴드">🛡️</span>`;
 document.body.appendChild(hpEl);
 const $hpBar = hpEl.querySelector('.swim-hp-bar');
 const $cells = [...hpEl.querySelectorAll('.swim-hp-cell')];
+const $shield = hpEl.querySelector('.swim-shield');
 const info = document.createElement('div');
 info.className = 'swim-info';
 const markAt = (name) => `${(PHASES.find((p) => p.name === name).t0 / END_T) * 100}%`;
@@ -78,12 +83,15 @@ const toSelect = () => { location.href = '../../index.html#select'; };
 const corner = createCornerButtons({ onPause: () => togglePause(), onHome: toSelect });
 // 시험용: 주소 뒤에 ?at=70 을 붙이면 70초 지점(문어)부터 시작
 const START_AT = Number(new URLSearchParams(location.search).get('at')) || 0;
+const START_SHIELD = new URLSearchParams(location.search).has('shield'); // 시험용: ?shield=1 이면 쉴드를 들고 시작
 function reset() {
   s = newSwimmer();
   s.t = START_AT;
   endT = 0;
   cheered = false;
   sea.reset();
+  shield.off();
+  if (START_SHIELD) { s.shield = true; shield.on(); }
   hero.armsUp(0);
   hero.root.visible = true;
   hud.hideBoss();
@@ -124,7 +132,7 @@ function showReady() {
     sub: '<b>위로</b> Space · ↑ · 클릭 · 화면 터치 — 가만히 있으면 가라앉아요<br/>'
       + '물고기·해파리 사이를 지나고, 돌고래가 던지는 전복·성게·해삼,<br/>'
       + '빨간 조준 뒤 돌진하는 상어, 문어의 다리 휘두르기를 피하세요.<br/>'
-      + '바닥·수면에 닿아도 체력이 깎여요.',
+      + '바닥·수면에 닿아도 체력이 깎여요. <b>거품 속 방패</b>에 닿으면 쉴드가 한 번 막아 줘요.',
     buttons: [
       { label: '헤엄치기 시작!', primary: true, onClick: start },
       { label: '홈', onClick: toSelect },
@@ -166,6 +174,7 @@ function updateInfo() {
   $bot.style.left = `${k * 100}%`;
   $cells.forEach((c, i) => c.classList.toggle('empty', i >= s.hp));
   $hpBar.classList.toggle('low', s.hp <= 2);
+  $shield.hidden = !s.shield;
 }
 
 // ── 일어난 일에 맞춘 연출 ────────────────────────────
@@ -192,6 +201,15 @@ function react(events) {
       $hpBar.classList.add('hit');
       particles.burst(at(0.3), { count: 14, color: [0xffffff, 0xff8a3a, 0x9ef0ff], speed: 3.5, up: 1.5, life: 0.5, size: 1, gravity: 0 });
       if (s.hp === 2) hud.toast('체력이 얼마 안 남았어요!');
+    } else if (e === 'shield') {
+      sfx.heart();
+      const p = sea.bubbleAt([...s.got].pop()) ?? at();
+      particles.burst(p, { count: 18, color: [0xffffff, 0x8fdcff, 0xdff6ff], speed: 3, up: 1, life: 0.6, size: 1, gravity: -2 });
+      shield.on();
+    } else if (e === 'shieldBreak') {
+      sfx.hurt();
+      stage.shake(0.2);
+      shield.break(particles);
     } else if (e === 'edge') {
       sfx.splash();
       particles.burst(new THREE.Vector3(0, s.y < H / 2 ? 0.1 : H - 0.1, 0.5), { count: 10, color: [0xf0e0b0, 0xffffff], speed: 2.5, up: s.y < H / 2 ? 2 : -2, life: 0.5, size: 1, gravity: 0 });
@@ -213,7 +231,6 @@ function react(events) {
       sfx.roar();
     } else if (e === 'phase:wave2') {
       hud.hideBoss();
-      hud.toast('상어가 노려봐요! 빨간 조준을 피하세요');
     } else if (e === 'phase:octopus') {
       hud.showBoss('문어');
       sfx.roar();
@@ -250,6 +267,9 @@ stage.loop((dt, t) => {
   hero.armsUp(cheered ? 1 : 0);
   hero.root.visible = !(s.inv > 0 && mode === 'play' && Math.floor(t * 14) % 2 === 0);
   hero.update(mode === 'paused' ? 0 : dt, t);
+  // 쉴드: 누운 귤봇 허리 둘레(발 쪽 원점에서 몸 방향으로 0.55 × 크기)
+  const waist = 0.55 * HERO_SCALE;
+  shield.update(mode === 'paused' ? 0 : dt, t, -Math.sin(tilt) * waist, hero.root.position.y + Math.cos(tilt) * waist, tilt, HERO_SCALE * 1.25);
 
   const gameT = mode === 'ending' || mode === 'clear' ? END_T + endT : s.t;
   sea.update(mode === 'paused' ? 0 : dt, gameT, s, mode === 'paused' ? null : particles);

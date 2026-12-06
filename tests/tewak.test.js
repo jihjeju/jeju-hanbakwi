@@ -1,11 +1,11 @@
 import { describe, it, expect } from 'vitest';
 import {
-  makeLevel, newSwimmer, stepSwim, phaseAt, gateX, dolphinY, PHASES, END_T, SHARK_LOCK, SHARK_START_X, SHARK_V,
+  makeLevel, newSwimmer, stepSwim, phaseAt, gateX, bubbleX, dolphinY, BUBBLE_R, PHASES, END_T, SHARK_LOCK, SHARK_START_X, SHARK_V,
   H, R, MAX_HP, INVINCIBLE, FLAP_V, SPAWN_X,
 } from '../bosses/tewak/logic.js';
 
 const DT = 1 / 60;
-const empty = (more = {}) => ({ gates: [], throws: [], sweeps: [], sharks: [], ...more });
+const empty = (more = {}) => ({ gates: [], throws: [], sweeps: [], sharks: [], bubbles: [], ...more });
 // 입력 함수(input(s))로 귤봇을 헤엄치게 하고 일어난 일을 모읍니다.
 function run(level, seconds, input = () => ({}), s = newSwimmer()) {
   const events = [];
@@ -86,6 +86,16 @@ describe('바다 생물을 넘어서: 코스', () => {
       }
       const arriveT = sk.t + SHARK_LOCK + SHARK_START_X / SHARK_V;
       for (const g of lv.gates) expect(Math.abs(g.t + SPAWN_X / g.speed - arriveT)).toBeGreaterThan(1.2);
+    }
+  });
+  it('쉴드 거품은 중간보스 전(첫 구간)과 후(둘째 구간)에 하나씩, 관문 사이로 지나감', () => {
+    expect(lv.bubbles.map((b) => phaseAt(b.t + SPAWN_X / b.speed))).toEqual(['wave1', 'wave2']);
+    for (const b of lv.bubbles) {
+      const passT = b.t + SPAWN_X / b.speed;
+      for (const g of lv.gates) expect(Math.abs(g.t + SPAWN_X / g.speed - passT)).toBeGreaterThan(0.8);
+      for (const k of lv.sharks) expect(Math.abs(k.t + SHARK_LOCK + SHARK_START_X / SHARK_V - passT)).toBeGreaterThan(1.5);
+      expect(b.y).toBeGreaterThan(1.5);
+      expect(b.y).toBeLessThan(H - 1.5);
     }
   });
   it('문어는 문어 구간에만 가로로 다리를 휘두르고, 두 줄일 땐 가운데로 빠질 틈이 있다', () => {
@@ -200,6 +210,25 @@ describe('바다 생물을 넘어서: 부딪히기', () => {
   it('돌고래는 위아래로 움직인다', () => {
     expect(dolphinY(32)).not.toBeCloseTo(dolphinY(33), 1);
   });
+  it('쉴드 거품에 닿으면 쉴드가 생기고, 한 번 맞으면 체력 대신 쉴드가 깨짐', () => {
+    const lv = empty({ bubbles: [{ t: 0, y: 4.5, speed: 8 }] });
+    const s = newSwimmer();
+    const a = run(lv, 2.5, hover(4.5), s);
+    expect(a.events).toContain('shield');
+    expect(s.shield).toBe(true);
+    expect(s.got.size).toBe(1);
+    const b = run(lv, 1.6, () => ({ flap: false }), s); // 가라앉아 바닥에 닿음
+    expect(b.events).toContain('shieldBreak');
+    expect(s.shield).toBe(false);
+    expect(s.hp).toBe(MAX_HP);
+  });
+  it('쉴드 거품을 비켜 가면 쉴드 없음', () => {
+    const lv = empty({ bubbles: [{ t: 0, y: 7.5, speed: 8 }] });
+    const s = newSwimmer();
+    const { events } = run(lv, 2.5, hover(3), s);
+    expect(events).not.toContain('shield');
+    expect(s.shield).toBe(false);
+  });
   it('상어: 나타나 귤봇 높이로 겨누다가(락온) 그 쪽으로 일자 돌진, 가만히 있으면 맞는다', () => {
     const lv = empty({ sharks: [{ t: 0.1 }] });
     const s = newSwimmer();
@@ -246,7 +275,10 @@ describe('바다 생물을 넘어서: 실제 코스를 끝까지 갈 수 있다'
       const shot = s.shots.find((p) => p.x > -0.5);
       const shark = s.sharks.find((k) => k.dashing && k.x > -0.5);
       const g = lv.gates.find((q) => gateX(q, s.t) > -1.2);
-      if (sw) {
+      const bub = lv.bubbles.find((b, i) => !s.got.has(i) && bubbleX(b, s.t) > -0.5 && bubbleX(b, s.t) < 2.5);
+      if (bub && !sw && !shark && !shot) {
+        target = bub.y;
+      } else if (sw) {
         if (sw.bands.length === 2) target = (sw.bands[0].y + sw.bands[1].y) / 2;
         else {
           const b = sw.bands[0];
@@ -277,6 +309,7 @@ describe('바다 생물을 넘어서: 실제 코스를 끝까지 갈 수 있다'
     expect(events).toContain('phase:dolphin');
     expect(events).toContain('phase:octopus');
     expect(events).toContain('finish');
+    expect(events.filter((e) => e === 'shield').length).toBe(2); // 쉴드 거품 둘 다 먹음
     expect(s.hp).toBeGreaterThan(MAX_HP / 2);
   });
 });
