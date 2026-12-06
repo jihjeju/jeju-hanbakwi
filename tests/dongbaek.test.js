@@ -300,11 +300,11 @@ describe('오름을 오르다: 발판', () => {
     expect(isBroken(s, lv, 2)).toBe(false);
     expect(platUnder(s, lv, 2)).toBe(0);
   });
-  it('체력 10, 다 깎이면 끝', () => {
+  it('체력 5, 다 깎이면 끝', () => {
     const lv = tiny([{ plats: [{ x: 0, w: 3, kind: 'wood' }] }]); // 가만히 있으면 3초마다 부서져 떨어짐
     const s = newClimber(lv);
     standOn(s, 1);
-    expect(MAX_HP).toBe(10);
+    expect(MAX_HP).toBe(5);
     run(lv, s, 80, { held: false });
     expect(s.dead).toBe(true);
     expect(s.hp).toBe(0);

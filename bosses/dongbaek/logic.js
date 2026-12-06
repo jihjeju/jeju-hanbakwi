@@ -25,7 +25,7 @@ export const WOOD_TIME = 3; // 나무 발판이 버티는 시간
 export const WOOD_BACK = 3; // 부서진 나무 발판이 다시 생기기까지
 export const MAX_FALL = 26; // 떨어지는 가장 빠른 속도
 export const SEA_GAP = 6; // 바다는 귤봇보다 이만큼 아래를 따라 차오름. 바다에 잠긴 발판은 사라짐
-export const MAX_HP = 10;
+export const MAX_HP = 5;
 export const HEIGHT_M = 182; // 성산일출봉 높이(화면에 m 로 보여 줌)
 
 // 구간: 흙길 평지 → 바다가 보이는 돌 절벽 계단 → 정상
