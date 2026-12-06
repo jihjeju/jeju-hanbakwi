@@ -4,9 +4,11 @@
 //   - 홈:   누르면 onHome() (보통 ../../index.html#select 로)
 // 버튼을 눌러도 키보드 포커스를 가져가지 않아서, 그 뒤 Space·Enter 가 버튼을 다시 누르지 않습니다.
 // 터치 화면의 옛 멈춤 버튼(#btn-pause)은 겹치지 않게 숨깁니다(body.has-corner).
+// 안내 카드의 「홈」 글자 버튼도 같은 검은 집 그림으로 바꿉니다(카드가 바뀔 때마다 자동으로).
 const PAUSE_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1.2"/><rect x="14" y="5" width="4" height="14" rx="1.2"/></svg>';
 const PLAY_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg>';
-const HOME_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11.5 12 4l8.5 7.5"/><path d="M6 10v9.5h4.5v-5h3v5H18V10"/></svg>';
+// 검게 칠한 집 모양(문은 뚫림)
+export const HOME_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2 2.6 11.4a1 1 0 0 0 1.3 1.5L5 12v8a1 1 0 0 0 1 1h4.5v-6h3v6H18a1 1 0 0 0 1-1v-8l1.1.9a1 1 0 0 0 1.3-1.5z"/></svg>';
 
 export function createCornerButtons({ onPause, onHome } = {}) {
   const el = document.createElement('div');
@@ -22,6 +24,19 @@ export function createCornerButtons({ onPause, onHome } = {}) {
     b.addEventListener('pointerdown', (e) => e.preventDefault()); // 포커스 안 가져감
     b.addEventListener('keydown', (e) => e.preventDefault());
   }
+  // 카드의 「홈」 버튼 → 집 그림
+  const iconize = () => {
+    for (const b of document.querySelectorAll('.card-buttons button')) {
+      if (b.textContent.trim() !== '홈') continue;
+      b.innerHTML = HOME_ICON;
+      b.classList.add('icon-home');
+      b.setAttribute('aria-label', '홈');
+      b.title = '홈';
+    }
+  };
+  const box = document.querySelector('.card-buttons');
+  if (box) new MutationObserver(iconize).observe(box, { childList: true });
+  iconize();
   pauseBtn.addEventListener('click', (e) => { e.stopPropagation(); onPause?.(); });
   homeBtn.addEventListener('click', (e) => { e.stopPropagation(); onHome?.(); });
   let shown = false;
