@@ -106,6 +106,30 @@ export class Input {
     const stick = root.querySelector('#stick');
     const knob = root.querySelector('#stick-knob');
     const zone = root.querySelector('#stick-zone');
+    if (stick && knob && zone) this.setupStick(stick, knob, zone);
+    const bind = (sel, action, holdFlag) => {
+      const el = root.querySelector(sel);
+      if (!el) return; // 이 버튼이 없는 페이지(첫 화면 등)
+      el.addEventListener('touchstart', (e) => {
+        this.press(action);
+        if (holdFlag) this[holdFlag] = true;
+        el.classList.add('down');
+        e.preventDefault();
+      }, { passive: false });
+      const up = () => {
+        if (holdFlag) this[holdFlag] = false;
+        el.classList.remove('down');
+      };
+      el.addEventListener('touchend', up);
+      el.addEventListener('touchcancel', up);
+    };
+    bind('#btn-jump', 'jump', 'touchJumpHeld');
+    bind('#btn-punch', 'punch');
+    bind('#btn-pause', 'pause');
+  }
+
+  // 왼쪽 조이스틱(#stick · #stick-knob · #stick-zone 이 있는 페이지만). 없는 페이지에서 setupTouch 가 멈추지 않게 따로 뺌.
+  setupStick(stick, knob, zone) {
     let id = null;
     let ox = 0;
     let oy = 0;
@@ -144,24 +168,5 @@ export class Input {
       for (const t of e.changedTouches) if (t.identifier === id) reset();
     });
     zone.addEventListener('touchcancel', reset);
-
-    const bind = (sel, action, holdFlag) => {
-      const el = root.querySelector(sel);
-      el.addEventListener('touchstart', (e) => {
-        this.press(action);
-        if (holdFlag) this[holdFlag] = true;
-        el.classList.add('down');
-        e.preventDefault();
-      }, { passive: false });
-      const up = () => {
-        if (holdFlag) this[holdFlag] = false;
-        el.classList.remove('down');
-      };
-      el.addEventListener('touchend', up);
-      el.addEventListener('touchcancel', up);
-    };
-    bind('#btn-jump', 'jump', 'touchJumpHeld');
-    bind('#btn-punch', 'punch');
-    bind('#btn-pause', 'pause');
   }
 }
