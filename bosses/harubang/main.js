@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { createStage } from '../../src/shared/stage.js';
 import { createHud } from '../../src/shared/hud.js';
+import { createCornerButtons } from '../../src/shared/corner.js';
 import { createHero, preloadHero } from '../../src/shared/hero.js';
 import { sfx, toggleMute } from '../../src/shared/engine/audio.js';
 import { recordClear } from '../../src/shared/logic/clears.js';
@@ -94,6 +95,8 @@ const slideHeld = () => input.keys.has('ArrowDown') || input.keys.has('KeyS') ||
 
 // ── 화면 흐름 ────────────────────────────────────────
 const toSelect = () => { location.href = '../../index.html#select'; };
+// 오른쪽 위: [멈춤][홈]. 멈춤은 게임 중에만, 홈은 언제나 보스 고르기로
+const corner = createCornerButtons({ onPause: () => togglePause(), onHome: toSelect });
 // 시험용: 주소 뒤에 ?at=120 을 붙이면 120m 지점부터 시작
 const START_AT = Number(new URLSearchParams(location.search).get('at')) || 0;
 const START_SHIELD = new URLSearchParams(location.search).has('shield'); // 시험용: ?shield=1 이면 쉴드를 들고 시작
@@ -129,7 +132,7 @@ function togglePause() {
       sub: `${displayDist(s.x)} M 달렸어요.`,
       buttons: [
         { label: '계속 달리기', primary: true, onClick: start },
-        { label: '← 보스 고르기', onClick: toSelect },
+        { label: '홈', onClick: toSelect },
       ],
     });
   } else if (mode === 'paused') {
@@ -148,7 +151,7 @@ function showReady() {
       + '동굴 끝까지 살아남으세요.',
     buttons: [
       { label: '달리기 시작!', primary: true, onClick: start },
-      { label: '← 보스 고르기', onClick: toSelect },
+      { label: '홈', onClick: toSelect },
     ],
   });
 }
@@ -183,7 +186,7 @@ function finish(won) {
       ]
       : [
         { label: '다시 하기', primary: true, onClick: () => { mode = 'ready'; start(); } },
-        { label: '← 보스 고르기', onClick: toSelect },
+        { label: '홈', onClick: toSelect },
       ],
   });
 }
@@ -253,6 +256,7 @@ reset();
 showReady();
 
 stage.loop((dt, t) => {
+  corner.setPaused(mode === 'paused');
   if (mode === 'play') {
     const before = s.got.size;
     const ev = stepRunner(s, { jump: jumpPressed, slide: slidePressed, slideHeld: slideHeld() }, dt, course);

@@ -43,4 +43,4 @@
 /* 화면 어디를 눌러도 위로 솟음: 조이스틱·펀치 버튼은 필요 없음 */
 #stick-zone, #stick, #btn-punch { display: none !important; }
 /* 보스 이름 막대는 진행 막대 아래로 */
-.hud .boss-bar { margin-top: 30px; }
+.hud .boss-bar { margin-top: 64px; } /* 모서리 버튼(멈춤·홈) 밑 */

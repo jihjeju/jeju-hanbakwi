@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { createStage } from '../../src/shared/stage.js';
 import { createHud } from '../../src/shared/hud.js';
+import { createCornerButtons } from '../../src/shared/corner.js';
 import { createHero, preloadHero } from '../../src/shared/hero.js';
 import { sfx, toggleMute } from '../../src/shared/engine/audio.js';
 import { recordClear } from '../../src/shared/logic/clears.js';
@@ -73,6 +74,8 @@ input.onAction((a) => {
 
 // ── 화면 흐름 ────────────────────────────────────────
 const toSelect = () => { location.href = '../../index.html#select'; };
+// 오른쪽 위: [멈춤][홈]. 멈춤은 게임 중에만, 홈은 언제나 보스 고르기로
+const corner = createCornerButtons({ onPause: () => togglePause(), onHome: toSelect });
 // 시험용: 주소 뒤에 ?at=70 을 붙이면 70초 지점(문어)부터 시작
 const START_AT = Number(new URLSearchParams(location.search).get('at')) || 0;
 function reset() {
@@ -103,7 +106,7 @@ function togglePause() {
       sub: '',
       buttons: [
         { label: '계속 헤엄치기', primary: true, onClick: start },
-        { label: '← 보스 고르기', onClick: toSelect },
+        { label: '홈', onClick: toSelect },
       ],
     });
   } else if (mode === 'paused') {
@@ -121,7 +124,7 @@ function showReady() {
       + '바닥·수면에 닿아도 체력이 깎여요.',
     buttons: [
       { label: '헤엄치기 시작!', primary: true, onClick: start },
-      { label: '← 보스 고르기', onClick: toSelect },
+      { label: '홈', onClick: toSelect },
     ],
   });
 }
@@ -150,7 +153,7 @@ function finish(won) {
       ]
       : [
         { label: '다시 하기', primary: true, onClick: () => { mode = 'ready'; start(); } },
-        { label: '← 보스 고르기', onClick: toSelect },
+        { label: '홈', onClick: toSelect },
       ],
   });
 }
@@ -230,6 +233,7 @@ if (phaseAt(START_AT) === 'dolphin') hud.showBoss('돌고래');
 if (phaseAt(START_AT) === 'octopus') hud.showBoss('문어');
 
 stage.loop((dt, t) => {
+  corner.setPaused(mode === 'paused');
   if (mode === 'play') {
     react(stepSwim(s, { flap: flapPressed }, dt, level));
     bossBar();
