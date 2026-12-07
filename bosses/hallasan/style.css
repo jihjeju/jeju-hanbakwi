@@ -17,3 +17,7 @@
 }
 .gyro-hint { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 5;
   font-weight: 800; color: #fff; text-shadow: 0 2px 0 var(--ink); pointer-events: none; font-size: 15px; }
+/* 한라산 내부: 도착점(🏁)이 위, 밑에서 위로 차오름 */
+.dive-meter.up .dive-fill { top: auto; bottom: 0; background: linear-gradient(#ffd070, #ff7a1a); }
+.dive-meter.up .dive-bot { top: auto; transform: translate(-50%, 50%); }
+.dive-meter.up .dive-goal { bottom: auto; top: -30px; }

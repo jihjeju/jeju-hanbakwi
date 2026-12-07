@@ -16,6 +16,7 @@ const SEG = 12; // 길 한 토막 길이
 const NSEG = 12; // 토막 수(앞으로 약 120 까지 보임)
 const HALF_W = 6.4; // 길 반쪽 너비
 const SHOT_N = 80;
+const ROCK_VIS = 1.4; // 굴러오는 분화구를 그림에서만 크게(판정은 ROCK_R)
 const VS = 9; // 배경 화산 크기
 const VZ = 100; // 배경 화산까지 거리
 const CRATER_Y = FLOOR_Y + VS - 5 + VS * 1.0; // 배경 화산 꼭대기 높이
@@ -119,19 +120,43 @@ export function createInside(scene) {
   g.add(embers);
   const seeds = Array.from({ length: EN }, () => ({ x: (rnd() - 0.5) * 14, z: -rnd() * 80, s: 0.5 + rnd(), ph: rnd() * 12 }));
 
+  // ── 뒷배경: 연한 주황 위로 반투명한 용암이 천천히 흘러내림 ──
+  const flowTex = new THREE.CanvasTexture(lavaFlowCanvas());
+  flowTex.colorSpace = THREE.SRGBColorSpace;
+  flowTex.wrapS = flowTex.wrapT = THREE.RepeatWrapping;
+  flowTex.repeat.set(3, 1);
+  const flowMat = new THREE.MeshBasicMaterial({ map: flowTex, transparent: true, opacity: 0.7, depthWrite: false, fog: false, toneMapped: false });
+  const flowTex2 = flowTex.clone();
+  flowTex2.repeat.set(2, 0.7);
+  const flowMat2 = flowMat.clone();
+  flowMat2.map = flowTex2;
+  flowMat2.opacity = 0.3;
+  const backdrop = new THREE.Group();
+  for (const [m, z] of [[flowMat, 0], [flowMat2, 4]]) {
+    const pl = mesh(new THREE.PlaneGeometry(420, 200), m, { cast: false });
+    pl.position.set(0, 60, z);
+    pl.renderOrder = -1;
+    backdrop.add(pl);
+  }
+  backdrop.position.z = -VZ - 40;
+  g.add(backdrop);
+
   // ── 길 끝에 크게 서 있는 눈알 화산(배경) — 메인화면 한라산처럼 눈·눈썹, 보라·연보라 얼룩, 위에 빛나는 용암 ──
   // 귤봇과 함께 움직여서(늘 같은 거리) 달리는 동안 계속 길 끝에서 내려다봄. 안개에 묻히지 않게 fog 끔.
-  const PURPLE = [new THREE.Color(0x5a2a8a), new THREE.Color(0xb48ae0), new THREE.Color(0x7a46b0)];
+  const LIGHT = new THREE.Color(0xc8a8f0); // 몸통: 연보라
+  const DEEP = new THREE.Color(0x6a32a8); // 윗부분: 보라
   const noFog = (m) => { m.fog = false; return m; };
-  const bodyGeo = new THREE.CylinderGeometry(0.62, 1.55, 2.0, 12, 3).toNonIndexed();
+  const bodyGeo = new THREE.CylinderGeometry(0.62, 1.55, 2.0, 12, 6).toNonIndexed();
   {
     const n = bodyGeo.attributes.position.count;
     const col = new Float32Array(n * 3);
-    const cr = mulberry32(21);
-    for (let i = 0; i < n; i += 6) {
-      // 네모 한 칸(삼각형 둘)씩 보라·연보라를 섞어 칠함
-      const c = PURPLE[Math.floor(cr() * 3)];
-      for (let k = i; k < Math.min(n, i + 6); k++) c.toArray(col, k * 3);
+    const pos = bodyGeo.attributes.position;
+    const c = new THREE.Color();
+    for (let i = 0; i < n; i += 3) {
+      // 삼각형 한 장씩: 위로 갈수록 보라(몸통 연보라 → 윗부분 보라)
+      const y = (pos.getY(i) + pos.getY(i + 1) + pos.getY(i + 2)) / 3; // -1 ~ 1
+      c.copy(LIGHT).lerp(DEEP, THREE.MathUtils.smoothstep(y, 0.1, 0.55));
+      for (let k = i; k < i + 3; k++) c.toArray(col, k * 3);
     }
     bodyGeo.setAttribute('color', new THREE.BufferAttribute(col, 3));
   }
@@ -194,7 +219,7 @@ export function createInside(scene) {
       if (dir < 0) pool.rotation.y = Math.PI;
       ball.add(rim, pool);
     }
-    ball.position.y = FLOOR_Y + ROCK_R;
+    ball.position.y = FLOOR_Y + ROCK_R * ROCK_VIS;
     o.add(ball);
     const cv = document.createElement('canvas');
     cv.width = 128;
@@ -203,7 +228,7 @@ export function createInside(scene) {
     tex.colorSpace = THREE.SRGBColorSpace;
     const label = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, toneMapped: false }));
     label.scale.set(2.4, 1.2, 1);
-    label.position.y = FLOOR_Y + ROCK_R * 2 + 1;
+    label.position.y = FLOOR_Y + ROCK_R * ROCK_VIS * 2 + 1.1;
     label.renderOrder = 5;
     o.add(label);
     o.userData = { ball, cv, tex, label, shown: -1, flash: 0, age: 0 };
@@ -250,7 +275,7 @@ export function createInside(scene) {
     craterWorld: new THREE.Vector3(0, CRATER_Y + 0.5, -VZ).add(ORIGIN),
     // 그 길·거리의 분화구 자리(세상 좌표) — 터지는 효과용
     rockWorld(lane, z) {
-      return out.set(laneX(lane), FLOOR_Y + ROCK_R, -z).add(ORIGIN);
+      return out.set(laneX(lane), FLOOR_Y + ROCK_R * ROCK_VIS, -z).add(ORIGIN);
     },
     flash(id) {
       const o = rocks.get(id);
@@ -265,6 +290,9 @@ export function createInside(scene) {
         segs[i].position.z = z;
       }
       volcano.rotation.z = Math.sin(t * 0.8) * 0.02;
+      flowTex.offset.y = t * 0.035; // 위에서 아래로 흘러내림
+      flowTex2.offset.y = t * 0.022;
+      flowTex2.offset.x = Math.sin(t * 0.2) * 0.05;
       for (const { pupil, base } of volcano.userData.pupils) pupil.position.x = base + THREE.MathUtils.clamp(heroX / 40, -0.08, 0.08);
       glow.intensity = 450 + Math.sin(t * 3.1) * 80 + Math.sin(t * 7.3) * 40;
       for (let i = 0; i < EN; i++) {
@@ -297,13 +325,13 @@ export function createInside(scene) {
         o.position.z = THREE.MathUtils.lerp(-VZ, land, k);
         o.position.y = k < 1 ? THREE.MathUtils.lerp(CRATER_Y - FLOOR_Y - ROCK_R, 0, k) + Math.sin(k * Math.PI) * 10 : 0;
         const { ball } = o.userData;
-        ball.rotation.x += (r.speed * dt) / ROCK_R; // 앞으로 굴러옴
+        ball.rotation.x += (r.speed * dt) / (ROCK_R * ROCK_VIS); // 앞으로 굴러옴
         drawHp(o, r.hp);
         o.userData.flash = Math.max(0, o.userData.flash - dt);
         const pop = 1 + o.userData.flash * 1.4;
         // 멀리서 나타날 땐 작게 시작
         const grow = 0.5 + 0.5 * k;
-        ball.scale.setScalar(pop * grow);
+        ball.scale.setScalar(pop * grow * ROCK_VIS);
         o.userData.label.visible = k >= 1;
         if (o.userData.age - dt <= SPIT_T && o.userData.age > SPIT_T) landed.push(o.position.clone().add(ORIGIN));
       }
@@ -330,4 +358,38 @@ export function createInside(scene) {
       return { spat, landed };
     },
   };
+}
+
+// 반투명 용암 줄기 그림(세로로 이어지게 위·아래가 맞물림)
+function lavaFlowCanvas(w = 256, h = 512) {
+  const cv = document.createElement('canvas');
+  cv.width = w;
+  cv.height = h;
+  const g = cv.getContext('2d');
+  const rnd = mulberry32(9);
+  for (let i = 0; i < 9; i++) {
+    const x0 = rnd() * w;
+    const wid = 10 + rnd() * 26;
+    const amp = 8 + rnd() * 18;
+    const waves = 1 + Math.floor(rnd() * 3); // 정수 번 굽이쳐야 위·아래가 이어짐
+    const ph = rnd() * 6.28;
+    const grad = g.createLinearGradient(x0 - wid, 0, x0 + wid, 0);
+    grad.addColorStop(0, 'rgba(255, 90, 20, 0)');
+    grad.addColorStop(0.35, 'rgba(255, 110, 30, 0.7)');
+    grad.addColorStop(0.5, 'rgba(255, 220, 120, 0.9)');
+    grad.addColorStop(0.65, 'rgba(255, 110, 30, 0.7)');
+    grad.addColorStop(1, 'rgba(255, 90, 20, 0)');
+    g.fillStyle = grad;
+    for (const dx of [-w, 0, w]) {
+      g.save();
+      g.translate(dx, 0);
+      g.beginPath();
+      for (let y = 0; y <= h; y += 8) g.lineTo(x0 + Math.sin((y / h) * Math.PI * 2 * waves + ph) * amp - wid, y);
+      for (let y = h; y >= 0; y -= 8) g.lineTo(x0 + Math.sin((y / h) * Math.PI * 2 * waves + ph) * amp + wid, y);
+      g.closePath();
+      g.fill();
+      g.restore();
+    }
+  }
+  return cv;
 }
