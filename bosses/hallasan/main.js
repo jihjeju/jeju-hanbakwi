@@ -398,7 +398,6 @@ function onFinal() {
   sfx.roar();
   stage.shake(0.8);
   lastSec = 99;
-  hud.toast('최후의 화산폭발! 10초 안에 쓰러뜨려요 — 5초 꾹 누르면 에너지파!', 3200);
 }
 // 마지막 폭발부터 다시
 function retryFinal() {
