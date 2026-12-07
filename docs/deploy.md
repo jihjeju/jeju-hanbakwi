@@ -93,6 +93,7 @@ Redirect URLs 에 없는 주소로는 돌아오지 못합니다. 로그인 뒤 �
 
 4. 웹(Vercel 프로젝트 설정 → Environment Variables)에 `NEXT_PUBLIC_SUPABASE_URL`·`NEXT_PUBLIC_SUPABASE_ANON_KEY`(Project Settings → API 의 anon 키 — 공개 키) 를 넣고 다시 배포합니다. 비밀 키(service_role)는 절대 넣지 않습니다.
 5. 코스 별점 후기 표: SQL Editor 에서 `supabase/migrations/008_course_reviews.sql` 을 실행합니다(안 하면 후기 칸이 "불러오지 못했어요", 목록은 그대로).
+6. 관리자 화면(`/admin`): SQL Editor 에서 `009_admin.sql` 을 실행하고, 서버(api) Vercel 에 `ADMIN_EMAILS`(관리자 구글 이메일, 쉼표로 여러 명)를 넣고 서버를 다시 배포합니다. 그 이메일로 구글 로그인하면 관리자 화면이 열리고, 다른 계정은 서버가 403 으로 막습니다. 자세한 사용법은 `docs/admin-guide.md`.
 
 ## 5. 앱 (Flutter)
 
