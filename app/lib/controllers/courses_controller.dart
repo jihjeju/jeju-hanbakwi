@@ -7,7 +7,7 @@ import '../models/course.dart';
 import '../search_history.dart';
 import 'safe_notifier.dart';
 
-/// 코스 찾기 화면의 상태: 거리 칩 · 난이도 · 정렬 · 검색어 · 개수("더 보기") · 지도에서 고른 코스 · 목록.
+/// 코스 찾기 화면의 상태: 거리 칩 · 난이도 · 정렬 · 검색어 · "더 보기"(cursor) · 지도에서 고른 코스 · 목록.
 /// 웹의 첫 화면(app/page.tsx + useCourseFilters)과 같은 규칙입니다. 위젯을 쓰지 않아 화면 없이 테스트합니다.
 class CoursesController extends ChangeNotifier with SafeNotifier {
   CoursesController({required this.api, SearchHistoryStore? history, List<int> fav = const [], this.locate})
@@ -27,7 +27,9 @@ class CoursesController extends ChangeNotifier with SafeNotifier {
   String difficulty = '';
   String sort = 'near';
   String q = '';
-  int size = listSize;
+
+  /// 한 번에 받는 개수(처음 · "더 보기" 모두). 더 받을 때는 개수를 늘리지 않고 [nextCursor] 로 이어 받습니다.
+  final int size = listSize;
 
   /// 즐겨찾기(♥)한 코스 번호. 서버에 `fav=` 로 넘기면 고른 정렬을 지킨 채 맨 위에 둡니다.
   List<int> fav;
@@ -64,6 +66,12 @@ class CoursesController extends ChangeNotifier with SafeNotifier {
   bool loadingMore = false;
   String? error;
 
+  /// 다음 묶음 자리(서버가 준 값 그대로, 뜻은 풀지 않음). null 이면 끝 → "더 보기" 숨김
+  String? nextCursor;
+
+  /// "더 보기"에 실패했을 때의 안내(받아 둔 목록은 그대로 두고 버튼 위에 보여 줌)
+  String? moreError;
+
   /// 검색 칸 추천용 오름 이름(코스가 지나는 오름). 못 받아도 검색은 됩니다.
   List<String> oreumNames = [];
 
@@ -77,7 +85,7 @@ class CoursesController extends ChangeNotifier with SafeNotifier {
   /// ("더 보기"나 지도에서 코스를 고를 때는 그대로 → 보던 확대 정도 유지)
   int mapFitVersion = 0;
 
-  bool get canMore => picked == null && total > items.length && size < listMax;
+  bool get canMore => picked == null && nextCursor != null;
 
   /// 내 위치 기준인데 가장 가까운 코스도 [nearLimitM] 넘게 멀면 그 코스 (목록 위 "근처에 코스가 없어요" + 길 안내). 아니면 null
   CourseSummary? get nearestFar => usingMyPosition && picked == null ? nearestIfFar(items, (c) => c.awayM) : null;
@@ -121,7 +129,6 @@ class CoursesController extends ChangeNotifier with SafeNotifier {
     if (found != null) {
       sort = 'near';
       q = '';
-      size = listSize;
       picked = null;
       await reload(refitMap: true);
     }
@@ -164,7 +171,7 @@ class CoursesController extends ChangeNotifier with SafeNotifier {
   Future<void> setDifficulty(String value) => _change(() => difficulty = difficulty == value ? '' : value);
   Future<void> setSort(String value) => _change(() => sort = value);
 
-  /// 즐겨찾기가 바뀌면 목록을 다시 받아 ♥ 코스를 맨 위로. 보던 개수("더 보기")와 지도 확대는 그대로 둡니다.
+  /// 즐겨찾기가 바뀌면 목록을 처음부터 다시 받아 ♥ 코스를 맨 위로(순서가 바뀌어 cursor 를 이어 쓸 수 없음). 지도 확대는 그대로.
   /// 지도에서 코스를 고른 동안에는 "가까운 10개" 목록이라 값만 바꿔 두고, "원래 목록으로" 때 반영됩니다.
   Future<void> setFav(List<int> ids) async {
     if (listEquals(ids, fav)) return;
@@ -186,16 +193,16 @@ class CoursesController extends ChangeNotifier with SafeNotifier {
 
   Future<void> _change(void Function() apply) {
     apply();
-    size = listSize;
     picked = null;
     return reload(refitMap: true);
   }
 
-  /// "더 보기": 10개 더
+  /// "더 보기": 같은 조건 + 앞 응답의 nextCursor 로 다음 10개를 이어 붙임.
+  /// 받는 중이면 또 누르지 않음(빠르게 두 번 눌러도 한 번만 받음).
   Future<void> more() async {
-    if (!canMore || loadingMore) return;
-    size += listSize;
+    if (!canMore || loadingMore || loading) return;
     loadingMore = true;
+    moreError = null;
     notifyListeners();
     await _fetchList(keepItems: true);
   }
@@ -230,6 +237,8 @@ class CoursesController extends ChangeNotifier with SafeNotifier {
   Future<void> reload({bool refitMap = false}) async {
     loading = true;
     error = null;
+    moreError = null;
+    loadingMore = false;
     notifyListeners();
     await _fetchList(keepItems: false, refitMap: refitMap);
   }
@@ -237,17 +246,25 @@ class CoursesController extends ChangeNotifier with SafeNotifier {
   Future<void> _fetchList({required bool keepItems, bool refitMap = false}) async {
     final id = ++_requestId;
     try {
-      final page = await api.getCourses(band: band, difficulty: difficulty, sort: sort, lat: lat, lng: lng, q: q, size: size, fav: fav);
+      // 이어 받기는 처음과 같은 조건 그대로 + cursor 만 더함 (조건이 바뀌면 reload 가 cursor 없이 처음부터)
+      final page = await api.getCourses(
+          band: band, difficulty: difficulty, sort: sort, lat: lat, lng: lng, q: q, size: size, fav: fav,
+          cursor: keepItems ? nextCursor : null);
       if (isDisposed || id != _requestId) return;
-      items = page.items;
+      items = keepItems ? appendNew(items, page.items, (c) => c.id) : page.items;
       total = page.total;
       source = page.source;
+      nextCursor = page.nextCursor;
       if (refitMap && items.isNotEmpty) mapFitVersion++;
     } on ApiException catch (e) {
       if (isDisposed || id != _requestId) return;
-      if (!keepItems) items = [];
-      error = e.message;
-      if (keepItems) size -= listSize; // 더 보기에 실패하면 개수를 되돌림
+      if (keepItems) {
+        moreError = e.message; // 받아 둔 목록과 cursor 는 그대로 → "다시 시도"가 같은 자리부터
+      } else {
+        items = [];
+        nextCursor = null;
+        error = e.message;
+      }
     }
     loading = false;
     loadingMore = false;

@@ -39,7 +39,8 @@ class ApiClient {
       : _client = client ?? http.Client(),
         baseUrl = baseUrl ?? Config.apiUrl;
 
-  /// 오름 러닝 코스 목록 `GET /courses` (거리 칩 · 난이도 · 정렬 · 기준 위치 · 검색어 · 개수)
+  /// 오름 러닝 코스 목록 `GET /courses` (거리 칩 · 난이도 · 정렬 · 기준 위치 · 검색어 · 개수 · cursor)
+  /// [cursor]: "더 보기" 때 앞 응답의 nextCursor 를 그대로(처음엔 null). 조건은 첫 묶음과 똑같이 보내야 이어집니다.
   Future<CourseList> getCourses({
     String band = '',
     String difficulty = '',
@@ -51,6 +52,7 @@ class ApiClient {
     int size = 10,
     List<int> ids = const [], // 내 코스: 이 번호의 코스만
     List<int> fav = const [], // 즐겨찾기(♥) 코스 — 서버가 고른 정렬을 지킨 채 맨 위에 둠
+    String? cursor,
   }) async {
     // 비어 있는 조건은 아예 보내지 않습니다.
     final query = <String, String>{
@@ -65,6 +67,7 @@ class ApiClient {
       // 목록·지도·추천은 출입 금지 코스를 빼고 받음. 내 코스(ids)는 표시한 코스를 그대로 보여 줌
       if (ids.isEmpty) 'access': listAccess.join(','),
       'size': '$size',
+      if (cursor != null) 'cursor': cursor,
     };
     return CourseList.fromJson(await _get('/courses', query: query) as Map<String, dynamic>);
   }

@@ -47,7 +47,11 @@ void main() {
     expect(find.textContaining('출발점까지 제주시청에서'), findsWidgets);
     await tester.tap(find.textContaining('더 보기'));
     await tester.pump(const Duration(milliseconds: 100));
-    expect(api.calls.last, containsPair('size', 20));
+    // 개수를 늘려 다시 받지 않고, 같은 개수 + 앞 응답의 cursor 로 다음 묶음을 이어 받음
+    expect(api.calls.last, containsPair('size', 10));
+    expect(api.calls.last, containsPair('cursor', '10'));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.textContaining('더 보기'), findsNothing); // 12개를 다 받으면 버튼이 사라짐
   });
 
   testWidgets('코스 찾기: 검색칸이 오늘 추천 카드보다 위 (웹과 같은 순서)', (tester) async {

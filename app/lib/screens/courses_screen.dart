@@ -185,12 +185,23 @@ class _CoursesScreenState extends State<CoursesScreen> {
                       ),
                       const SizedBox(height: 10),
                     ],
+                  // "더 보기"에 실패하면 받아 둔 목록은 두고 안내 + 같은 자리부터 다시 시도
+                  if (c.moreError != null)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Text('다음 코스를 불러오지 못했어요. ${c.moreError}',
+                          textAlign: TextAlign.center, style: TextStyle(fontSize: 13, color: AppColors.muted)),
+                    ),
                   if (c.canMore)
                     OutlinedButton.icon(
                       onPressed: c.loadingMore ? null : c.more,
                       icon: const Icon(Icons.expand_more),
                       label: Text(
-                        c.loadingMore ? '불러오는 중...' : '더 보기 (${(c.total - c.items.length).clamp(0, listSize)}개 더)',
+                        c.loadingMore
+                            ? '불러오는 중...'
+                            : c.moreError != null
+                            ? '다시 시도'
+                            : '더 보기 (${(c.total - c.items.length).clamp(0, listSize)}개 더)',
                       ),
                     ),
                   const SizedBox(height: 12),

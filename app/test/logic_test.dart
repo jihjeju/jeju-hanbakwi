@@ -8,6 +8,18 @@ import 'support.dart';
 
 /// 계산(순수 함수) — 웹 web/src/lib/*.test.ts 와 같은 기대값입니다(웹과 앱이 같은 결과를 내야 함).
 void main() {
+  test('appendNew: 더 보기 묶음을 붙이되 같은 번호는 한 번만', () {
+    expect(appendNew([1, 2], [3, 4], (x) => x), [1, 2, 3, 4]);
+    expect(appendNew([1, 2], [2, 3, 3], (x) => x), [1, 2, 3]);
+    expect(appendNew(<int>[], [5], (x) => x), [5]);
+  });
+
+  test('CourseList: next_cursor 를 글자 그대로, 없으면(옛 서버) null', () {
+    final page = CourseList.fromJson({'items': [], 'total': 0, 'source': '', 'next_cursor': '20'});
+    expect(page.nextCursor, '20');
+    expect(CourseList.fromJson({'items': [], 'total': 0}).nextCursor, isNull);
+  });
+
   group('글자 만들기 (format.dart)', () {
     test('거리 · 시간 · 출발점까지', () {
       expect(formatDistance(950), '950m');

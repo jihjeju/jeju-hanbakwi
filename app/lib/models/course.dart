@@ -159,11 +159,14 @@ class CourseList {
   final List<CourseSummary> items;
   final int total;
   final String source; // 출처 표시 글 (화면에 꼭 보여 줌)
-  const CourseList({required this.items, required this.total, required this.source});
+  /// "더 보기" 때 그대로 cursor 로 보낼 값(뜻은 풀지 않음). 끝이면 null — 옛 서버도 없어서 null(더 보기 숨김)
+  final String? nextCursor;
+  const CourseList({required this.items, required this.total, required this.source, this.nextCursor});
 
   factory CourseList.fromJson(Map<String, dynamic> j) => CourseList(
     items: [for (final c in (j['items'] as List)) CourseSummary.fromJson(c as Map<String, dynamic>)],
     total: j['total'] as int,
     source: j['source'] as String? ?? '',
+    nextCursor: j['next_cursor'] as String?,
   );
 }

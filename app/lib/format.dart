@@ -7,6 +7,13 @@ const int listSize = 10;
 /// "더 보기" 로 늘릴 수 있는 최대 개수 (서버 /courses 의 size 최대와 같음)
 const int listMax = 200;
 
+/// "더 보기"로 받은 묶음을 붙입니다. 이미 있는 번호(id)는 다시 붙이지 않습니다(같은 묶음이 두 번 와도 겹치지 않게).
+/// 웹 lib/cursorList.ts 의 appendPage 와 같은 규칙입니다.
+List<T> appendNew<T>(List<T> items, List<T> page, Object Function(T) idOf) {
+  final seen = {for (final x in items) idOf(x)};
+  return [...items, ...page.where((x) => seen.add(idOf(x)))];
+}
+
 /// 거리 칩. value 는 서버 /courses 의 band 값과 같습니다.
 const bands = [
   (value: '', label: '전체'),

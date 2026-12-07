@@ -19,6 +19,68 @@ void main() {
       expect(api.calls.last, containsPair('lat', 33.4996));
     });
 
+    test('더 보기(cursor): 처음엔 cursor 없이, 다음은 받은 nextCursor 그대로 + 같은 조건, 끝이면 숨김', () async {
+      final api = FakeApi(courses: [for (var i = 1; i <= 25; i++) course(id: i)]);
+      final c = CoursesController(api: api);
+      await c.setBand('3-5');
+      expect(api.calls.last['cursor'], isNull);
+      expect(c.nextCursor, '10');
+      await c.more();
+      expect(api.calls.last, containsPair('cursor', '10'));
+      expect(api.calls.last, containsPair('band', '3-5')); // 이어 받기에도 같은 조건
+      await c.more();
+      expect(c.items.length, 25);
+      expect(c.items.map((x) => x.id).toSet().length, 25); // 겹침·빠짐 없음
+      expect(c.nextCursor, isNull);
+      expect(c.canMore, isFalse);
+      final before = api.calls.length;
+      await c.more(); // 끝이면 더 부르지 않음
+      expect(api.calls.length, before);
+    });
+
+    test('더 보기를 빠르게 두 번 눌러도 한 번만 받고 겹치지 않음', () async {
+      final api = FakeApi(courses: [for (var i = 1; i <= 25; i++) course(id: i)]);
+      final c = CoursesController(api: api);
+      await c.reload();
+      final before = api.calls.length;
+      await Future.wait([c.more(), c.more()]);
+      expect(api.calls.length, before + 1);
+      expect(c.items.length, 20);
+      expect(c.items.map((x) => x.id).toSet().length, 20);
+    });
+
+    test('조건·즐겨찾기를 바꾸면 받은 목록과 cursor 를 버리고 처음부터', () async {
+      final api = FakeApi(courses: [for (var i = 1; i <= 25; i++) course(id: i)]);
+      final c = CoursesController(api: api);
+      await c.reload();
+      await c.more();
+      await c.search('새별');
+      expect(api.calls.last['cursor'], isNull);
+      expect(c.items.length, 10);
+      await c.more();
+      expect(api.calls.last, containsPair('q', '새별'));
+      await c.setFav([25]);
+      expect(api.calls.last['cursor'], isNull);
+      expect(c.items.first.id, 25);
+      expect(c.items.length, 10);
+    });
+
+    test('더 보기 실패: 받아 둔 목록·cursor 는 두고 안내, 다시 누르면 같은 자리부터', () async {
+      final api = FakeApi(courses: [for (var i = 1; i <= 25; i++) course(id: i)]);
+      final c = CoursesController(api: api);
+      await c.reload();
+      api.fail = true;
+      await c.more();
+      expect(c.items.length, 10);
+      expect(c.moreError, contains('서버에 연결할 수 없어요'));
+      expect(c.canMore, isTrue);
+      api.fail = false;
+      await c.more();
+      expect(api.calls.last, containsPair('cursor', '10'));
+      expect(c.items.length, 20);
+      expect(c.moreError, isNull);
+    });
+
     test('더 보기: 10개씩, 조건을 바꾸면 처음 10개로', () async {
       final api = FakeApi(courses: [for (var i = 1; i <= 25; i++) course(id: i)]);
       final c = CoursesController(api: api);

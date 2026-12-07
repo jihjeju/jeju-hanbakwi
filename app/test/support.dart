@@ -94,8 +94,9 @@ class FakeApi extends ApiClient {
     int size = 10,
     List<int> ids = const [],
     List<int> fav = const [],
+    String? cursor,
   }) async {
-    calls.add({'band': band, 'difficulty': difficulty, 'sort': sort, 'lat': lat, 'lng': lng, 'q': q, 'oreumId': oreumId, 'size': size, 'ids': ids, 'fav': fav});
+    calls.add({'band': band, 'difficulty': difficulty, 'sort': sort, 'lat': lat, 'lng': lng, 'q': q, 'oreumId': oreumId, 'size': size, 'ids': ids, 'fav': fav, 'cursor': cursor});
     if (fail) throw const ApiException('서버에 연결할 수 없어요. 잠시 후 다시 시도해 주세요.');
     if (ids.isNotEmpty) {
       final found = courses.where((c) => ids.contains(c.id)).toList();
@@ -103,7 +104,15 @@ class FakeApi extends ApiClient {
     }
     // 서버처럼 즐겨찾기를 맨 위에 (두 묶음 안에서는 원래 순서 유지)
     final ordered = [...courses.where((c) => fav.contains(c.id)), ...courses.where((c) => !fav.contains(c.id))];
-    return CourseList(items: ordered.take(size).toList(), total: total ?? courses.length, source: '길 © OpenStreetMap 기여자 (ODbL)');
+    // 서버처럼 cursor(앞에서 받은 개수) 자리부터 size 개, 남았으면 다음 cursor
+    final start = int.parse(cursor ?? '0');
+    final all = total ?? courses.length;
+    return CourseList(
+      items: ordered.skip(start).take(size).toList(),
+      total: all,
+      source: '길 © OpenStreetMap 기여자 (ODbL)',
+      nextCursor: start + size < ordered.length ? '${start + size}' : null,
+    );
   }
 
   @override
