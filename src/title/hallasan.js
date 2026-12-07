@@ -112,8 +112,6 @@ export function createHallasan({ anger = 1, trees = true } = {}) {
   face.rotation.x = -0.62; // 산 경사만큼 뒤로 눕힘
   body.add(face);
   const eyeWhite = toy(0xfffaf0, { rough: 0.2, clearcoat: 1, cache: false });
-  const EYE_WHITE = new THREE.Color(0xfffaf0);
-  const EYE_RED = new THREE.Color(0xe01010);
   const pupilMat = toy(0x1a1020, { rough: 0.1, clearcoat: 1 });
   const browMat = toy(0x241818, { rough: 0.5 });
   const eyes = [];
@@ -154,7 +152,6 @@ export function createHallasan({ anger = 1, trees = true } = {}) {
   let pulse = 0;
   let blink = 0;
   let nextBlink = 2;
-  let possessed = 0; // 악령이 씌웠을 때 눈이 붉게 번쩍
   const look = { x: 0, y: 0 };
 
   function apply() {
@@ -177,7 +174,6 @@ export function createHallasan({ anger = 1, trees = true } = {}) {
     get anger() { return level; },
     setAnger(a) { level = THREE.MathUtils.clamp(a, 0, 1); apply(); },
     erupt() { pulse = 1; },
-    possess() { possessed = 1; },
     // 눈동자가 보는 방향(-1~1)
     lookDir(x, y) { look.x = x; look.y = y; },
     craterTop(target = new THREE.Vector3()) {
@@ -185,7 +181,6 @@ export function createHallasan({ anger = 1, trees = true } = {}) {
     },
     update(dt, t) {
       pulse = Math.max(0, pulse - dt * 1.8);
-      possessed = Math.max(0, possessed - dt * 0.8);
       const p = Math.sin(pulse * Math.PI);
       // 분출: 위로만 늘어남(옆으로 줄지 않아 밑동이 드러나지 않음). 밑바닥 높이는 그대로 고정.
       body.scale.set(1, SY * (1 + p * 0.06), 1);
@@ -203,10 +198,6 @@ export function createHallasan({ anger = 1, trees = true } = {}) {
         e.pupil.position.x = -e.side * 0.25 * level + look.x * 0.5 + Math.sin(t * 0.7) * 0.15 * level;
         e.pupil.position.y = -0.25 * level + look.y * 0.55;
       }
-      // 악령이 씌우면 흰자가 새빨갛게 물들며 번쩍(흰색 위에 빛만 더하면 분홍빛으로만 보여서 색도 바꿈)
-      eyeWhite.color.copy(EYE_WHITE).lerp(EYE_RED, Math.min(1, possessed * 1.2));
-      eyeWhite.emissive.setRGB(1, 0.05, 0.05);
-      eyeWhite.emissiveIntensity = possessed * 1.4;
     },
   };
 }

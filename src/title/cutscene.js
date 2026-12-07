@@ -244,13 +244,11 @@ function buildPanels(env) {
           spirit.root.visible = false;
           if (!dived) {
             dived = true;
-            h.possess();
             h.erupt();
             P.particles.burst(top, { count: 40, color: [0x1a0f22, 0x3a1a4a, 0xff2a2a], speed: 4, up: 5, life: 1.2, size: 2.2, gravity: 2 });
             sfx.roar();
           }
           if (t < 4.2) fog.emit(top, 1.5);
-          if (t < 6.3) h.possess(); // 악령이 들어가 있는 동안 눈이 계속 붉게(빠져나가면 서서히 돌아옴)
         }
         // 악령이 빠져나감 → 다시 순한 웃는 얼굴
         if (t >= 6.3 && !left) {
