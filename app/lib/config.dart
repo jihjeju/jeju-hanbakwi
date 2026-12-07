@@ -9,8 +9,8 @@ class Config {
   static String get apiUrl => resolveApiUrl(_apiUrl, isWeb: kIsWeb);
 
   /// 공유하기에 넣을 웹 주소 (카카오톡에서 누르면 웹의 코스 상세가 열림). env.json 의 WEB_URL 로 바꿀 수 있음.
-  /// 예전 -six 주소는 다른 계정의 Vercel 프로젝트라 새 화면을 올릴 수 없어서, 새로 배포하는 jeju ax 팀 주소를 씀
-  static const String webUrl = String.fromEnvironment('WEB_URL', defaultValue: 'https://jeju-oreum-web-mu.vercel.app');
+  /// 내 Vercel 계정(jeju10)에 배포하는 -six 주소. -mu(jeju ax 팀)는 내 계정이 아니라 2026-12-07 에 되돌림
+  static const String webUrl = String.fromEnvironment('WEB_URL', defaultValue: 'https://jeju-oreum-web-six.vercel.app');
 
   /// 구글 로그인(Supabase)에 쓰는 공개 주소·공개 키. 둘 다 env.json 에만 적습니다(코드·git 에 적지 않음).
   static const String supabaseUrl = String.fromEnvironment('SUPABASE_URL');

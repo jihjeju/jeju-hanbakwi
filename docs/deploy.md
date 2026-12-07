@@ -124,7 +124,7 @@ flutter build apk --dart-define-from-file=env.json
 달리기 "내비 보기" 바탕을 실제 항공사진으로 보여 주려면 국토교통부 공간정보 오픈플랫폼(브이월드) 인증키가 필요합니다. 없으면 지금 그림 지도로 보입니다.
 
 1. [브이월드](https://www.vworld.kr) 에 회원가입하고 로그인합니다.
-2. 오픈API → 인증키 발급에서 서비스 이름·용도를 적고, 활용 API 에서 **WMTS/TMS API** 를 고릅니다. 서비스 URL 에는 웹 주소(예: `https://jeju-oreum-web-mu.vercel.app`)를 적습니다. 키의 종류·유효 기간은 누리집 안내를 따릅니다.
+2. 오픈API → 인증키 발급에서 서비스 이름·용도를 적고, 활용 API 에서 **WMTS/TMS API** 를 고릅니다. 서비스 URL 에는 웹 주소(예: `https://jeju-oreum-web-six.vercel.app`)를 적습니다. 키의 종류·유효 기간은 누리집 안내를 따릅니다.
 3. 받은 키를 `app/env.json` 의 `VWORLD_KEY` 에 넣습니다. 키는 이 파일에만 두고 코드·문서·커밋·채팅에 적지 않습니다.
 4. 다시 빌드해 설치합니다(위 "안드로이드 설치 파일").
 

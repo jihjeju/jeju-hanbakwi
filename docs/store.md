@@ -140,7 +140,7 @@ storeFile=C:/Users/<사용자>/upload-keystore.jks
 
 1. **패키지 이름** — 지금 `com.goldmagnet.jeju_hanbakwi`. 한 번 올리면 못 바꿉니다. 바꾸려면 `build.gradle.kts` 의 `applicationId` · `namespace` 와 `MainActivity.kt` 폴더를 함께 고칩니다.
 2. **지원 이메일 · 운영자 이름** — 스토어 등록 정보와 [privacy.md](privacy.md) 의 `[ ]` 칸.
-3. **개인정보처리방침 공개 주소** — privacy.md 를 웹 페이지(예: `https://jeju-oreum-web-mu.vercel.app/privacy`)로 올려야 합니다. 아직 페이지가 없습니다.
+3. **개인정보처리방침 공개 주소** — privacy.md 를 웹 페이지(예: `https://jeju-oreum-web-six.vercel.app/privacy`)로 올려야 합니다. 아직 페이지가 없습니다.
 4. **회원 탈퇴** — 구글 로그인이 있으므로 Play 는 "앱 안 + 웹"에서 계정 삭제를 요청할 수 있는 방법을 요구합니다. 지금은 이메일 요청만 적어 두었고 버튼은 없습니다. (DB 는 `auth.users` 를 지우면 후기 · profiles 가 함께 지워지도록 되어 있음)
 5. **서명 키** — 위 6.
 6. **개발자 계정** — Play: 한 번 25달러, 본인 인증. 개인 계정은 **테스터 12명이 14일 동안** 비공개 테스트를 해야 출시할 수 있습니다. App Store: 1년 99달러, Mac 과 Xcode 가 필요하고 지금 저장소에 `ios/` 폴더가 없습니다.

@@ -6,7 +6,7 @@
 
 ```
 이름: 이지형
-1) Vercel URL: https://jeju-oreum-web-mu.vercel.app/
+1) Vercel URL: https://jeju-oreum-web-six.vercel.app/
    열리는 화면: 「제주오름」 — 오름 둘레를 달리는 제주 러닝 코스. 첫 화면 "오늘은 어느 오름을 달려 볼까요?"
    확인해 준 사람(옆·앞·뒤):
 2) 포트폴리오: 파일 첨부
@@ -14,7 +14,7 @@
 4) GitHub 저장소 주소: https://github.com/jihjeju/jeju-hanbakwi/tree/my-jeju
 ```
 
-- 웹 주소는 Vercel 프로젝트 `jeju-oreum-web` 의 운영 도메인입니다(배포마다 바뀌는 `jeju-oreum-xxxx-jeju-ax.vercel.app` 주소가 아님). 2026-12-04 새 브라우저(로그인·저장 정보 없음)로 열어 확인했습니다.
+- 웹 주소는 Vercel 프로젝트 `jeju-oreum-web` 의 운영 도메인입니다(배포마다 바뀌는 `jeju-oreum-xxxx-jeju10.vercel.app` 주소가 아님). 2026-12-04 새 브라우저(로그인·저장 정보 없음)로 열어 확인했습니다.
 - 포트폴리오는 pdf(5.9MB, 슬라이드 그림) 또는 pptx(2.6MB) 중 하나를 올립니다. 둘 다 디스코드 기본 한도(10MB) 안입니다.
 - 소개 영상은 `jeju_oreum_intro.mp4`(1분 7초, 4.5MB, 자막 + 음성 안내)를 올립니다.
 
