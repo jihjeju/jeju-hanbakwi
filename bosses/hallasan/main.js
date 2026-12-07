@@ -20,7 +20,7 @@ import { orangeSky } from './sky.js';
 import { createSmoke } from './smoke.js';
 import { makeCrater, makeGhost, tickMagma } from './obstacles.js';
 import { createInside, ORIGIN, FLOOR_Y } from './inside.js';
-import { RUN_LEN, CHARGE_DMG, WAVE_HOLD, chargeLevel, newRun2, step2, startFinal } from './logic2.js';
+import { RUN_LEN, WAVE_HOLD, chargeLevel, newRun2, step2, startFinal } from './logic2.js';
 import { recordClear, getClear, FIRST_FOUR } from '../../src/shared/logic/clears.js';
 
 const TEST = new URLSearchParams(location.search);
@@ -184,11 +184,9 @@ const $fill = meter.querySelector('.dive-fill');
 // 기 모으기 단계 막대(누르고 있을 때만, 화면 아래 가운데)
 const chargeBar = document.createElement('div');
 chargeBar.className = 'charge-bar';
-chargeBar.innerHTML = '<div class="charge-fill"></div>'
-  + [1, 2, 3, 4].map((lv) => `<span class="charge-pip${lv === 4 ? ' wave' : ''}" data-lv="${lv}">${lv === 4 ? '에너지파 100' : CHARGE_DMG[lv]}</span>`).join('');
+chargeBar.innerHTML = '<div class="charge-fill"></div>'; // 글자·구분선 없이 차오르는 것만
 document.body.appendChild(chargeBar);
 const $cfill = chargeBar.querySelector('.charge-fill');
-const $pips = [...chargeBar.querySelectorAll('.charge-pip')];
 const $bot = meter.querySelector('.dive-bot');
 
 // ── 조작: 키보드 · 기울기 센서 · 화면 누르기 ──
@@ -392,8 +390,7 @@ function runInside() {
 // 끝까지 달리면: 보라 눈알 화산이 다가와 최후의 화산폭발
 let lastSec = 99;
 function onFinal() {
-  hud.showBoss(''); // 체력 막대만(이름·남은 시간 글자는 안 씀)
-  hud.setBossHp(s2.final.hp, s2.final.max);
+  // 화산 체력은 막대 없이 화산 머리 위 숫자만(inside.js)
   chargeBar.classList.add('final');
   sfx.roar();
   stage.shake(0.8);
@@ -604,7 +601,6 @@ function updateInside(dt, t) {
     if (ev.includes('final')) onFinal();
     if (ev.includes('bosshit')) {
       const big = ev.boss.level === 4;
-      hud.setBossHp(ev.boss.hp, s2.final.max);
       inside.flashBoss(big);
       stage.shake(big ? 1 : 0.2);
       if (big) sfx.boom(); else sfx.bossHit();
@@ -663,7 +659,6 @@ function updateInside(dt, t) {
     const k1 = Math.min(1, hold / 1.0);
     const k2 = waveOk ? Math.min(1, Math.max(0, hold - 1) / (WAVE_HOLD - 1)) : 0;
     $cfill.style.width = `${(waveOk ? k1 * 0.6 + k2 * 0.4 : k1) * 100}%`;
-    $pips.forEach((p, i) => p.classList.toggle('on', chargeNow.level >= i + 1));
   }
   if (running) scroll += 10 * dt; // 바닥이 뒤로 흘러감(달리는 빠르기와 같게)
   hero.run(running);
