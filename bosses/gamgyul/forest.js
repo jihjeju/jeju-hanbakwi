@@ -187,6 +187,8 @@ export function buildForest(scene) {
     const a0 = g.cut0 ? g.cut0 : -W / 2;
     const PC = g.len + 8; // 마지막 구간: 끝의 둥근 광장 가운데(격자 기준 a)
     const PR = 7; // 광장 반지름
+    // 끝 연출 때 카메라가 귤봇 뒤 옆(오른쪽)으로 돌아가는 자리: 여기 나무가 있으면 귤봇을 가리므로 비워 둠
+    const camClear = (a, b) => g.final && a > g.len - 24 && a < g.len + 4 && Math.abs(b) < W / 2 + 11;
     const a1 = g.final ? g.len + 2 : g.curved ? g.len - g.cut1 : g.len + W / 2;
     const L = a1 - a0;
     const road = place(new THREE.Mesh(unitBox, roadMat), (a0 + a1) / 2, 0, -0.1, W, 0.2, L);
@@ -333,6 +335,7 @@ export function buildForest(scene) {
         const [x, z] = at(a, b);
         if (onRoad(x, z, 2, near)) continue;
         if (g.final && Math.hypot(a - PC, b) < PR + 3) continue; // 광장 자리
+        if (camClear(a, b)) continue;
         const close = Math.abs(b) < W / 2 + 7;
         (close && rnd() < 0.35 ? orangeTrees : trees).push({ x, z, s: 0.8 + rnd() * 0.7, c: Math.floor(rnd() * LEAF.length), r: rnd() * 6 });
       }
@@ -342,6 +345,7 @@ export function buildForest(scene) {
       for (let k = 0; k < 46; k++) {
         const ang = (rnd() - 0.5) * Math.PI * 1.5; // 광장 뒤쪽 반원
         const r = PR + 3.5 + rnd() * 18;
+        if (camClear(PC + Math.cos(ang) * r, Math.sin(ang) * r)) continue;
         const [x, z] = at(PC + Math.cos(ang) * r, Math.sin(ang) * r);
         trees.push({ x, z, s: 0.9 + rnd() * 0.7, c: Math.floor(rnd() * LEAF.length), r: rnd() * 6 });
       }
