@@ -143,3 +143,30 @@ export type TodayCourses = { level: RunLevel; reason: string; now: WeatherNow; i
 export type NearbyKind = "parking" | "toilet" | "bus_stop";
 export type NearbyPlace = { kind: NearbyKind; name: string; lat: number; lng: number; distance_m: number };
 export type Nearby = { items: NearbyPlace[]; radius_m: number; source: string };
+
+/** 커서로 나눠 받는 목록 — next_cursor 는 뜻을 풀지 않고 그대로 다음 요청의 cursor 로 보냄. null 이면 끝 */
+export type CursorPage<T> = { items: T[]; next_cursor: string | null };
+
+/** 로그인한 사람 (GET /me). is_admin 은 메뉴를 보일지만 정함 — 막는 일은 서버가 함 */
+export type Me = { id: string; email: string | null; is_admin: boolean; suspended: boolean };
+
+/** 관리자 화면 (docs/api.md "관리자 주소") */
+export type AdminUser = { id: string; email: string | null; suspended: boolean; created_at: string; review_count: number };
+export type OreumKind = "peak" | "volcano" | "hill";
+export type AdminOreum = {
+  id: number;
+  osm_id: string;
+  name: string;
+  name_en: string | null;
+  lat: number;
+  lng: number;
+  ele: number | null;
+  kind: OreumKind;
+  image_url: string | null;
+  image_credit: string | null;
+  image_source_url: string | null;
+  hidden: boolean;
+  source: string; // osm · admin
+};
+/** 오름 추가·수정 요청. 수정은 보낸 칸만 고치고, null 은 그 칸을 지움 */
+export type AdminOreumInput = Partial<Omit<AdminOreum, "id" | "osm_id" | "source">>;

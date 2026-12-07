@@ -3,15 +3,17 @@
 // 프로필 단추를 누르면 뜨는 말풍선 메뉴의 내용.
 // 새 기능을 만들지 않고 이미 있는 것만 모아 둡니다: 프로필 수정 · 다크 모드 · 내 코스 · 내 맞춤 추천 · 기준 안내 · 친구에게 알리기.
 // 열고 닫기(바깥 누르기 · Esc · 말풍선 위치)는 ProfileDialogs 의 ProfileButton 이 맡습니다.
-import { ChevronRight, Heart, Info, Moon, Pencil, Share2, Sparkles } from "lucide-react";
+import { ChevronRight, Heart, Info, Moon, Pencil, Share2, ShieldCheck, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { useCourseMarks } from "@/hooks/useCourseMarks";
+import { useMe } from "@/hooks/useMe";
 import { useProfile } from "@/hooks/useProfile";
-import { PROFILE_MENU as T } from "@/lib/brand";
+import { ADMIN, PROFILE_MENU as T } from "@/lib/brand";
 import { copyText } from "@/lib/clipboard";
 import { myCoursesHref, siteShareData } from "@/lib/courseMarks";
 import { AVATARS, BANDS, profileSummary, recommendedFilters, recommendedHref } from "@/lib/profile";
+import { useAuth } from "./AuthProvider";
 import { JejuAvatar } from "./JejuAvatar";
 import { ThemeToggle } from "./ThemeToggle";
 
@@ -38,6 +40,8 @@ function Line({ Icon, label, hint, right }: { Icon: typeof Heart; label: string;
 export function ProfileMenu({ onEdit, onClose }: { onEdit: () => void; onClose: () => void }) {
   const { profile, saved } = useProfile();
   const { marks } = useCourseMarks();
+  // 관리자로 로그인했을 때만 "관리자 화면" 줄을 보임(막는 일은 서버가 함)
+  const { me } = useMe(useAuth().token);
   const [note, setNote] = useState("");
   const avatarLabel = AVATARS.find((a) => a.id === profile.avatar)?.label;
   const rec = recommendedFilters(profile);
@@ -114,6 +118,11 @@ export function ProfileMenu({ onEdit, onClose }: { onEdit: () => void; onClose: 
       <Link href="/about" onClick={onClose} className={row}>
         <Line Icon={Info} label={T.about} hint={T.aboutHint} />
       </Link>
+      {me?.is_admin && (
+        <Link href="/admin" onClick={onClose} className={row}>
+          <Line Icon={ShieldCheck} label={ADMIN.menu} hint={ADMIN.menuHint} />
+        </Link>
+      )}
       {note && (
         <p role="status" className="break-all px-2.5 text-xs text-muted">
           {note}

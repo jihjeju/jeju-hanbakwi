@@ -31,6 +31,17 @@ export const PROFILE_MENU = {
   copyFailed: "복사하지 못했어요",
 };
 
+// 관리자 화면 (/admin)
+export const ADMIN = {
+  title: "관리자 화면",
+  menu: "관리자 화면",
+  menuHint: "사용자 정지 · 오름 고치기",
+  intro: "지우는 대신 사용자는 정지하고 오름은 숨겨요. 둘 다 언제든 되돌릴 수 있어요.",
+  loginHint: "관리자로 정한 구글 계정으로 로그인해 주세요.",
+  notAdmin: "관리자만 쓸 수 있어요",
+  notAdminHint: "관리자 이메일은 서버 설정(ADMIN_EMAILS)에서 정해요. 필요하면 개발자에게 이메일을 알려 주세요.",
+};
+
 // 상단 메뉴
 export const NAV_ITEMS = [
   { href: "/", label: "코스 찾기" },

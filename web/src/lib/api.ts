@@ -6,6 +6,9 @@
 import { LIST_ACCESS, LIST_SIZE, type CourseFilters } from "./course";
 import { buildQuery } from "./format";
 import type {
+  AdminOreum,
+  AdminOreumInput,
+  AdminUser,
   ArtRun,
   ChatReply,
   ChatTurn,
@@ -13,6 +16,8 @@ import type {
   Course,
   CourseList,
   CourseSummary,
+  CursorPage,
+  Me,
   Nearby,
   OreumPoint,
   Review,
@@ -234,6 +239,8 @@ async function reviewFetch(path: string, init: RequestInit, token?: string | nul
     throw new ApiError(0, "서버에 연결하지 못했어요. 잠시 후 다시 시도해 주세요.");
   }
   if (res.status === 401) throw new ApiError(401, "로그인이 필요하거나 로그인 시간이 지났어요. 다시 로그인해 주세요.");
+  // 403: 관리자가 이용 정지한 계정 — 서버 글("이용이 정지된 계정이라…")을 그대로 보여 줌
+  if (res.status === 403) throw new ApiError(403, await detailOf(res, "후기를 쓸 수 없는 계정이에요."));
   if (res.status === 404) throw new ApiError(404, "코스를 찾을 수 없어요.");
   if (res.status === 422) throw new ApiError(422, await detailOf(res, "별점·글을 다시 확인해 주세요."));
   if (!res.ok) throw new ApiError(res.status, `서버가 요청을 처리하지 못했어요. (${res.status})`);
@@ -255,4 +262,61 @@ export async function putMyReview(courseId: number, input: ReviewInput, token: s
 /** 내 후기 지우기 */
 export async function deleteMyReview(courseId: number, token: string): Promise<void> {
   await reviewFetch(`/courses/${courseId}/reviews/mine`, { method: "DELETE" }, token);
+}
+
+// ---------- 로그인한 사람 · 관리자 ----------
+// 관리자인지는 서버가 토큰으로 확인합니다(ADMIN_EMAILS). 화면은 결과만 보여 줍니다.
+async function authJson<T>(path: string, token: string, init: RequestInit = {}): Promise<T> {
+  let res: Response;
+  try {
+    res = await fetch(`${API_URL}${path}`, {
+      ...init,
+      headers: { "Content-Type": "application/json", ...authHeaders(token) },
+      cache: "no-store", // 관리자가 고친 것이 바로 보여야 해서 기억해 두지 않음
+      signal: AbortSignal.timeout(10_000),
+    });
+  } catch {
+    throw new ApiError(0, "서버에 연결하지 못했어요. 잠시 후 다시 시도해 주세요.");
+  }
+  if (res.status === 401) throw new ApiError(401, "로그인이 필요하거나 로그인 시간이 지났어요. 다시 로그인해 주세요.");
+  // 403(관리자 아님) · 400 · 404 · 422(빈 이름 · 제주 밖 좌표 등)는 서버의 한국어 안내를 그대로 보여 줌
+  if ([400, 403, 404, 422].includes(res.status)) throw new ApiError(res.status, await detailOf(res, "요청을 처리하지 못했어요."));
+  if (!res.ok) throw new ApiError(res.status, `서버가 요청을 처리하지 못했어요. (${res.status})`);
+  return (await res.json()) as T;
+}
+
+/** 로그인한 사람 (관리자인지 · 정지됐는지) */
+export function getMe(token: string): Promise<Me> {
+  return authJson<Me>("/me", token);
+}
+
+/** 관리자: 사용자 목록 (가입 순, 이메일 검색, 커서로 나눠 받기) */
+export function getAdminUsers(token: string, q: string, cursor: string | null): Promise<CursorPage<AdminUser>> {
+  return authJson(`/admin/users${buildQuery({ q: q || undefined, cursor: cursor ?? undefined, size: 20 })}`, token);
+}
+
+/** 관리자: 이용 정지 / 해제 */
+export function patchAdminUser(token: string, id: string, suspended: boolean): Promise<AdminUser> {
+  return authJson(`/admin/users/${encodeURIComponent(id)}`, token, { method: "PATCH", body: JSON.stringify({ suspended }) });
+}
+
+/** 관리자: 오름 목록 (번호 순, 숨긴 곳 포함 · hidden 으로 거르기, 커서로 나눠 받기) */
+export function getAdminOreums(
+  token: string,
+  q: string,
+  hidden: boolean | null,
+  cursor: string | null,
+): Promise<CursorPage<AdminOreum>> {
+  const query = buildQuery({ q: q || undefined, hidden: hidden ?? undefined, cursor: cursor ?? undefined, size: 20 });
+  return authJson(`/admin/oreums${query}`, token);
+}
+
+/** 관리자: 오름 추가 */
+export function postAdminOreum(token: string, input: AdminOreumInput): Promise<AdminOreum> {
+  return authJson("/admin/oreums", token, { method: "POST", body: JSON.stringify(input) });
+}
+
+/** 관리자: 오름 수정 · 숨김 · 다시 보이기 (보낸 칸만 고침) */
+export function patchAdminOreum(token: string, id: number, input: AdminOreumInput): Promise<AdminOreum> {
+  return authJson(`/admin/oreums/${id}`, token, { method: "PATCH", body: JSON.stringify(input) });
 }
