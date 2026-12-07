@@ -10,6 +10,13 @@ import { getClear, allCleared, recordClear, FIRST_FOUR } from '../shared/logic/c
 import { sfx } from '../shared/engine/audio.js';
 import { createPaintedTitle } from './painted-title.js';
 
+// 첫 화면 왼쪽 아래: 만든 시각 + 어디서 불러왔는지(인터넷 최신 / 인터넷이 안 돼서 앱 안에 든 버전)
+{
+  const tag = document.getElementById('build-tag');
+  const web = !/^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+  if (tag) tag.textContent = `${__BUILD_TIME__} · ${web ? '인터넷 최신' : '앱 안 버전'}`;
+}
+
 // 첫 화면: 화가 난 한라산이 용암구를 뿜고, 주인공 귤봇이 주상절리 바위 위에서 뒤돌아 구경합니다.
 const stage = createStage({ mood: MOODS.volcano });
 const { scene, camera, particles } = stage;

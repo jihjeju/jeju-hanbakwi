@@ -13,6 +13,10 @@
     <style>
       html.to-select #title-screen { display: none !important; }
       html.to-select #select-screen.hidden { display: flex !important; }
+      #build-tag {
+        position: fixed; left: 8px; bottom: 6px; z-index: 30; pointer-events: none;
+        font: 600 10px system-ui, sans-serif; color: rgba(255, 255, 255, 0.75); text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+      }
     </style>
   </head>
   <body>
@@ -48,6 +52,7 @@
         <img class="pt-sprout" src="./img/title/sprout.webp" alt="" draggable="false" />
         <button id="start-btn" class="pt-start" type="button" aria-label="게임 시작"></button>
       </div>
+      <div id="build-tag" aria-hidden="true"></div>
     </section>
 
     <!-- 보스 고르기 -->
