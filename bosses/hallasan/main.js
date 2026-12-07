@@ -1,87 +1,352 @@
-// 「제주도를 지켜라」(한라산) — 다섯째 칸, 마지막 보스. 두 페이즈로 이루어짐.
-//   1페이즈: 귤봇이 하늘에서 한라산 안(분화구 속)으로 들어가려 함 — 지금은 장면(배경)만, 게임 방식은 정하는 중
+// 「제주도를 지켜라」(한라산) — 다섯째 칸, 마지막 보스. 두 페이즈로 이루어짐. 규칙은 logic.js.
+//   1페이즈: 귤봇이 하늘에서 한라산 분화구 속으로 떨어져 내려감. 위에서 한라산을 내려다보며,
+//            내려갈수록 한라산과 분화구 입구가 점점 커짐. 밑에서 올라오는 분화구·악령을 왼쪽·오른쪽으로 피함.
+//            깊어질수록 한라산 연기가 앞을 가려(그동안 장애물이 안 보임) 외워서 피해야 함. 체력 5, 0 이면 끝.
 //   2페이즈: 아직 안 정함
+// 조작: A·D / ←·→ , 휴대폰·앱은 기울기 센서(자이로), 센서가 없으면 화면을 누른 쪽으로.
 import * as THREE from 'three';
 import { createStage, makeSea } from '../../src/shared/stage.js';
 import { createHud } from '../../src/shared/hud.js';
 import { createCornerButtons } from '../../src/shared/corner.js';
 import { createHero, preloadHero } from '../../src/shared/hero.js';
+import { sfx } from '../../src/shared/engine/audio.js';
 import { createHallasan } from '../../src/title/hallasan.js';
 import { toy, mesh } from '../../src/shared/engine/materials.js';
 import { orangeSky } from './sky.js';
 import { createSmoke } from './smoke.js';
+import { makeCrater, makeGhost } from './obstacles.js';
+import {
+  MAX_HP, DEPTH, makeCourse, newRun, step, laneX, levelAt, smokePlan, nearestLaneX, tiltToX,
+} from './logic.js';
+import './style.css';
 
-// 주황 하늘: 하늘 그림은 sky.js 가 입히고, 여기 색은 빛·안개(멀리 바다가 하늘빛에 녹아듦)
+// 주황 하늘: 하늘 그림은 sky.js 가 입히고, 여기 색은 빛·안개(멀리 바다가 주황빛에 녹아듦)
 const HALLA_SKY = {
-  top: 0xff7a2e, horizon: 0xff9a50, bottom: 0xd8482a, sun: [0.5, 0.55, -0.4],
-  sunColor: 0xffb070, sunIntensity: 2.4, hemiSky: 0xffb080, hemiGround: 0x4a2418, hemiIntensity: 0.9,
-  fog: [90, 330], exposure: 1.0, bloom: 0.45,
+  top: 0xff7a2e, horizon: 0xff9a50, bottom: 0xd8482a, sun: [0.5, 0.7, 0.4],
+  sunColor: 0xffb070, sunIntensity: 2.4, hemiSky: 0xffb080, hemiGround: 0x4a2418, hemiIntensity: 1.0,
+  fog: [320, 1700], exposure: 0.95, bloom: 0.22,
 };
 const stage = createStage({ mood: HALLA_SKY });
-const { scene, camera, particles, world } = stage;
-world.camera.far = 900;
-world.camera.updateProjectionMatrix();
-world.sky.scale.setScalar(2); // 하늘 공(반지름 300)을 넓혀 높이 날아도 바다가 하늘 밖으로 안 삐져나오게
+const { scene, camera, particles, world, input } = stage;
+camera.far = 4000;
+camera.updateProjectionMatrix();
+world.sky.scale.setScalar(8); // 하늘 공을 넓혀(반지름 2400) 멀리 있는 바다·한라산이 하늘 밖으로 안 나가게
 orangeSky(world);
+world.sun.shadow.camera.far = 200;
 preloadHero();
 
-// ── 아래: 제주 바다 · 섬 · 화난 한라산 ──
-const sea = makeSea({ size: 900, seg: 70, color: 0x1a9ed0, emissive: 0x0a4a70, y: -0.6, amp: 0.3 });
+// ── 아래: 제주 바다 · 섬 · 화난 한라산(크게) ──
+const HALLA_S = 5;
+const sea = makeSea({ size: 4000, seg: 80, color: 0x1a9ed0, emissive: 0x0a4a70, y: -0.8, amp: 0.4 });
 scene.add(sea);
-const island = mesh(new THREE.CylinderGeometry(50, 56, 4, 14), toy(0x5f9c46), { receive: true });
-island.position.y = -2.2;
-scene.add(island);
-const beach = mesh(new THREE.CylinderGeometry(58, 62, 2, 14), toy(0xe6c98c), { receive: true });
-beach.position.y = -1.6;
-scene.add(beach);
+const island = mesh(new THREE.CylinderGeometry(240, 260, 8, 18), toy(0x5f9c46), { receive: true });
+island.position.y = -4.2;
+const beach = mesh(new THREE.CylinderGeometry(270, 285, 5, 18), toy(0xe6c98c), { receive: true });
+beach.position.y = -3.2;
+scene.add(island, beach);
 const halla = createHallasan({ anger: 1 });
-halla.root.scale.setScalar(1.6);
+halla.root.scale.setScalar(HALLA_S);
 scene.add(halla.root);
 const CRATER = halla.craterTop();
-const smoke = createSmoke(scene, CRATER, { top: CRATER.y + 110 });
+const smoke = createSmoke(scene, CRATER, { count: 90, top: CRATER.y + 420, scale: HALLA_S });
 
-// ── 하늘의 귤봇: 분화구를 내려다보며 떠 있음 ──
-const SKY_Y = CRATER.y + 36;
-const SKY_Z = 64; // 한라산에서 떨어진 거리
+// ── 떨어지는 길: 하늘 높은 곳에서 분화구로 비스듬히 곧게 내려감 ──
+// D: 분화구에서 하늘(출발점) 쪽 방향, R: 화면 오른쪽, U: 화면 위쪽
+const PITCH = THREE.MathUtils.degToRad(36); // 내려다보는 각도
+const D = new THREE.Vector3(0, Math.sin(PITCH), Math.cos(PITCH));
+const R = new THREE.Vector3(1, 0, 0);
+const U = new THREE.Vector3(0, Math.cos(PITCH), -Math.sin(PITCH));
+const END = CRATER.clone().addScaledVector(D, 2); // 분화구 입구 바로 위
+const pathAt = (depth, out = new THREE.Vector3()) => out.copy(END).addScaledVector(D, DEPTH - depth);
+const FACE = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(R, D, new THREE.Vector3().crossVectors(R, D)));
+
+// ── 귤봇: 배를 아래로, 두 팔을 앞으로 뻗은 슈퍼히어로 낙하 자세 ──
 const hero = createHero();
-hero.root.position.set(0, SKY_Y, SKY_Z);
-hero.root.scale.setScalar(1.4);
+hero.root.scale.setScalar(1.3);
 hero.armsUp(1);
 scene.add(hero.root);
+const heroBase = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2 + PITCH * 0.4, 0, 0));
+const tiltQ = new THREE.Quaternion();
+const tiltE = new THREE.Euler();
 
-// ── 화면 ──
+// ── 장애물(보이는 범위에 있는 줄만 만들어 둠) ──
+const VIEW_AHEAD = 95;
+const live = new Map(); // 줄 번호 → [{ obj, o }]
+function syncObstacles(s, t) {
+  const rows = s.course.rows;
+  for (let i = Math.max(0, s.next - 2); i < rows.length && rows[i].y < s.depth + VIEW_AHEAD; i++) {
+    if (live.has(i)) continue;
+    const list = rows[i].obs.map((o) => {
+      const obj = o.kind === 'crater' ? makeCrater() : makeGhost();
+      obj.quaternion.copy(FACE);
+      pathAt(rows[i].y, obj.position).addScaledVector(R, laneX(o.lane));
+      scene.add(obj);
+      return { obj, o };
+    });
+    live.set(i, list);
+  }
+  for (const [i, list] of live) {
+    const row = rows[i];
+    const ahead = row.y - s.depth;
+    if (ahead < -12) {
+      for (const { obj } of list) scene.remove(obj);
+      live.delete(i);
+      continue;
+    }
+    // 멀리서 나타날 땐 작게 시작해 커지며 등장
+    const grow = THREE.MathUtils.smoothstep(VIEW_AHEAD - ahead, 0, 14);
+    for (const { obj } of list) {
+      obj.scale.setScalar(1.25 * grow);
+      obj.userData.update(t);
+    }
+  }
+}
+function clearObstacles() {
+  for (const list of live.values()) for (const { obj } of list) scene.remove(obj);
+  live.clear();
+}
+
+// ── 앞을 가리는 화산 연기(깊어질수록 더 자주·오래) ──
+const GUST_N = 34;
+const gustMesh = new THREE.InstancedMesh(
+  new THREE.IcosahedronGeometry(1, 0),
+  toy(0x1c1517, { matte: true, rough: 1, emissive: 0x2a0e06, emissiveIntensity: 0.3 }),
+  GUST_N,
+);
+gustMesh.frustumCulled = false;
+gustMesh.castShadow = false;
+scene.add(gustMesh);
+const gustPuffs = Array.from({ length: GUST_N }, (_, i) => ({
+  a: (i / GUST_N) * Math.PI * 2, r: 0.2 + Math.random(), d: 7 + Math.random() * 7, s: 2.6 + Math.random() * 2.2, ph: Math.random() * 6,
+}));
+const gd = new THREE.Object3D();
+const gp = new THREE.Vector3();
+let gustT = 0; // 다음 연기까지
+let gustLeft = 0; // 가리고 있는 남은 시간
+let cover = 0; // 0 맑음 ~ 1 꽉 가림
+function updateGust(dt, t, depth, running) {
+  const plan = smokePlan(levelAt(depth));
+  if (running && plan) {
+    gustT -= dt;
+    if (gustT <= 0 && gustLeft <= 0) {
+      gustLeft = plan.hold;
+      gustT = plan.every;
+    }
+  }
+  gustLeft = Math.max(0, gustLeft - dt);
+  const want = gustLeft > 0 ? 1 : 0;
+  cover += (want - cover) * Math.min(1, dt * (want ? 5 : 2.5));
+  for (let i = 0; i < GUST_N; i++) {
+    const p = gustPuffs[i];
+    const swirl = p.a + t * 0.35;
+    pathAt(depth + p.d, gp)
+      .addScaledVector(R, Math.cos(swirl) * p.r * 6.5 + Math.sin(t + p.ph) * 0.6)
+      .addScaledVector(U, Math.sin(swirl) * p.r * 4.5 - 0.5);
+    // 가장자리에서 밀려 들어와 가운데를 덮음
+    gp.addScaledVector(R, Math.sign(Math.cos(swirl)) * (1 - cover) * 12);
+    gd.position.copy(gp);
+    gd.scale.setScalar(p.s * cover);
+    gd.rotation.set(p.ph + t * 0.2, p.ph * 2 + t * 0.15, 0);
+    gd.updateMatrix();
+    gustMesh.setMatrixAt(i, gd.matrix);
+  }
+  gustMesh.instanceMatrix.needsUpdate = true;
+  gustMesh.visible = cover > 0.01;
+}
+
+// ── 화면 위: 체력 · 깊이 막대 ──
 const hud = createHud();
-const toSelect = () => { location.href = '../../index.html#select'; };
-createCornerButtons({ onPause: () => {}, onHome: toSelect });
-hud.card({
-  kicker: '한라산 · 1페이즈',
-  title: '제주도를 지켜라',
-  sub: '검은 연기를 뿜는 한라산 속으로 들어가요!<br/>게임은 아직 만드는 중이에요.',
-  buttons: [{ label: '← 보스 고르기', primary: true, onClick: toSelect }],
-});
+const meter = document.createElement('div');
+meter.className = 'dive-meter';
+meter.innerHTML = '<div class="dive-fill"></div><span class="dive-bot">🤖</span><span class="dive-goal">🌋</span>';
+document.body.appendChild(meter);
+const $fill = meter.querySelector('.dive-fill');
+const $bot = meter.querySelector('.dive-bot');
 
+// ── 조작: 키보드 · 기울기 센서 · 화면 누르기 ──
+let tilt = null; // 기울기 센서가 정한 자리(없으면 null)
+let touchX = null; // 화면을 누른 자리(센서가 없을 때)
+function onOrient(e) {
+  if (e.gamma == null) return;
+  const ang = screen.orientation?.angle ?? window.orientation ?? 0;
+  // 화면이 가로로 돌아가 있으면 좌우 기울기 축이 바뀜
+  const deg = ang === 90 ? e.beta : ang === -90 || ang === 270 ? -e.beta : e.gamma;
+  tilt = tiltToX(deg);
+}
+async function enableTilt() {
+  try {
+    const DOE = window.DeviceOrientationEvent;
+    if (DOE && typeof DOE.requestPermission === 'function') {
+      if ((await DOE.requestPermission()) !== 'granted') return;
+    }
+    window.addEventListener('deviceorientation', onOrient);
+  } catch { /* 센서를 못 쓰면 화면 누르기로 */ }
+}
+const touchToX = (clientX) => THREE.MathUtils.clamp((clientX / window.innerWidth) * 2 - 1, -1, 1) * 1.15;
+window.addEventListener('pointerdown', (e) => {
+  if (e.pointerType === 'mouse' || e.target.closest('button')) return;
+  touchX = touchToX(e.clientX);
+});
+window.addEventListener('pointermove', (e) => { if (touchX != null && e.pointerType !== 'mouse') touchX = touchToX(e.clientX); });
+window.addEventListener('pointerup', () => { touchX = null; });
+window.addEventListener('pointercancel', () => { touchX = null; });
+
+// ── 화면 흐름 ──
+const toSelect = () => { location.href = '../../index.html#select'; };
+let mode = 'ready'; // ready → play ⇄ paused → dead | enter(분화구로 쏙) → done
+let s = newRun(makeCourse({ seed: 7 }));
+let endT = 0;
+function togglePause() {
+  if (mode === 'play') {
+    mode = 'paused';
+    hud.card({
+      kicker: '잠깐 멈춤', title: '제주도를 지켜라', sub: '',
+      buttons: [{ label: '계속하기', primary: true, onClick: () => { hud.hideCard(); mode = 'play'; } }, { label: '홈', onClick: toSelect }],
+    });
+  } else if (mode === 'paused') {
+    hud.hideCard();
+    mode = 'play';
+  }
+}
+createCornerButtons({ onPause: togglePause, onHome: toSelect });
+// 시험용: 주소 뒤에 ?at=400 을 붙이면 깊이 400 부터
+const START_AT = Math.min(DEPTH - 1, Number(new URLSearchParams(location.search).get('at')) || 0);
+function reset() {
+  clearObstacles();
+  s = newRun(makeCourse({ seed: 7 + Math.floor(Math.random() * 1000) }));
+  s.depth = START_AT;
+  while (s.next < s.course.rows.length && s.course.rows[s.next].y <= START_AT + 12) s.next += 1;
+  endT = 0;
+  gustT = 4;
+  gustLeft = 0;
+  cover = 0;
+  hero.root.visible = true;
+  hud.setHearts(s.hp, MAX_HP);
+}
+function start() {
+  reset();
+  enableTilt();
+  hud.hideCard();
+  sfx.start();
+  sfx.whoosh();
+  mode = 'play';
+}
+function intro() {
+  reset();
+  hud.card({
+    kicker: '한라산 · 1페이즈',
+    title: '제주도를 지켜라',
+    sub: '검은 연기를 뿜는 한라산 분화구 속으로 뛰어들어요!<br/>'
+      + '<b>A · D</b> 또는 <b>← · →</b>, 휴대폰은 <b>기울여서</b> 왼쪽·오른쪽으로 움직여요.<br/>'
+      + '밑에서 올라오는 <b>분화구</b>와 <b>악령</b>을 피해요. 내려갈수록 <b>연기</b>가 앞을 가리니 미리 외워 두세요!',
+    buttons: [{ label: '뛰어들기!', primary: true, onClick: start }, { label: '홈', onClick: toSelect }],
+  });
+}
+function gameOver() {
+  mode = 'dead';
+  sfx.lose();
+  hud.card({
+    kicker: '앗, 아야!',
+    title: '한라산에 들어가지 못했어요',
+    sub: `분화구까지 ${Math.round((s.depth / DEPTH) * 100)}% 내려갔어요.`,
+    buttons: [{ label: '다시 하기', primary: true, onClick: start }, { label: '홈', onClick: toSelect }],
+  });
+}
+function phaseClear() {
+  mode = 'done';
+  sfx.win();
+  hud.card({
+    kicker: '1페이즈 성공!',
+    title: '한라산 속으로 들어왔어요',
+    sub: '2페이즈는 아직 만드는 중이에요.',
+    buttons: [{ label: '다시 하기', primary: true, onClick: start }, { label: '홈', onClick: toSelect }],
+  });
+}
+intro();
+
+// ── 매 프레임 ──
 let nextErupt = 1;
-const look = new THREE.Vector3();
+const pos = new THREE.Vector3();
+const camPos = new THREE.Vector3();
+const camLook = new THREE.Vector3();
+let keyHeld = 0;
 stage.loop((dt, t) => {
+  if (input.consume('pause')) togglePause();
+  const paused = mode === 'paused';
+  const gdt = paused ? 0 : dt;
   sea.update(t);
-  // 분출: 몇 초마다 움찔 + 용암 불티
-  nextErupt -= dt;
+
+  // 한라산: 몇 초마다 분출, 검은 연기는 쉬지 않음
+  nextErupt -= gdt;
   if (nextErupt <= 0) {
     nextErupt = 2 + Math.random() * 2;
     halla.erupt();
-    particles.burst(CRATER, { count: 40, color: [0xffe08a, 0xff8a2a, 0xff3a0a], speed: 7, up: 16, life: 1.4, size: 3, gravity: 12 });
+    particles.burst(CRATER, { count: 40, color: [0xffe08a, 0xff8a2a, 0xff3a0a], speed: 22, up: 50, life: 1.8, size: 10, gravity: 30 });
   }
-  halla.update(dt, t);
-  smoke.update(dt, t);
+  halla.update(gdt, t);
+  smoke.update(gdt, t);
 
-  // 귤봇: 하늘에서 살랑살랑 떠서 분화구를 내려다봄(머리를 아래로 기울인 낙하 자세)
-  const p = hero.root.position;
-  p.set(Math.sin(t * 0.5) * 1.2, SKY_Y + Math.sin(t * 1.3) * 0.6, SKY_Z);
-  hero.root.rotation.set(-0.75, Math.sin(t * 0.7) * 0.08, Math.sin(t * 0.9) * 0.1, 'YXZ'); // 앞(-z, 한라산 쪽)으로 몸을 숙인 낙하 자세
-  hero.update(dt, t);
+  // 조작 → 규칙 한 걸음
+  if (mode === 'play') {
+    const kx = input.move().x;
+    let move;
+    if (Math.abs(kx) > 0.2) { move = kx; keyHeld = 0.12; }
+    else if (tilt != null) move = { target: tilt };
+    else if (touchX != null) move = { target: touchX * 4.3 };
+    else if (keyHeld > 0) { keyHeld -= dt; move = 0; }
+    else move = { target: nearestLaneX(s.x) }; // 키를 놓으면 가까운 길로 살짝 붙음
+    const ev = step(s, dt, move);
+    if (ev.includes('hit')) {
+      sfx.hurt();
+      stage.shake(0.5);
+      hero.startle();
+      hud.setHearts(s.hp, MAX_HP);
+      particles.burst(hero.root.position, { count: 22, color: [0xb46cff, 0xffd23f, 0xffffff], speed: 5, up: 2, life: 0.6, size: 1.2, gravity: 0 });
+    }
+    if (ev.includes('level')) hud.toast('더 깊이! 연기가 짙어져요');
+    if (ev.includes('dead')) gameOver();
+    if (ev.includes('done')) {
+      mode = 'enter';
+      endT = 0;
+      sfx.whoosh();
+    }
+  }
+  if (mode === 'enter') {
+    // 분화구 속으로 쏙 → 쾅
+    endT += dt;
+    s.depth = DEPTH + Math.min(1, endT / 0.6) * 10;
+    s.x *= 1 - Math.min(1, dt * 6);
+    if (endT > 0.6 && hero.root.visible) {
+      hero.root.visible = false;
+      halla.erupt();
+      sfx.boom();
+      stage.shake(0.6);
+      particles.burst(CRATER, { count: 60, color: [0xffe08a, 0xff8a2a, 0xff3a0a, 0xffffff], speed: 10, up: 20, life: 1.4, size: 5, gravity: 14 });
+    }
+    if (endT > 1.6) phaseClear();
+  }
 
-  // 카메라: 귤봇 등 뒤 위에서 귤봇 너머로 한라산·연기 기둥·주황 하늘을 바라봄
-  camera.position.set(p.x * 0.5 + 2.2, p.y + 3.2, p.z + 9.5);
-  look.set(0, CRATER.y + 20, 0);
-  camera.lookAt(look);
+  // 귤봇 자리·자세
+  pathAt(s.depth, pos).addScaledVector(R, s.x);
+  hero.root.position.copy(pos);
+  const sway = THREE.MathUtils.clamp((s.x - nearestLaneX(s.x)) * 0.25, -0.5, 0.5);
+  tiltE.set(0, 0, -sway + Math.sin(t * 2.2) * 0.06);
+  tiltQ.setFromEuler(tiltE);
+  hero.root.quaternion.copy(heroBase).premultiply(tiltQ);
+  if (mode === 'play') hero.root.visible = !(s.inv > 0 && Math.floor(t * 14) % 2 === 0);
+  hero.update(gdt, t);
+
+  syncObstacles(s, t);
+  updateGust(gdt, t, s.depth, mode === 'play');
+
+  // 깊이 막대
+  const k = s.depth / DEPTH;
+  $fill.style.height = `${Math.min(100, k * 100)}%`;
+  $bot.style.top = `${Math.min(100, k * 100)}%`;
+
+  // 카메라: 귤봇 뒤 위에서 분화구 쪽을 내려다봄(내려갈수록 한라산·입구가 커짐)
+  pathAt(s.depth, camPos).addScaledVector(D, 10).addScaledVector(U, 4.5).addScaledVector(R, s.x * 0.35); // 귤봇은 화면 아래쪽, 분화구는 가운데
+  camera.position.copy(camPos);
+  pathAt(s.depth + 40, camLook).addScaledVector(R, s.x * 0.2);
+  camera.lookAt(camLook);
 });

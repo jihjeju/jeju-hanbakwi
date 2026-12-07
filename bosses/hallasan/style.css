@@ -1,0 +1,19 @@
+/* 「제주도를 지켜라」 화면 위 표시 */
+.dive-meter {
+  position: fixed; right: max(14px, 2.5vw); top: 50%; transform: translateY(-50%);
+  width: 16px; height: min(46vh, 320px); border: 3px solid var(--ink); border-radius: 12px;
+  background: rgba(255, 255, 255, 0.35); box-shadow: 0 4px 0 var(--ink); z-index: 5; pointer-events: none;
+}
+.dive-meter .dive-fill {
+  position: absolute; left: 0; right: 0; top: 0; height: 0; border-radius: 8px;
+  background: linear-gradient(#ffb070, #ff5a1a);
+}
+.dive-meter .dive-bot {
+  position: absolute; left: 50%; top: 0; transform: translate(-50%, -50%); font-size: 20px;
+  filter: drop-shadow(0 2px 0 var(--ink));
+}
+.dive-meter .dive-goal {
+  position: absolute; left: 50%; bottom: -16px; transform: translateX(-50%); font-size: 22px;
+}
+.gyro-hint { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 5;
+  font-weight: 800; color: #fff; text-shadow: 0 2px 0 var(--ink); pointer-events: none; font-size: 15px; }
