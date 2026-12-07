@@ -10,8 +10,13 @@
 - 열림 판정: `allCleared(localStorage)`(`src/shared/logic/clears.js`, 앞의 네 칸 `FIRST_FOUR`). 시험용 주소: 첫 화면 `index.html?unlock=1#select` 이면 깬 기록 없이도 화살표가 보임.
 - 한라산 모델: `src/title/hallasan.js` 의 `createHallasan({ anger })`(0 순한 얼굴 ~ 1 화난 얼굴·용암).
 
+## 정해진 것(스테이지)
+- **두 페이즈**로 이루어짐.
+- 배경: 주황 하늘(Kenney Skyboxes `public/models/hallasan/skybox-morning.png` 를 주황빛으로 다시 칠함, `sky.js`), 한라산이 검은 연기를 쉬지 않고 뿜어 올림(`smoke.js`), 몇 초마다 용암 분출.
+- **1페이즈**: 귤봇이 하늘에서 한라산 안(분화구 속)으로 들어가려 함. 지금은 장면만(귤봇이 하늘에서 분화구를 바라봄).
+
 ## 아직 안 정한 것
-- 게임 방식(지금은 「준비 중」 임시 화면 `showPlaceholder`).
+- 1페이즈를 어떻게 하는지(조작·피할 것·목표), 2페이즈 내용.
 
 ## 지켜 주세요
 - 끝나면 `../../index.html#select` 로 돌아가는 버튼(두 번째 쪽에서 왔으면 두 번째 쪽으로 돌아감).
