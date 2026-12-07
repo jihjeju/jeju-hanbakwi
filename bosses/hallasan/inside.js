@@ -309,6 +309,37 @@ export function createInside(scene) {
   // 마지막 화산: 멀리서(VZ) 다가와 커짐 → 맞으면 움찔, 쓰러지면 가라앉음
   const V_NEAR = { s: 10.5, y: 3, z: BOSS_Z + 10.5 * 1.2 };
   const V_FAR = { s: VS, y: FLOOR_Y + VS - 5, z: VZ };
+  // 화산 체력: 막대 없이 머리 위 숫자만(굴러오는 분화구처럼)
+  const bossCv = document.createElement('canvas');
+  bossCv.width = 256;
+  bossCv.height = 128;
+  const bossTex = new THREE.CanvasTexture(bossCv);
+  bossTex.colorSpace = THREE.SRGBColorSpace;
+  const bossLabel = new THREE.Sprite(new THREE.SpriteMaterial({ map: bossTex, depthTest: false, fog: false, toneMapped: false }));
+  bossLabel.scale.set(9, 4.5, 1);
+  bossLabel.renderOrder = 6;
+  bossLabel.visible = false;
+  g.add(bossLabel);
+  let bossShown = -1;
+  function drawBossHp(hp) {
+    if (bossShown === hp) return;
+    bossShown = hp;
+    const c = bossCv.getContext('2d');
+    c.clearRect(0, 0, 256, 128);
+    c.fillStyle = 'rgba(40, 12, 60, 0.85)';
+    c.beginPath();
+    c.roundRect(28, 10, 200, 108, 36);
+    c.fill();
+    c.font = 'bold 80px system-ui, sans-serif';
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    c.lineWidth = 10;
+    c.strokeStyle = '#2a0a3a';
+    c.strokeText(String(hp), 128, 68);
+    c.fillStyle = '#ffe08a';
+    c.fillText(String(hp), 128, 68);
+    bossTex.needsUpdate = true;
+  }
   let vk = 0; // 0 멀리 ~ 1 다가옴
   let vFlash = 0;
   let vSink = 0;
@@ -358,6 +389,11 @@ export function createInside(scene) {
       volcano.scale.setScalar(sc);
       const low = V_FAR.y - 18 * sA; // 꺼진 깊이
       volcano.position.set(0, THREE.MathUtils.lerp(low, V_NEAR.y, sB) - vSink, -THREE.MathUtils.lerp(V_FAR.z, V_NEAR.z, sA));
+      bossLabel.visible = !!fin && vk > 0.9 && !run.done;
+      if (bossLabel.visible) {
+        drawBossHp(fin.hp);
+        bossLabel.position.set(0, volcano.position.y + volcano.scale.y * 1.05 + 3.2, volcano.position.z + 2);
+      }
       const rage = fin && fin.intro <= 0 && !run.done ? 1 + (fin.t < 3 ? 3 : 1) * (1 - fin.t / 10) : 0;
       volcano.rotation.z = Math.sin(t * 0.8) * 0.02 + Math.sin(t * 37) * 0.012 * rage + (run?.done ? vSink * 0.01 : 0);
       volcano.position.x = Math.sin(t * 29) * 0.15 * rage;

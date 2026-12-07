@@ -21,7 +21,7 @@
 .dive-meter.up .dive-fill { top: auto; bottom: 0; background: linear-gradient(#ffd070, #ff7a1a); }
 .dive-meter.up .dive-bot { top: auto; transform: translate(-50%, 50%); }
 .dive-meter.up .dive-goal { bottom: auto; top: -30px; }
-/* 기 모으기 단계 막대: 1초 동안 1·2·3단계(2·5·10 데미지), 마지막 화산 앞에선 4초 더 → 에너지파 100 */
+/* 기 모으기 게이지: 글자·구분선 없이 차오르기만(1초에 3단계, 마지막 화산 앞에선 5초에 에너지파) */
 .charge-bar {
   position: fixed; left: 50%; bottom: max(22px, 4vh); transform: translateX(-50%) scale(0.9);
   width: min(78vw, 340px); height: 30px; border: 3px solid var(--ink); border-radius: 16px;
@@ -34,12 +34,3 @@
   background: linear-gradient(90deg, #ffd21a, #ff6a0a 55%, #22c8ff);
 }
 .charge-bar.final .charge-fill { background: linear-gradient(90deg, #ffd21a 0%, #ff6a0a 33%, #22c8ff 60%, #9af6ff 100%); }
-.charge-bar .charge-pip {
-  position: relative; flex: 1; display: flex; align-items: center; justify-content: center;
-  font-weight: 900; font-size: 15px; color: #8a6a58; border-left: 3px solid var(--ink);
-}
-.charge-bar .charge-pip:first-of-type { border-left: none; }
-.charge-bar .charge-pip.on { color: #2a1a14; text-shadow: 0 1px 0 #fff; }
-.charge-bar .charge-pip.wave { display: none; flex: 2; font-size: 13px; }
-.charge-bar.final .charge-pip.wave { display: flex; }
-.charge-bar .charge-pip.wave.on { color: #062a3a; }
