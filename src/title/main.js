@@ -6,7 +6,7 @@ import { playCutscene } from './cutscene.js';
 import { createVolcanoFlight } from './volcano-flight.js';
 import { createVolcanoFx } from './volcano-fx.js';
 import { lowPoly } from './lowpoly.js';
-import { getClear, allCleared } from '../shared/logic/clears.js';
+import { getClear, allCleared, recordClear, FIRST_FOUR } from '../shared/logic/clears.js';
 import { sfx } from '../shared/engine/audio.js';
 
 // 첫 화면: 화가 난 한라산이 용암구를 뿜고, 주인공 귤봇이 주상절리 바위 위에서 뒤돌아 구경합니다.
@@ -52,6 +52,10 @@ stage.input.onAction((a) => {
   if (mode === 'title' && (a === 'confirm' || a === 'jump')) startGame();
   if (mode === 'select' && a === 'pause') showTitle();
 });
+// 시험용: ?cleared=1 이면 앞의 네 칸을 깬 것으로 기록(시험용 앱이 다섯째 칸부터 해 볼 수 있게)
+if (new URLSearchParams(location.search).has('cleared')) {
+  for (const b of FIRST_FOUR) if (!getClear(window.localStorage, b)) recordClear(window.localStorage, b);
+}
 // 깬 보스 칸: 왼쪽 위에 빨간 띠 「클리어」, 그림은 data-clear-img(되돌아온 모습)로
 for (const card of selectEl.querySelectorAll('.boss-card[data-boss]')) {
   if (!getClear(window.localStorage, card.dataset.boss)) continue;
