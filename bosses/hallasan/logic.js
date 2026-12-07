@@ -104,5 +104,17 @@ export const nearestLaneX = (x) => laneX(nearestLane(x));
 // 키·화면 한 번 누르기 = 그쪽 옆 길로 한 칸(끝에선 그대로)
 export const hopLane = (lane, dir) => Math.max(-1, Math.min(1, lane + Math.sign(dir)));
 
+// 길 옮기기: 한 번에 한 칸만, 옮긴 뒤 HOP_GAP 초는 쉼(기울기를 크게 해도 두 칸씩 휙 넘어가지 않게)
+export const HOP_GAP = 0.5;
+export const newHopper = () => ({ lane: 0, wait: 0 });
+// want 쪽으로 한 칸 옮겼으면 true
+export function hopToward(h, want, dt) {
+  h.wait = Math.max(0, h.wait - dt);
+  if (h.wait > 0 || want === h.lane) return false;
+  h.lane = hopLane(h.lane, want - h.lane);
+  h.wait = HOP_GAP;
+  return true;
+}
+
 // 기울기(도, 왼쪽 -) → 귤봇이 갈 자리
 export const tiltToX = (deg, full = 22) => Math.max(-1, Math.min(1, deg / full)) * X_MAX;
