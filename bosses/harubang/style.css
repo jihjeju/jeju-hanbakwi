@@ -26,4 +26,19 @@
 }
 /* 런 게임은 이동 조이스틱이 필요 없음 */
 #stick-zone, #stick { display: none !important; }
-#btn-punch { right: 112px; bottom: 34px; font-size: 13px; }
+/* 휴대폰·앱: 화면 왼쪽 반 = 슬라이드(누르고 있기), 오른쪽 반 = 점프. 작은 버튼 대신 */
+#btn-punch, #btn-jump { display: none !important; }
+.tap-zone {
+  position: fixed; top: 0; bottom: 0; width: 50vw; z-index: 5;
+  touch-action: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent;
+}
+#zone-slide { left: 0; }
+#zone-jump { right: 0; }
+.tap-zone span {
+  position: absolute; bottom: 22px; padding: 8px 16px; border-radius: 999px;
+  font: 900 15px system-ui, sans-serif; color: #fff3d8; background: rgba(20, 12, 24, 0.35);
+  border: 2px solid rgba(255, 243, 216, 0.45); pointer-events: none; transition: background 0.1s;
+}
+#zone-slide span { left: 22px; }
+#zone-jump span { right: 22px; }
+.tap-zone.down span { background: rgba(255, 138, 31, 0.75); }
