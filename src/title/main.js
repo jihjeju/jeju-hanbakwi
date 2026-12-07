@@ -2,12 +2,13 @@ import * as THREE from 'three';
 import { createStage, MOODS } from '../shared/stage.js';
 import { FACE_Y } from './hallasan.js';
 import { buildTitleScene, HERO_POS, MOUNT_Z } from './title-scene.js';
-import { playCutscene } from './cutscene.js';
+import { playPaintedComic } from './painted-comic.js'; // 오프닝 만화(그림 타이틀 그림체). 예전 3D 만화는 cutscene.js
 import { createVolcanoFlight } from './volcano-flight.js';
 import { createVolcanoFx } from './volcano-fx.js';
 import { lowPoly } from './lowpoly.js';
 import { getClear, allCleared, recordClear, FIRST_FOUR } from '../shared/logic/clears.js';
 import { sfx } from '../shared/engine/audio.js';
+import { createPaintedTitle } from './painted-title.js';
 
 // 첫 화면: 화가 난 한라산이 용암구를 뿜고, 주인공 귤봇이 주상절리 바위 위에서 뒤돌아 구경합니다.
 const stage = createStage({ mood: MOODS.volcano });
@@ -23,6 +24,7 @@ lowPoly(scene); // 공·원기둥 등을 각진 로우폴리로
 // ── 화면 전환 ───────────────────────────────────────
 const titleEl = document.getElementById('title-screen');
 const selectEl = document.getElementById('select-screen');
+const painted = createPaintedTitle(titleEl); // 그림 타이틀(번개·물결·반짝임)
 let mode = 'title';
 
 // GAME START → 오프닝 만화 → 보스 고르기
@@ -30,12 +32,17 @@ function startGame() {
   if (mode !== 'title') return;
   mode = 'cutscene';
   sfx.start();
-  titleEl.classList.add('hidden');
-  playCutscene(stage, { onDone: showSelect });
+  // 그림 타이틀이 살짝 다가오며 사라진 뒤 오프닝 만화
+  painted.leave(() => {
+    titleEl.classList.add('hidden');
+    titleEl.classList.remove('leaving');
+    playPaintedComic(stage, { onDone: showSelect });
+  });
 }
 function showSelect() {
   if (mode === 'select') return;
   mode = 'select';
+  painted.stop();
   titleEl.classList.add('hidden');
   selectEl.classList.remove('hidden');
   focusPage();
@@ -43,6 +50,7 @@ function showSelect() {
 function showTitle() {
   mode = 'title';
   titleEl.classList.remove('hidden');
+  painted.start();
   selectEl.classList.add('hidden');
   document.getElementById('start-btn').focus();
 }
@@ -172,7 +180,7 @@ if (location.hash === '#select') {
   let last = null;
   try { last = window.sessionStorage.getItem(PAGE_KEY); } catch { /* 저장 막힘 */ }
   if (last === '2') setPage(2, { focus: false, sound: false });
-}
+} else painted.start(); // 처음 켰을 때는 그림 타이틀부터
 
 // ── 루프 ───────────────────────────────────────────
 const camPos = new THREE.Vector3();

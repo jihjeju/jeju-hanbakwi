@@ -7,22 +7,40 @@
     <title>제주를 찾아서</title>
     <link rel="stylesheet" href="./src/shared/style.css" />
     <link rel="stylesheet" href="./src/title/title.css" />
+    <link rel="stylesheet" href="./src/title/painted-title.css" />
   </head>
   <body>
     <div id="app"></div>
 
-    <!-- 첫 화면 -->
-    <section id="title-screen" class="screen">
-      <div class="title-top">
-      <h1 class="logo" aria-label="제주를 찾아서">
-        <span>제</span><span>주</span><span>를</span>
-        <span class="gap"></span>
-        <span>찾</span><span>아</span><span>서</span>
-      </h1>
-      </div>
-      <div class="title-bottom">
-        <button id="start-btn" class="start-btn primary">GAME START</button>
-        <p class="hint">Enter 또는 Space 로도 시작할 수 있어요</p>
+    <!-- 첫 화면: 그림 한 장 위에 번개·바다 물결·제목 반짝임·꽁지 흔들림·버튼 반짝임을 겹침(src/title/painted-title.*) -->
+    <section id="title-screen" class="screen painted" aria-label="타이틀 화면">
+      <div class="pt-backdrop"></div>
+      <div class="pt-stage">
+        <img class="pt-bg" src="./img/title/bg.webp" alt="제주를 찾아서 — 감귤나무와 돌하르방, 바다 너머 보랏빛 먹구름이 덮인 화산을 바라보는 하얀 캐릭터" draggable="false" />
+        <svg class="pt-sea" viewBox="0 0 1673 940" preserveAspectRatio="none" aria-hidden="true">
+          <defs>
+            <!-- 무늬 한 장(420×210)을 깔고 정확히 한 장만큼 밀었다가 되돌려서 이음매 없이 물결이 해안 쪽으로 밀려옴 -->
+            <filter id="ptWave" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" x="-260" y="293" width="1780" height="547" color-interpolation-filters="sRGB">
+              <feTurbulence type="fractalNoise" baseFrequency="0.0095 0.038" numOctaves="2" seed="7" stitchTiles="stitch" x="-260" y="293" width="420" height="210" result="tile" />
+              <feTile in="tile" x="-260" y="293" width="1780" height="547" result="noise" />
+              <feOffset in="noise" dx="0" dy="0" result="flow">
+                <animate attributeName="dy" from="0" to="210" dur="6s" repeatCount="indefinite" />
+                <animate attributeName="dx" from="0" to="420" dur="24s" repeatCount="indefinite" />
+              </feOffset>
+              <feDisplacementMap in="SourceGraphic" in2="flow" scale="7" xChannelSelector="R" yChannelSelector="G" />
+            </filter>
+          </defs>
+          <image x="160" y="503" width="1360" height="337" filter="url(#ptWave)" href="./img/title/sea.webp" />
+        </svg>
+        <div class="pt-sky-flash"></div>
+        <div class="pt-cloud-flash"></div>
+        <svg class="pt-bolts" viewBox="0 0 1673 940" preserveAspectRatio="none" aria-hidden="true">
+          <defs><filter id="ptBoltBlur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="4" /></filter></defs>
+          <g class="pt-bolt-group" opacity="0"></g>
+        </svg>
+        <div class="pt-title-shine"></div>
+        <img class="pt-sprout" src="./img/title/sprout.webp" alt="" draggable="false" />
+        <button id="start-btn" class="pt-start" type="button" aria-label="게임 시작"></button>
       </div>
     </section>
 
