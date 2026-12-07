@@ -66,11 +66,12 @@ for (const card of selectEl.querySelectorAll('.boss-card[data-boss]')) {
 // ── 보스 고르기 두 쪽 ──
 // 앞의 네 칸을 다 깨면 오른쪽에 빨간 세모 화살표가 생김. 누르거나, 화면을 왼쪽으로 밀거나, → 키로
 // 두 번째 쪽(다섯째 칸 「제주도를 지켜라」)으로. 돌아올 땐 왼쪽 화살표 · 오른쪽으로 밀기 · ← 키.
-// 시험용: 주소에 ?unlock=1 이면 깬 기록 없이도 열림.
+// 시험용: 주소에 ?unlock=1 이면 깬 기록 없이도 열림(보스 페이지에 갔다 와도 그 창에선 계속 열려 있음).
 const pagesEl = selectEl.querySelector('.select-pages');
 const nextBtn = selectEl.querySelector('.page-next');
 const prevBtn = selectEl.querySelector('.page-prev');
-const unlocked = allCleared(window.localStorage) || new URLSearchParams(location.search).has('unlock');
+if (new URLSearchParams(location.search).has('unlock')) sessionStorage.setItem('jeju-unlock', '1');
+const unlocked = allCleared(window.localStorage) || sessionStorage.getItem('jeju-unlock') === '1';
 const PAGE_KEY = 'jeju-select-page';
 let page = 1;
 function focusPage() {
