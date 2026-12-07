@@ -12,7 +12,6 @@
 | Modular Cave Kit 1.0 (`public/models/hallasan/phase2/`) | Kenney | https://kenney.nl/assets/modular-cave-kit | CC0 | 「제주도를 지켜라」 한라산 내부 그래픽 자료(미리보기 그림만 올라옴 — 동굴은 이 모양을 따라 주황·갈색으로 직접 만듦, `bosses/hallasan/inside.js`) |
 | Animated Characters Protagonists 1.2 (`public/models/kenney-protagonists/`) | Kenney | https://kenney.nl/assets/animated-characters-protagonists | CC0 | 귤봇(주인공·친구들). 옷 그림은 쓰지 않고 코드로 로봇 피부를 그려 입힘(`src/shared/hero.js`) |
 | 첫 화면 그림 타이틀(`public/img/title/`) | 프로젝트 팀 자체 제작 | - | 팀 소유 | 시작 화면 배경·바다·로고·새싹. 번개·물결·반짝임은 코드(`src/title/painted-title.*`) |
-| 오프닝 그림 만화(`public/img/comic/`, `src/title/comic-art.js`) | 프로젝트 팀 자체 제작 | - | 팀 소유 | 첫 화면 그림에서 오려 낸 귤봇·로봇·감귤·돌하르방 + 그 그림체로 새로 그린 악령·한라산 얼굴·동백꽃·테왁·친구 귤봇(SVG) |
 
 ## 라이브러리
 - three.js (MIT)
