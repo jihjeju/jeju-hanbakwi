@@ -307,7 +307,7 @@ export function createInside(scene) {
   let beamX = 0;
 
   // 마지막 화산: 멀리서(VZ) 다가와 커짐 → 맞으면 움찔, 쓰러지면 가라앉음
-  const V_NEAR = { s: 9, y: 2.5, z: BOSS_Z + 9 * 1.2 };
+  const V_NEAR = { s: 10.5, y: 3, z: BOSS_Z + 10.5 * 1.2 };
   const V_FAR = { s: VS, y: FLOOR_Y + VS - 5, z: VZ };
   let vk = 0; // 0 멀리 ~ 1 다가옴
   let vFlash = 0;
@@ -333,8 +333,7 @@ export function createInside(scene) {
     bossWorld() { return out.set(0, V_NEAR.y + 1.2, -BOSS_Z).add(ORIGIN); },
     // 화산 꼭대기(지금 자리, 세상 좌표)
     craterNow() {
-      const sc = THREE.MathUtils.lerp(V_FAR.s, V_NEAR.s, vk);
-      return out.set(0, THREE.MathUtils.lerp(V_FAR.y, V_NEAR.y, vk) + sc * 1.05 - vSink, -THREE.MathUtils.lerp(V_FAR.z, V_NEAR.z, vk)).add(ORIGIN);
+      return out.set(volcano.position.x, volcano.position.y + volcano.scale.y * 1.05, volcano.position.z).add(ORIGIN);
     },
     resetBoss() { vk = 0; vFlash = 0; vSink = 0; beamFade = 0; beam.visible = false; },
     // scroll: 달린 거리, run: 규칙 상태(logic2) 또는 null
@@ -351,9 +350,14 @@ export function createInside(scene) {
       vk += (want - vk) * Math.min(1, dt * 4);
       if (run?.done && fin) vSink = Math.min(30, vSink + dt * 9);
       vFlash = Math.max(0, vFlash - dt);
-      const sc = THREE.MathUtils.lerp(V_FAR.s, V_NEAR.s, vk) * (1 + vFlash * 0.25);
+      // 모습 드러내기: 앞으로 다가오며 땅속으로 쑥 꺼졌다가(앞 절반) → 위로 솟아오르며 커짐(뒤 절반), 끝에 살짝 튕김
+      const sA = THREE.MathUtils.smoothstep(vk, 0, 0.5);
+      const sB = THREE.MathUtils.smoothstep(vk, 0.5, 1);
+      const pop = vk > 0.85 ? Math.sin(Math.min(1, (vk - 0.85) / 0.13) * Math.PI) * 0.1 : 0;
+      const sc = THREE.MathUtils.lerp(V_FAR.s, V_NEAR.s, sB) * (1 + vFlash * 0.25 + pop);
       volcano.scale.setScalar(sc);
-      volcano.position.set(0, THREE.MathUtils.lerp(V_FAR.y, V_NEAR.y, vk) - vSink, -THREE.MathUtils.lerp(V_FAR.z, V_NEAR.z, vk));
+      const low = V_FAR.y - 18 * sA; // 꺼진 깊이
+      volcano.position.set(0, THREE.MathUtils.lerp(low, V_NEAR.y, sB) - vSink, -THREE.MathUtils.lerp(V_FAR.z, V_NEAR.z, sA));
       const rage = fin && fin.intro <= 0 && !run.done ? 1 + (fin.t < 3 ? 3 : 1) * (1 - fin.t / 10) : 0;
       volcano.rotation.z = Math.sin(t * 0.8) * 0.02 + Math.sin(t * 37) * 0.012 * rage + (run?.done ? vSink * 0.01 : 0);
       volcano.position.x = Math.sin(t * 29) * 0.15 * rage;
