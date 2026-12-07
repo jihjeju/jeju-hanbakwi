@@ -14,9 +14,9 @@ import { createHallasan } from '../../src/title/hallasan.js';
 import { toy, mesh } from '../../src/shared/engine/materials.js';
 import { orangeSky } from './sky.js';
 import { createSmoke } from './smoke.js';
-import { makeCrater, makeGhost } from './obstacles.js';
+import { makeCrater, makeGhost, tickMagma } from './obstacles.js';
 import {
-  MAX_HP, DEPTH, makeCourse, newRun, step, laneX, levelAt, smokePlan, nearestLaneX, tiltToX,
+  MAX_HP, DEPTH, makeCourse, newRun, step, laneX, levelAt, smokePlan, nearestLaneX, hopLane,
 } from './logic.js';
 import './style.css';
 
@@ -164,32 +164,53 @@ const $fill = meter.querySelector('.dive-fill');
 const $bot = meter.querySelector('.dive-bot');
 
 // ── 조작: 키보드 · 기울기 센서 · 화면 누르기 ──
-let tilt = null; // 기울기 센서가 정한 자리(없으면 null)
-let touchX = null; // 화면을 누른 자리(센서가 없을 때)
+// 키(A·D·←·→)나 화면 왼쪽·오른쪽을 한 번 누를 때마다 옆 길로 한 칸씩 쏙.
+// 기울기 센서: 시작할 때 들고 있던 기울기를 0 으로 잡고, 왼쪽·오른쪽으로 조금(9°쯤) 기울이면 그쪽 길로.
+let lane = 0; // 가려는 길(-1·0·1)
+let tiltLane = null; // 기울기 센서가 고른 길(센서가 없으면 null)
+let tiltZero = null;
+let lastPress = -10; // 마지막으로 키·화면을 누른 때(누른 직후엔 기울기보다 누르기가 먼저)
+const TILT_ON = 9;
+const TILT_OFF = 6;
 function onOrient(e) {
-  if (e.gamma == null) return;
+  if (e.gamma == null || mode !== 'play') return;
   const ang = screen.orientation?.angle ?? window.orientation ?? 0;
   // 화면이 가로로 돌아가 있으면 좌우 기울기 축이 바뀜
-  const deg = ang === 90 ? e.beta : ang === -90 || ang === 270 ? -e.beta : e.gamma;
-  tilt = tiltToX(deg);
+  const raw = ang === 90 ? e.beta : ang === -90 || ang === 270 ? -e.beta : e.gamma;
+  if (tiltZero == null) tiltZero = raw;
+  const deg = raw - tiltZero;
+  const cur = tiltLane ?? 0;
+  // 조금 덜 기울여도 그 길에 머무름(왔다 갔다 떨리지 않게)
+  if (deg > (cur === 1 ? TILT_OFF : TILT_ON)) tiltLane = 1;
+  else if (deg < -(cur === -1 ? TILT_OFF : TILT_ON)) tiltLane = -1;
+  else if (Math.abs(deg) < (cur === 0 ? TILT_ON : TILT_OFF)) tiltLane = 0;
 }
 async function enableTilt() {
+  tiltZero = null;
+  tiltLane = null;
   try {
     const DOE = window.DeviceOrientationEvent;
     if (DOE && typeof DOE.requestPermission === 'function') {
       if ((await DOE.requestPermission()) !== 'granted') return;
     }
+    window.removeEventListener('deviceorientation', onOrient);
     window.addEventListener('deviceorientation', onOrient);
-  } catch { /* 센서를 못 쓰면 화면 누르기로 */ }
+  } catch { /* 센서를 못 쓰면 키·화면 누르기로 */ }
 }
-const touchToX = (clientX) => THREE.MathUtils.clamp((clientX / window.innerWidth) * 2 - 1, -1, 1) * 1.15;
+function press(dir) {
+  if (mode !== 'play') return;
+  lane = hopLane(lane, dir);
+  lastPress = performance.now() / 1000;
+}
+window.addEventListener('keydown', (e) => {
+  if (e.repeat) return;
+  if (e.code === 'KeyA' || e.code === 'ArrowLeft') press(-1);
+  if (e.code === 'KeyD' || e.code === 'ArrowRight') press(1);
+});
 window.addEventListener('pointerdown', (e) => {
   if (e.pointerType === 'mouse' || e.target.closest('button')) return;
-  touchX = touchToX(e.clientX);
+  press(e.clientX < window.innerWidth / 2 ? -1 : 1);
 });
-window.addEventListener('pointermove', (e) => { if (touchX != null && e.pointerType !== 'mouse') touchX = touchToX(e.clientX); });
-window.addEventListener('pointerup', () => { touchX = null; });
-window.addEventListener('pointercancel', () => { touchX = null; });
 
 // ── 화면 흐름 ──
 const toSelect = () => { location.href = '../../index.html#select'; };
@@ -222,6 +243,7 @@ function reset() {
   cover = 0;
   hero.root.visible = true;
   hud.setHearts(s.hp, MAX_HP);
+  lane = 0;
 }
 function start() {
   reset();
@@ -269,7 +291,6 @@ let nextErupt = 1;
 const pos = new THREE.Vector3();
 const camPos = new THREE.Vector3();
 const camLook = new THREE.Vector3();
-let keyHeld = 0;
 stage.loop((dt, t) => {
   if (input.consume('pause')) togglePause();
   const paused = mode === 'paused';
@@ -288,13 +309,9 @@ stage.loop((dt, t) => {
 
   // 조작 → 규칙 한 걸음
   if (mode === 'play') {
-    const kx = input.move().x;
-    let move;
-    if (Math.abs(kx) > 0.2) { move = kx; keyHeld = 0.12; }
-    else if (tilt != null) move = { target: tilt };
-    else if (touchX != null) move = { target: touchX * 4.3 };
-    else if (keyHeld > 0) { keyHeld -= dt; move = 0; }
-    else move = { target: nearestLaneX(s.x) }; // 키를 놓으면 가까운 길로 살짝 붙음
+    // 기울기 센서가 있으면 그 길로(방금 키·화면을 눌렀으면 누른 쪽이 먼저)
+    if (tiltLane != null && performance.now() / 1000 - lastPress > 1.2) lane = tiltLane;
+    const move = { target: laneX(lane) };
     const ev = step(s, dt, move);
     if (ev.includes('hit')) {
       sfx.hurt();
@@ -336,6 +353,7 @@ stage.loop((dt, t) => {
   if (mode === 'play') hero.root.visible = !(s.inv > 0 && Math.floor(t * 14) % 2 === 0);
   hero.update(gdt, t);
 
+  tickMagma(t);
   syncObstacles(s, t);
   updateGust(gdt, t, s.depth, mode === 'play');
 

@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   MAX_HP, DEPTH, LEVELS, INV_TIME, X_MAX, LANE_W, levelAt, speedAt, gapFor, twoChance, smokePlan,
-  makeCourse, newRun, step, laneX, nearestLaneX, tiltToX,
+  makeCourse, newRun, step, laneX, nearestLaneX, nearestLane, hopLane, tiltToX,
 } from '../bosses/hallasan/logic.js';
 
 describe('제주도를 지켜라 1페이즈', () => {
@@ -93,5 +93,22 @@ describe('제주도를 지켜라 1페이즈', () => {
     expect(nearestLaneX(-9)).toBe(-LANE_W);
     expect(tiltToX(-90)).toBe(-X_MAX);
     expect(tiltToX(0)).toBe(0);
+  });
+
+  it('한 번 누르면 옆 길로 한 칸씩, 끝에선 그대로', () => {
+    expect(hopLane(0, 1)).toBe(1);
+    expect(hopLane(1, 1)).toBe(1);
+    expect(hopLane(0, -1)).toBe(-1);
+    expect(hopLane(-1, -1)).toBe(-1);
+    expect(nearestLane(LANE_W * 0.6)).toBe(1);
+    // 옆 길까지 0.3초 안에 옮겨 감
+    const s = newRun({ rows: [] });
+    for (let i = 0; i < 18; i++) step(s, 1 / 60, { target: laneX(hopLane(0, 1)) });
+    expect(s.x).toBeCloseTo(LANE_W);
+  });
+
+  it('띄엄띄엄: 가장 어려운 단계에서도 줄 사이가 넉넉함', () => {
+    const c = makeCourse({ seed: 5 });
+    for (let i = 1; i < c.rows.length; i++) expect(c.rows[i].y - c.rows[i - 1].y).toBeGreaterThan(11);
   });
 });
