@@ -168,6 +168,7 @@ VS Code 에서는 `Ctrl+Shift+P` → `Tasks: Run Task` 의 "검사: …" 작업�
 | "더 보기" 빠르게 두 번 눌러도 중복 안 붙음 | — | ✅ 테스트(cursorList 겹침 없음) · 로컬: 두 번 연달아 눌러도 api 로그에 cursor=10 한 번 | ✅ 테스트(두 번 동시에 → 요청 1번, 20개 겹침 없음) |
 | 로딩 · 0건 · 오류 + 다시 시도 | — | ✅ 로컬: 받는 중 "불러오는 중..."(버튼 꺼짐), 0건 "조건에 맞는 코스가 없어요", api 끔 → "다음 코스를 불러오지 못했어요" + [다시 시도] → 켜고 누르면 20개 | ✅ 테스트(실패해도 목록·cursor 유지 → 다시 누르면 같은 자리) · 에뮬레이터: api 끔 → "다음 코스를 불러오지 못했어요…" + [다시 시도] → 켜고 누르면 cursor=10&difficulty=보통 |
 | size 상한 · 엉뚱한 cursor | ✅ size 0 · 201, cursor abc · -2 · 1.5 → 422, 끝 너머 cursor → 빈 목록 | | |
+| 운영 구글 로그인(관리자 진입) | ⏳ Supabase URL 설정은 끝(2026-12-07, 다시 열어 확인): Site URL = 운영 웹, Redirect URLs = 운영 웹/** · localhost:3000/**. 남은 것(사용자): Google OAuth 클라이언트 만들기 → Supabase Providers 에서 Google 켜기, 웹 Vercel 에 NEXT_PUBLIC_SUPABASE_URL · ANON_KEY. 그 뒤 api · 웹 배포하고 관리자 계정 로그인 → /admin, 다른 계정 → 403 확인 | | |
 | 운영 배포 | ⏳ 009 는 실행함. api 배포는 Vercel 하루 배포 한도로 막힘(2026-12-07) — 하루 뒤 다시 | ⏳ 웹은 api 배포 뒤에(옛 api 는 next_cursor 를 안 줘서 "더 보기"가 사라짐) | ⏳ 폰 릴리스 다시 빌드는 api 배포 뒤 |
 
 ### ③ [D6-3] 앱 스토어 배포 준비 — `docs/store.md`
