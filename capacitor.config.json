@@ -2,6 +2,10 @@
   "appId": "io.github.jihjeju.jejugame",
   "appName": "제주를 찾아서",
   "webDir": "dist",
+  "server": {
+    "url": "https://jihjeju.github.io/jeju-hanbakwi/",
+    "errorPath": "index.html"
+  },
   "android": {
     "backgroundColor": "#ff8a1f"
   }
