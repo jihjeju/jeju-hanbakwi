@@ -5,7 +5,8 @@
 //   2페이즈: 「안으로」를 누르면 한라산 내부(inside.js, 규칙 logic2.js). 용암 동굴 길을 달리며 귤을 저절로 쏘고,
 //            클릭·터치(또는 스페이스)를 누르고 있으면 기를 모으고 떼면 에너지볼 — 1초 동안 3단계(2·5·10 데미지).
 //            왼쪽·가운데·오른쪽 길로 굴러오는 분화구(숫자 = 체력)를 부숨. 하나라도 놓치면(닿거나 지나가면) 끝.
-//            끝까지 달리면 클리어(recordClear 'hallasan'). (화면에는 '페이즈' 글자를 쓰지 않음)
+//            끝까지 달리면 보라 눈알 화산이 다가와 최후의 화산폭발 — 10초 안에 체력 100 을 깎으면 클리어(recordClear 'hallasan').
+//            이때만 3단계에서 4초 더(모두 5초) 누르면 100 데미지 에너지파. (화면에는 '페이즈' 글자를 쓰지 않음)
 // 조작: A·D / ←·→ , 휴대폰·앱은 기울기 센서(자이로), 센서가 없으면 화면을 누른 쪽으로.
 import * as THREE from 'three';
 import { createStage, makeSea } from '../../src/shared/stage.js';
@@ -19,8 +20,10 @@ import { orangeSky } from './sky.js';
 import { createSmoke } from './smoke.js';
 import { makeCrater, makeGhost, tickMagma } from './obstacles.js';
 import { createInside, ORIGIN, FLOOR_Y } from './inside.js';
-import { RUN_LEN, CHARGE_DMG, chargeLevel, newRun2, step2 } from './logic2.js';
-import { recordClear } from '../../src/shared/logic/clears.js';
+import { RUN_LEN, CHARGE_DMG, WAVE_HOLD, chargeLevel, newRun2, step2, startFinal } from './logic2.js';
+import { recordClear, getClear, FIRST_FOUR } from '../../src/shared/logic/clears.js';
+
+const TEST = new URLSearchParams(location.search);
 import {
   MAX_HP, DEPTH, makeCourse, newRun, step, laneX, levelAt, smokePlan, nearestLaneX, hopLane, newHopper, hopToward,
 } from './logic.js';
@@ -182,7 +185,7 @@ const $fill = meter.querySelector('.dive-fill');
 const chargeBar = document.createElement('div');
 chargeBar.className = 'charge-bar';
 chargeBar.innerHTML = '<div class="charge-fill"></div>'
-  + [1, 2, 3].map((lv) => `<span class="charge-pip" data-lv="${lv}">${CHARGE_DMG[lv]}</span>`).join('');
+  + [1, 2, 3, 4].map((lv) => `<span class="charge-pip${lv === 4 ? ' wave' : ''}" data-lv="${lv}">${lv === 4 ? '에너지파 100' : CHARGE_DMG[lv]}</span>`).join('');
 document.body.appendChild(chargeBar);
 const $cfill = chargeBar.querySelector('.charge-fill');
 const $pips = [...chargeBar.querySelectorAll('.charge-pip')];
@@ -379,13 +382,52 @@ function runInside() {
   sfx.start();
   charging = false;
   release = null;
+  hud.hideBoss();
+  inside.resetBoss();
+  chargeBar.classList.remove('final');
   hud.toast('꾹 눌러 기를 모았다가 떼면 에너지볼!', 2200);
   mode = 'inside';
+  if (TEST.has('final')) { startFinal(s2); onFinal(); } // 시험용: 마지막 화산부터
+}
+// 끝까지 달리면: 보라 눈알 화산이 다가와 최후의 화산폭발
+let lastSec = 99;
+function onFinal() {
+  hud.showBoss('눈알 화산');
+  hud.setBossHp(s2.final.hp, s2.final.max);
+  chargeBar.classList.add('final');
+  sfx.roar();
+  stage.shake(0.8);
+  lastSec = 99;
+  hud.toast('최후의 화산폭발! 10초 안에 쓰러뜨려요 — 5초 꾹 누르면 에너지파!', 3200);
+}
+// 마지막 폭발부터 다시
+function retryFinal() {
+  hud.hideCard();
+  startFinal(s2);
+  inside.resetBoss();
+  charging = false;
+  release = null;
+  tiltZero = null;
+  mode = 'inside';
+  onFinal();
 }
 function lostInside() {
   mode = 'dead2';
   sfx.lose();
   hero.run(false);
+  if (s2.erupted) {
+    hud.card({
+      kicker: '쾅!',
+      title: '최후의 화산폭발을 막지 못했어요',
+      sub: `눈알 화산 체력이 ${s2.final.hp} 남았어요. 5초 꾹 눌러 <b>에너지파</b>를 쏴 보세요!`,
+      buttons: [
+        { label: '마지막부터 다시', primary: true, onClick: retryFinal },
+        { label: '처음부터', onClick: runInside },
+        { label: '홈', onClick: toSelect },
+      ],
+    });
+    return;
+  }
   hud.card({
     kicker: '앗!',
     title: '분화구를 놓쳤어요',
@@ -395,18 +437,34 @@ function lostInside() {
 }
 function wonInside() {
   mode = 'won';
-  sfx.win();
   hero.run(false);
   recordClear(window.localStorage, 'hallasan'); // 첫 화면 보스 고르기에 「클리어」 띠와 웃는 한라산
-  hud.card({
-    kicker: '클리어!',
-    title: '제주도를 지켜냈어요!',
-    sub: `굴러오는 분화구 ${s2.broken}개를 모두 부쉈어요. 한라산이 다시 웃어요.`,
-    buttons: [{ label: '홈', primary: true, onClick: toSelect }],
-  });
+  // 눈알 화산이 무너져 가라앉는 걸 잠깐 보여 주고 카드
+  sfx.boom();
+  stage.shake(1);
+  for (let i = 0; i < 4; i++) {
+    setTimeout(() => {
+      particles.burst(inside.bossWorld().clone().add(new THREE.Vector3((Math.random() - 0.5) * 14, Math.random() * 8, 0)), {
+        count: 50, color: [0xb48ae0, 0x6a32a8, 0xffe08a, 0xffffff], speed: 14, up: 10, life: 1.4, size: 3, gravity: 8,
+      });
+      sfx.boom();
+    }, i * 350);
+  }
+  setTimeout(() => {
+    sfx.win();
+    hud.hideBoss();
+    hud.card({
+      kicker: '클리어!',
+      title: '제주도를 지켜냈어요!',
+      sub: `눈알 화산의 최후의 폭발을 막았어요. 한라산이 다시 웃어요.`,
+      buttons: [{ label: '홈', primary: true, onClick: toSelect }],
+    });
+  }, 1800);
 }
-// 시험용: 주소 뒤에 ?inside=1 을 붙이면 바로 한라산 내부부터
-if (new URLSearchParams(location.search).has('inside')) setTimeout(goInside, 0);
+// 시험용 주소: ?inside=1 바로 한라산 내부부터, ?final=1 마지막 눈알 화산부터,
+// ?cleared=1 앞의 네 칸을 깬 것으로 기록(테스트 앱이 이 페이지로 바로 켜질 때 홈에서 다섯째 칸이 열려 있게)
+if (TEST.has('cleared')) for (const b of FIRST_FOUR) if (!getClear(window.localStorage, b)) recordClear(window.localStorage, b);
+if (TEST.has('inside') || TEST.has('final')) setTimeout(goInside, 0);
 intro();
 
 // ── 매 프레임 ──
@@ -527,25 +585,45 @@ function updateInside(dt, t) {
     if (pressWant === hop.lane) pressWant = null;
     // 기 모으기: 단계가 오를 때마다 띠링
     if (charging && dt > 0) {
-      const before = chargeLevel(hold);
+      const wave = !!s2.final;
+      const before = chargeLevel(hold, wave);
       hold += dt;
-      const now = chargeLevel(hold);
+      const now = chargeLevel(hold, wave);
       if (now > before) {
-        if (now === 3) sfx.heart();
+        if (now === 4) { sfx.roar(); stage.shake(0.4); } else if (now === 3) sfx.heart();
         else sfx.tick();
         particles.burst(hero.root.position.clone().add(new THREE.Vector3(0, 3.4, -0.3)), {
-          count: now * 6, color: now === 3 ? [0x8af4ff, 0xffffff] : [0xffe25a, 0xff8a1a], speed: 3 + now, up: 1, life: 0.35, size: 0.6, gravity: 0,
+          count: now * 8, color: now >= 3 ? [0x22c8ff, 0xffffff] : [0xffd21a, 0xff6a0a], speed: 3 + now * 1.5, up: 1, life: 0.4, size: 0.7, gravity: 0,
         });
       }
     }
     const ev = step2(s2, dt, hop.lane, release);
     release = null;
     if (ev.includes('shot')) {
-      if (ev.level === 3) { sfx.whoosh(); stage.shake(0.15); } else sfx.jump();
+      if (ev.level === 4) { sfx.whoosh(); sfx.slam(); stage.shake(0.6); } else if (ev.level === 3) { sfx.whoosh(); stage.shake(0.15); } else sfx.jump();
+    }
+    if (ev.includes('final')) onFinal();
+    if (ev.includes('bosshit')) {
+      const big = ev.boss.level === 4;
+      hud.setBossHp(ev.boss.hp, s2.final.max);
+      inside.flashBoss(big);
+      stage.shake(big ? 1 : 0.2);
+      if (big) sfx.boom(); else sfx.bossHit();
+      particles.burst(inside.bossWorld(), {
+        count: big ? 80 : 14, color: big ? [0x9af6ff, 0xffffff, 0xb48ae0] : [0xffd21a, 0xb48ae0], speed: big ? 18 : 6, up: big ? 10 : 3, life: big ? 1.2 : 0.5, size: big ? 3 : 1.4, gravity: 4,
+      });
+    }
+    // 남은 시간: 화산 체력 막대 이름 옆에, 3초 남으면 째깍
+    if (s2.final && s2.final.intro <= 0 && !s2.done) {
+      const sec = Math.ceil(s2.final.t);
+      if (sec !== lastSec) {
+        lastSec = sec;
+        hud.showBoss(`눈알 화산 · ${sec}초`);
+        if (sec <= 3 && sec > 0) sfx.warn();
+      }
     }
     for (const r of ev.rocks) {
       const at = inside.rockWorld(r.lane, r.z);
-      if (r.dmg) hud.toast(`-${r.dmg}`, 500);
       if (r.hp <= 0) {
         sfx.boom();
         stage.shake(0.25);
@@ -556,20 +634,37 @@ function updateInside(dt, t) {
         particles.burst(at, { count: 5, color: [0xffd23f, 0xff8a2a], speed: 4, up: 2, life: 0.3, size: 0.8, gravity: 0 });
       }
     }
-    if (ev.includes('dead')) {
+    if (ev.includes('erupt')) {
+      // 최후의 화산폭발
+      stage.shake(1.4);
+      sfx.boom();
+      sfx.roar();
+      for (let i = 0; i < 5; i++) {
+        setTimeout(() => particles.burst(inside.craterNow().clone(), {
+          count: 70, color: [0xffe08a, 0xff8a2a, 0xff3a0a, 0x6a32a8], speed: 22, up: 30, life: 2, size: 7, gravity: 12,
+        }), i * 200);
+      }
+      hero.startle();
+      setTimeout(lostInside, 1200);
+      mode = 'dead2';
+    } else if (ev.includes('dead')) {
       sfx.hurt();
       stage.shake(0.7);
       hero.startle();
       lostInside();
     } else if (ev.includes('done')) wonInside();
   }
-  const running = mode === 'inside';
-  if (!running) charging = false;
+  if (mode !== 'inside') charging = false;
+  const running = mode === 'inside' && !s2?.final; // 마지막엔 멈춰 서서 화산과 맞섬
   hero.armsUp(charging ? 1 : 0);
-  const chargeNow = charging ? { hold, level: chargeLevel(hold) } : null;
+  const waveOk = !!s2?.final;
+  const chargeNow = charging ? { hold, level: chargeLevel(hold, waveOk), wave: waveOk } : null;
   chargeBar.classList.toggle('show', !!chargeNow);
   if (chargeNow) {
-    $cfill.style.width = `${Math.min(1, hold / 1.0) * 100}%`;
+    // 1초까지 2·5·10 칸, 마지막엔 그 뒤 4초 동안 '에너지파' 칸
+    const k1 = Math.min(1, hold / 1.0);
+    const k2 = waveOk ? Math.min(1, Math.max(0, hold - 1) / (WAVE_HOLD - 1)) : 0;
+    $cfill.style.width = `${(waveOk ? k1 * 0.6 + k2 * 0.4 : k1) * 100}%`;
     $pips.forEach((p, i) => p.classList.toggle('on', chargeNow.level >= i + 1));
   }
   if (running) scroll += 10 * dt; // 바닥이 뒤로 흘러감(달리는 빠르기와 같게)
@@ -585,7 +680,7 @@ function updateInside(dt, t) {
   if (fx.spat || eruptT <= 0) {
     eruptT = 0.7 + Math.random() * 0.8;
     const big = fx.spat > 0;
-    particles.burst(inside.craterWorld, {
+    particles.burst(inside.craterNow().clone(), {
       count: big ? 40 : 18, color: [0xffe08a, 0xff8a2a, 0xff3a0a], speed: big ? 10 : 6, up: big ? 18 : 12, life: 1.5, size: big ? 6 : 4, gravity: 10,
     });
     if (big && dt > 0) sfx.slam();

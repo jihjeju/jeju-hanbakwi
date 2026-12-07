@@ -7,7 +7,7 @@ import { toy, mesh } from '../../src/shared/engine/materials.js';
 import { mulberry32 } from '../../src/shared/logic/scheduler.js';
 import { magmaMats } from './obstacles.js';
 import { laneX } from './logic.js';
-import { ROCK_R } from './logic2.js';
+import { ROCK_R, BOSS_Z, FINAL_INTRO, WAVE_HOLD } from './logic2.js';
 
 export const ORIGIN = new THREE.Vector3(0, -3000, 0);
 export const FLOOR_Y = 0; // 귤봇이 서는 바닥 높이(ORIGIN 기준)
@@ -258,8 +258,9 @@ export function createInside(scene) {
   }
 
   // ── 에너지볼(단계마다 크기·색이 다름: 1 노랑 · 2 주황 · 3 하늘빛 큰 볼) ──
-  const SHOT_SIZE = [0, 0.32, 0.55, 0.9];
-  const SHOT_COLOR = [0, 0xffe25a, 0xff8a1a, 0x8af4ff].map((c) => new THREE.Color(c));
+  // 4단계 = 에너지파(마지막 화산 앞에서만). 색은 진하게, 겉빛도 반투명이 아니라 또렷하게
+  const SHOT_SIZE = [0, 0.34, 0.58, 0.95, 1.5];
+  const SHOT_COLOR = [0, 0xffd21a, 0xff6a0a, 0x22c8ff, 0x9af6ff].map((c) => new THREE.Color(c));
   const shotMesh = new THREE.InstancedMesh(
     new THREE.SphereGeometry(1, 16, 12),
     new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }),
@@ -267,7 +268,7 @@ export function createInside(scene) {
   );
   const haloMesh = new THREE.InstancedMesh(
     new THREE.SphereGeometry(1, 16, 12),
-    new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.35, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }),
+    new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.55, depthWrite: false, toneMapped: false }),
     SHOT_N,
   );
   for (const m of [shotMesh, haloMesh]) {
@@ -280,13 +281,37 @@ export function createInside(scene) {
   const orb = mesh(new THREE.SphereGeometry(1, 20, 14), new THREE.MeshBasicMaterial({ color: 0xffe25a, toneMapped: false }), { cast: false });
   const orbHalo = mesh(
     new THREE.SphereGeometry(1, 20, 14),
-    new THREE.MeshBasicMaterial({ color: 0xffe25a, transparent: true, opacity: 0.3, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }),
+    new THREE.MeshBasicMaterial({ color: 0xffe25a, transparent: true, opacity: 0.5, depthWrite: false, toneMapped: false }),
     { cast: false },
   );
   orb.add(orbHalo);
-  orbHalo.scale.setScalar(1.8);
+  orbHalo.scale.setScalar(1.45);
   orb.visible = false;
   g.add(orb);
+
+  // ── 에너지파 광선(4단계): 귤봇에서 화산까지 굵은 빛줄기, 맞은 뒤 잠깐 남았다 사라짐 ──
+  const beamCoreMat = new THREE.MeshBasicMaterial({ color: 0xeaffff, toneMapped: false });
+  const beamGlowMat = new THREE.MeshBasicMaterial({ color: 0x22c8ff, transparent: true, opacity: 0.88, depthWrite: false, toneMapped: false });
+  const beamGeo = new THREE.CylinderGeometry(1, 1, 1, 20, 1, true).rotateX(Math.PI / 2).translate(0, 0, -0.5); // 앞(-z)으로 길이 1
+  const beam = new THREE.Group();
+  const beamCore = mesh(beamGeo, beamCoreMat, { cast: false });
+  beamCore.scale.set(0.8, 0.8, 1);
+  beamCore.renderOrder = 2;
+  const beamGlow = mesh(beamGeo, beamGlowMat, { cast: false });
+  beamGlow.scale.set(1.5, 1.5, 1);
+  beam.add(beamCore, beamGlow);
+  beam.visible = false;
+  g.add(beam);
+  let beamLen = 0;
+  let beamFade = 0;
+  let beamX = 0;
+
+  // 마지막 화산: 멀리서(VZ) 다가와 커짐 → 맞으면 움찔, 쓰러지면 가라앉음
+  const V_NEAR = { s: 9, y: 2.5, z: BOSS_Z + 9 * 1.2 };
+  const V_FAR = { s: VS, y: FLOOR_Y + VS - 5, z: VZ };
+  let vk = 0; // 0 멀리 ~ 1 다가옴
+  let vFlash = 0;
+  let vSink = 0;
 
   const d = new THREE.Object3D();
   const out = new THREE.Vector3();
@@ -303,6 +328,15 @@ export function createInside(scene) {
       const o = rocks.get(id);
       if (o) o.userData.flash = 0.12;
     },
+    flashBoss(big = false) { vFlash = big ? 0.5 : 0.15; },
+    // 다가온 화산의 얼굴 자리(세상 좌표) — 맞는 효과용
+    bossWorld() { return out.set(0, V_NEAR.y + 1.2, -BOSS_Z).add(ORIGIN); },
+    // 화산 꼭대기(지금 자리, 세상 좌표)
+    craterNow() {
+      const sc = THREE.MathUtils.lerp(V_FAR.s, V_NEAR.s, vk);
+      return out.set(0, THREE.MathUtils.lerp(V_FAR.y, V_NEAR.y, vk) + sc * 1.05 - vSink, -THREE.MathUtils.lerp(V_FAR.z, V_NEAR.z, vk)).add(ORIGIN);
+    },
+    resetBoss() { vk = 0; vFlash = 0; vSink = 0; beamFade = 0; beam.visible = false; },
     // scroll: 달린 거리, run: 규칙 상태(logic2) 또는 null
     update(dt, t, scroll, run, heroX = 0, charge = null) {
       const span = NSEG * SEG;
@@ -311,7 +345,18 @@ export function createInside(scene) {
         const z = ((i * SEG + scroll) % span) - span + SEG * 2;
         segs[i].position.z = z;
       }
-      volcano.rotation.z = Math.sin(t * 0.8) * 0.02;
+      // 마지막 화산: 다가오기 · 떨기(시간이 얼마 안 남으면 더 세게) · 맞으면 움찔 · 쓰러지면 가라앉기
+      const fin = run?.final;
+      const want = fin ? 1 - fin.intro / FINAL_INTRO : 0;
+      vk += (want - vk) * Math.min(1, dt * 4);
+      if (run?.done && fin) vSink = Math.min(30, vSink + dt * 9);
+      vFlash = Math.max(0, vFlash - dt);
+      const sc = THREE.MathUtils.lerp(V_FAR.s, V_NEAR.s, vk) * (1 + vFlash * 0.25);
+      volcano.scale.setScalar(sc);
+      volcano.position.set(0, THREE.MathUtils.lerp(V_FAR.y, V_NEAR.y, vk) - vSink, -THREE.MathUtils.lerp(V_FAR.z, V_NEAR.z, vk));
+      const rage = fin && fin.intro <= 0 && !run.done ? 1 + (fin.t < 3 ? 3 : 1) * (1 - fin.t / 10) : 0;
+      volcano.rotation.z = Math.sin(t * 0.8) * 0.02 + Math.sin(t * 37) * 0.012 * rage + (run?.done ? vSink * 0.01 : 0);
+      volcano.position.x = Math.sin(t * 29) * 0.15 * rage;
       flowTex.offset.y = t * 0.035; // 위에서 아래로 흘러내림
       flowTex2.offset.y = t * 0.022;
       flowTex2.offset.x = Math.sin(t * 0.2) * 0.05;
@@ -364,8 +409,22 @@ export function createInside(scene) {
         rocks.delete(id);
       }
 
+      // 에너지파(4단계)는 광선으로
+      const wave = (run?.shots ?? []).find((sh) => sh.level === 4);
+      if (wave) {
+        beamLen = wave.z;
+        beamX = laneX(wave.lane);
+        beamFade = 0.45;
+      } else beamFade = Math.max(0, beamFade - dt);
+      beam.visible = beamFade > 0;
+      if (beam.visible) {
+        const w = Math.min(1, beamFade / 0.45) * (1 + Math.sin(t * 50) * 0.08);
+        beam.position.set(beamX, FLOOR_Y + 1.7, -0.8);
+        beam.scale.set(w, w, Math.max(0.1, beamLen));
+      }
+
       // 에너지볼
-      const shots = run?.shots ?? [];
+      const shots = (run?.shots ?? []).filter((sh) => sh.level !== 4 || sh === wave);
       const n = Math.min(SHOT_N, shots.length);
       for (let i = 0; i < n; i++) {
         const sh = shots[i];
@@ -388,15 +447,16 @@ export function createInside(scene) {
         if (m.instanceColor) m.instanceColor.needsUpdate = true;
       }
 
-      // 기 모으기 구슬(charge: { hold 초, level 1~3 } 또는 null)
+      // 기 모으기 구슬(charge: { hold 초, level 1~4, wave } 또는 null). 마지막엔 5초까지 계속 커짐
       orb.visible = !!charge;
       if (charge) {
-        const k = Math.min(1, charge.hold / 1.0);
+        const k = Math.min(1, charge.hold / 1.0) * 0.5
+          + (charge.wave ? Math.min(1, Math.max(0, charge.hold - 1) / (WAVE_HOLD - 1)) * 0.75 : 0);
         const lv = charge.level;
         orb.material.color.copy(SHOT_COLOR[lv]);
         orbHalo.material.color.copy(SHOT_COLOR[lv]);
-        orb.position.set(heroX, FLOOR_Y + 3.4, -0.3); // 두 팔을 든 머리 위
-        orb.scale.setScalar((0.18 + k * 0.5) * (1 + Math.sin(t * (lv === 3 ? 40 : 20)) * 0.07));
+        orb.position.set(heroX, FLOOR_Y + 3.4 + k * 0.4, -0.3); // 두 팔을 든 머리 위
+        orb.scale.setScalar((0.18 + k * 0.55) * (1 + Math.sin(t * (lv >= 3 ? 40 : 20)) * 0.07));
       }
       return { spat, landed };
     },
