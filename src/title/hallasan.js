@@ -112,6 +112,8 @@ export function createHallasan({ anger = 1, trees = true } = {}) {
   face.rotation.x = -0.62; // 산 경사만큼 뒤로 눕힘
   body.add(face);
   const eyeWhite = toy(0xfffaf0, { rough: 0.2, clearcoat: 1, cache: false });
+  const EYE_WHITE = new THREE.Color(0xfffaf0);
+  const EYE_RED = new THREE.Color(0xe01010);
   const pupilMat = toy(0x1a1020, { rough: 0.1, clearcoat: 1 });
   const browMat = toy(0x241818, { rough: 0.5 });
   const eyes = [];
@@ -201,6 +203,8 @@ export function createHallasan({ anger = 1, trees = true } = {}) {
         e.pupil.position.x = -e.side * 0.25 * level + look.x * 0.5 + Math.sin(t * 0.7) * 0.15 * level;
         e.pupil.position.y = -0.25 * level + look.y * 0.55;
       }
+      // 악령이 씌우면 흰자가 새빨갛게 물들며 번쩍(흰색 위에 빛만 더하면 분홍빛으로만 보여서 색도 바꿈)
+      eyeWhite.color.copy(EYE_WHITE).lerp(EYE_RED, Math.min(1, possessed * 1.2));
       eyeWhite.emissive.setRGB(1, 0.05, 0.05);
       eyeWhite.emissiveIntensity = possessed * 1.4;
     },

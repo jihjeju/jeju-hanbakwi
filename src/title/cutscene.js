@@ -13,7 +13,7 @@ import './cutscene.css';
 // 네모 하나가 사선으로 5칸으로 갈라지고, 칸마다 3D 장면이 차례로 재생됩니다.
 //   ① 악령이 씌우면 웃던 한라산이 화나고, 빠져나가면 다시 웃음(반복)  ② 한라산이 불같이 화냄
 //   ③ 제주의 보물(감귤·동백꽃·해녀의 테왁·돌하르방)이 검게 물들고 "?"가 뜸
-//   ④ 계속 분출하는 한라산을 피해 친구 귤봇들이 마을에서 도망  ⑤ 주인공 등장
+//   ④ 계속 분출하는 한라산을 피해 친구 귤봇들이 마을에서 도망  ⑤ 주인공 등장 → 화산으로 날아감
 // 그림체는 첫 화면과 같은 Kenney 풍 로우폴리(lowpoly.js). 귤봇은 Kenney 캐릭터 모델을 로봇으로 꾸민 것(shared/hero.js).
 //
 // 그리는 방법: 칸마다 장면을 렌더 타깃(텍스처)에 그린 뒤, 사선 칸 모양의 면에 붙여 페이지를 만듭니다.
@@ -26,7 +26,7 @@ const PANELS = [
   [[0.46, 0.365], [1, 0.325], [1, 0.69], [0.55, 0.647]],
   [[0, 0.635], [1, 0.71], [1, 1], [0, 1]],
 ];
-const DURATION = [7.5, 4, 5, 5, 5.5];
+const DURATION = [7.5, 4, 5, 5, 7.2];
 // 칸 하늘색: 맑음 / 악령이 올 때 / 화남
 const SKY = { calm: [0x8fdcf7, 0xeaf9ff], dusk: [0x8a78c0, 0xe6c8e0], angry: [0xff7a5a, 0xffd2a8] };
 const LAST = PANELS.length - 1;
@@ -250,6 +250,7 @@ function buildPanels(env) {
             sfx.roar();
           }
           if (t < 4.2) fog.emit(top, 1.5);
+          if (t < 6.3) h.possess(); // 악령이 들어가 있는 동안 눈이 계속 붉게(빠져나가면 서서히 돌아옴)
         }
         // 악령이 빠져나감 → 다시 순한 웃는 얼굴
         if (t >= 6.3 && !left) {
@@ -546,6 +547,19 @@ function buildPanels(env) {
       P.scene.add(d);
       return d;
     });
+    // 4) 일어나 만세한 뒤 뒤돌아 화산 분화구로 펄쩍 날아감(4.2초마다 다시 나타나 반복)
+    h.root.updateMatrixWorld(true);
+    const goal = h.craterTop(new THREE.Vector3()).add(new THREE.Vector3(0, 1.2, 0));
+    const home = new THREE.Vector3(0, 0, 0);
+    const arc = new THREE.QuadraticBezierCurve3(home, new THREE.Vector3(goal.x * 0.3, 7, goal.z * 0.3), goal);
+    let faceYaw = Math.atan2(-goal.x, -goal.z); // 화산 쪽을 보는 방향
+    if (faceYaw < 0) faceYaw += Math.PI * 2;
+    hero.root.rotation.order = 'YXZ';
+    const FLY_AT = 2.6; // 착지 뒤 몇 초에 날아가기 시작
+    const FLY_LOOP = 4.2;
+    let flyRound = -1;
+    let flyStep = 0; // 0 돌아섬 → 1 웅크림 → 2 날아감 → 3 분화구로 쏙
+    const flyPos = new THREE.Vector3();
     const IMPACT = 1.0;
     let impacted = false;
     let cheered = false;
@@ -597,10 +611,62 @@ function buildPanels(env) {
           cracks.scale.setScalar(ease.out(seg(since, 0, 0.25)));
         }
         // 착지 순간 꾹 눌렸다가 퉁
-        const squash = impacted ? Math.exp(-since * 7) * Math.cos(since * 20) * 0.35 : 0;
-        hero.root.scale.set(1 + squash * 0.6, 1 - squash, 1 + squash * 0.6);
+        let squash = impacted ? Math.exp(-since * 7) * Math.cos(since * 20) * 0.35 : 0;
+        let pop = 1;
+        let flySpeed = 0;
+        // 4) 화산으로 날아가기
+        if (impacted && since >= FLY_AT) {
+          let k = since - FLY_AT;
+          const round = Math.floor(k / FLY_LOOP);
+          k -= round * FLY_LOOP;
+          if (round === 0) k = Math.max(k, 0.4);
+          if (round !== flyRound) {
+            // 다시 처음 자리에 톡 나타남
+            flyRound = round;
+            flyStep = 0;
+            hero.root.visible = true;
+            hero.root.position.copy(home);
+            hero.root.rotation.x = 0;
+            hero.root.rotation.y = Math.PI;
+            if (round > 0) {
+              sfx.tick();
+              P.particles.burst(new THREE.Vector3(0, 0.8, 0), { count: 24, color: [0xffd23f, 0xffffff, 0xff8a1f], speed: 3, up: 3, life: 0.6, size: 1.2 });
+            }
+          }
+          pop = round > 0 ? Math.max(0.001, ease.back(seg(k, 0, 0.4))) : 1;
+          hero.root.rotation.y = Math.PI + (faceYaw - Math.PI) * ease.inOut(seg(k, 0.4, 1.0));
+          hero.armsUp(k < 0.5 ? 1 : 0);
+          if (k >= 0.85 && flyStep === 0) { flyStep = 1; hero.land(1); }
+          if (k >= 1.15 && flyStep === 1) {
+            flyStep = 2;
+            hero.land(0);
+            hero.startle();
+            hero.armsUp(1);
+            sfx.whoosh();
+            P.particles.burst(new THREE.Vector3(0, 0.1, 0), { count: 26, color: [0xfff6e0, 0xfff0b0], speed: 4, up: 1, life: 0.7, size: 1.4, flat: true });
+          }
+          if (flyStep === 1) squash = Math.max(squash, ease.out(seg(k, 0.85, 1.1)) * 0.22);
+          if (flyStep === 2) {
+            const f = seg(k, 1.15, 3.35);
+            const e = 1 - (1 - f) ** 2;
+            arc.getPoint(e, flyPos);
+            hero.root.position.copy(flyPos);
+            hero.root.rotation.x = -1.1 * ease.out(seg(k, 1.15, 1.45)); // 앞으로 몸을 눕혀 슈퍼히어로처럼
+            flySpeed = 0.4 * (1 - seg(k, 1.3, 2.2));
+            P.fx.focus.copy(flyPos).add(new THREE.Vector3(0, 0.5, 0));
+            P.particles.burst(flyPos, { count: 2, color: [0xffd23f, 0xffffff, 0xff8a1f], speed: 0.4, up: 0.3, life: 0.7, size: 1 + e * 5, gravity: -0.5 });
+            if (f >= 1) {
+              flyStep = 3;
+              hero.root.visible = false;
+              sfx.tick();
+              P.particles.burst(goal, { count: 40, color: [0xffffff, 0xffd23f, 0xfff0b0], speed: 5, up: 2, life: 1, size: 6, gravity: 0 });
+            }
+          }
+          if (flyStep !== 2) P.fx.focus.set(0, 0.6, 0);
+        }
+        hero.root.scale.set(pop * (1 + squash * 0.6), pop * (1 - squash), pop * (1 + squash * 0.6));
         // 3) 천천히 일어나 만세
-        if (impacted && since > 1.3) hero.land(0);
+        if (impacted && since > 1.3 && since < FLY_AT) hero.land(0);
         if (!cheered && since > 2.0) {
           cheered = true;
           hero.armsUp(1);
@@ -609,7 +675,7 @@ function buildPanels(env) {
         }
         hero.update(dt, t);
         // 2D 효과(집중선·번쩍임) 세기
-        P.fx.speed = t < 0.45 ? 0 : t < IMPACT ? 0.9 : 0.9 * (1 - seg(since, 0.3, 1.6));
+        P.fx.speed = Math.max(flySpeed, t < 0.45 ? 0 : t < IMPACT ? 0.9 : 0.9 * (1 - seg(since, 0.3, 1.6)));
         P.fx.flash = impacted ? Math.max(0, 1 - since * 7) : 0;
         // 카메라: 낮은 앵글로 올려다봄, 착지 때 크게 흔들림
         const shake = impacted ? 0.35 * Math.exp(-since * 5) : 0;
