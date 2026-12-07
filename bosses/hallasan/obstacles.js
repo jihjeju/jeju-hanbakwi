@@ -149,3 +149,6 @@ export function makeGhost() {
   };
   return g;
 }
+
+// 한라산 내부(inside.js)에서도 같은 마그마 바위·용암 재질을 씀
+export const magmaMats = { rock: rockMat, lava: lavaMat };
