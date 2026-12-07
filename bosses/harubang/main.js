@@ -80,16 +80,35 @@ window.addEventListener('pointerup', (e) => { if (e.button === 2) rightHeld = fa
 window.addEventListener('blur', () => { rightHeld = false; });
 input.onAction((a) => {
   if (a === 'jump') jumpPressed = true;
-  if (a === 'punch') slidePressed = true; // J·K, 게임패드 X·B, 터치 슬라이드 버튼
+  if (a === 'punch') slidePressed = true; // J·K, 게임패드 X·B
   if (a === 'pause') togglePause();
   if (a === 'mute') toggleMute();
   if (a === 'confirm' && mode === 'ready') start();
 });
-const slideBtn = document.getElementById('btn-punch');
-slideBtn.textContent = '슬라이드';
-slideBtn.addEventListener('touchstart', () => { touchSlide = true; });
-slideBtn.addEventListener('touchend', () => { touchSlide = false; });
-slideBtn.addEventListener('touchcancel', () => { touchSlide = false; });
+// 휴대폰·앱: 화면 왼쪽 반을 누르고 있으면 슬라이드, 오른쪽 반을 누르면 점프(두 손가락 동시에도 됨)
+const slideTouches = new Set();
+const zoneSlide = document.getElementById('zone-slide');
+const zoneJump = document.getElementById('zone-jump');
+const slideUp = (e) => {
+  slideTouches.delete(e.pointerId);
+  touchSlide = slideTouches.size > 0;
+  zoneSlide.classList.toggle('down', touchSlide);
+};
+zoneSlide.addEventListener('pointerdown', (e) => {
+  e.preventDefault();
+  slideTouches.add(e.pointerId);
+  touchSlide = true;
+  slidePressed = true;
+  zoneSlide.classList.add('down');
+});
+for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) zoneSlide.addEventListener(ev, slideUp);
+zoneJump.addEventListener('pointerdown', (e) => {
+  e.preventDefault();
+  jumpPressed = true;
+  zoneJump.classList.add('down');
+});
+for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) zoneJump.addEventListener(ev, () => zoneJump.classList.remove('down'));
+for (const z of [zoneSlide, zoneJump]) z.addEventListener('contextmenu', (e) => e.preventDefault());
 const slideHeld = () => input.keys.has('ArrowDown') || input.keys.has('KeyS') || input.keys.has('KeyJ') || input.keys.has('KeyK')
   || touchSlide || rightHeld || !!input.pad?.buttons[1]?.pressed || !!input.pad?.buttons[2]?.pressed;
 
