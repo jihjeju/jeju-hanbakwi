@@ -6,6 +6,7 @@ import '../app_scope.dart';
 import '../brand.dart';
 import '../controllers/my_courses_controller.dart';
 import '../controllers/oreum_stamps_controller.dart';
+import '../controllers/watch_controller.dart';
 import '../course_marks.dart' show listPreview, previewList;
 import '../format.dart';
 import '../models/course.dart';
@@ -16,6 +17,7 @@ import '../widgets/home_button.dart';
 import '../widgets/oreum_stamps.dart';
 import '../widgets/profile_widgets.dart';
 import '../widgets/state_views.dart';
+import '../widgets/watch_runs.dart';
 import 'course_detail_screen.dart';
 
 /// 내 코스 탭 (웹 /mine 과 같은 내용): 완주 도전 · 오름 도장 지도 · ♥ 즐겨찾기 · ✓ 완주한 코스. 표시는 이 휴대폰에만 저장됩니다.
@@ -29,6 +31,9 @@ class MyCoursesScreen extends StatefulWidget {
 class _MyCoursesScreenState extends State<MyCoursesScreen> {
   MyCoursesController? _c;
   OreumStampsController? _stamps;
+  WatchController? _watch; // 워치 기록 — 읽기(AppScope.watch)가 없으면 칸을 숨김
+  // Health Connect 설정에서 권한을 주고 돌아오면 워치 기록을 다시 확인
+  late final AppLifecycleListener _resume = AppLifecycleListener(onResume: () => _watch?.recheck());
 
   @override
   void didChangeDependencies() {
@@ -36,12 +41,19 @@ class _MyCoursesScreenState extends State<MyCoursesScreen> {
     final scope = AppScope.of(context);
     _c ??= MyCoursesController(api: scope.api, marks: scope.marks, offline: scope.offline)..load();
     _stamps ??= OreumStampsController(api: scope.api)..load();
+    final reader = scope.watch;
+    if (reader != null && _watch == null) {
+      _watch = WatchController(reader: reader, api: scope.api, marks: scope.marks)..load();
+      _resume; // 듣기 시작
+    }
   }
 
   @override
   void dispose() {
     _c?.dispose();
     _stamps?.dispose();
+    _watch?.dispose();
+    if (_watch != null) _resume.dispose();
     super.dispose();
   }
 
@@ -92,6 +104,11 @@ class _MyCoursesScreenState extends State<MyCoursesScreen> {
                   empty: '끝까지 달린 코스는 코스 상세에서 ✓ 를 눌러 보세요.',
                   onOpen: _open,
                 ),
+                // 워치 기록: 한 바퀴 돈 코스는 위의 "완주한 코스"에 자동으로 더해짐
+                if (_watch != null) ...[
+                  const SizedBox(height: 24),
+                  WatchRuns(controller: _watch!, onOpen: _open),
+                ],
                 if (hasOffline) ...[
                   const SizedBox(height: 24),
                   _Group(

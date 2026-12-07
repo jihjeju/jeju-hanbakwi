@@ -50,6 +50,8 @@ dependencies:
   # 달리기 1km 음성 안내 · 코스 이탈 음성 (한국어 음성 엔진)
   flutter_tts: ^4.2.5
   flutter_compass: ^0.8.1
+  # 워치 기록(내 코스): 삼성 헬스 · 갤럭시 워치 등이 Health Connect 에 쓴 달리기를 읽기만 함
+  health: ^14.0.0
   # 달리는 동안 화면이 꺼지지 않게 (화면을 켜 둔 동안만 위치를 기록하므로)
 
 dev_dependencies:

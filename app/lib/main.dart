@@ -10,6 +10,7 @@ import 'controllers/offline_controller.dart';
 import 'controllers/theme_controller.dart';
 import 'offline.dart';
 import 'theme_mode.dart';
+import 'watch_reader.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -34,7 +35,7 @@ Future<void> main() async {
   final offline = OfflineController(api: api, store: FileOfflineStore());
   await offline.load().timeout(const Duration(seconds: 3), onTimeout: () {});
 
-  runApp(JejuApp(api: api, auth: auth, theme: theme, offline: offline, askWelcome: true));
+  runApp(JejuApp(api: api, auth: auth, theme: theme, offline: offline, watch: HealthConnectReader(), askWelcome: true));
 }
 
 Future<void> _loadFonts() async {

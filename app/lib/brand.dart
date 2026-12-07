@@ -67,6 +67,26 @@ class LoginText {
 }
 
 /// 오프라인 저장 문구 (오름 안은 통신이 약해 코스와 둘레 지도를 미리 받아 둠)
+/// 내 코스의 "워치 기록" 칸 (Health Connect — 삼성 헬스 · 갤럭시 워치 등). 앱에만 있음
+class WatchText {
+  static const String title = '워치 기록';
+  static const String loading = '워치 기록을 읽는 중이에요...';
+  static const String intro = '삼성 헬스 · 갤럭시 워치처럼 Health Connect 에 기록하는 앱의 최근 30일 달리기를 가져와요. 기록은 이 휴대폰에서 읽기만 하고 서버에 올리지 않아요.';
+  static const String what = '읽는 것: 운동(달리기) · 거리 · 심박 · 운동 경로';
+  static const String connect = '워치 기록 가져오기';
+  static const String denied = '권한을 허용하지 않아서 기록을 읽지 못했어요. 다시 누르거나 Health Connect 앱 → 앱 권한 → 제주오름에서 허용해 주세요.';
+  static const String retryAccess = '다시 허용하기';
+  static const String needsUpdate = '워치 기록을 읽으려면 Health Connect 가 필요해요. 설치하거나 업데이트한 뒤 돌아와 주세요.';
+  static const String install = 'Health Connect 설치';
+  static const String recheck = '다시 확인';
+  static const String unavailable = '이 휴대폰에서는 Health Connect 를 쓸 수 없어서 워치 기록을 가져올 수 없어요.';
+  static const String empty = '최근 30일에 달리기 기록이 없어요. 삼성 헬스 → 설정 → Health Connect 에서 운동 기록 공유가 켜져 있는지 확인해 주세요.';
+  static const String error = '워치 기록을 읽지 못했어요.';
+  static const String retry = '다시 시도';
+  static const String routeConsent = '경로를 보려면 Health Connect → 앱 권한 → 제주오름 → 운동 경로를 "항상 허용"으로 바꿔 주세요.';
+  static String matched(String names) => '$names 코스를 한 바퀴 돌았어요 · ✓ 완주로 표시했어요';
+}
+
 class OfflineText {
   static const String save = '오프라인 저장';
   static const String saved = '저장됨';

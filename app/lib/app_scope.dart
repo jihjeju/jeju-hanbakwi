@@ -15,6 +15,7 @@ import 'controllers/profile_controller.dart';
 import 'controllers/theme_controller.dart';
 import 'locate.dart';
 import 'search_history.dart';
+import 'watch_reader.dart';
 
 /// 화면 어디서든 서버 클라이언트(api)를 꺼내 쓰게 해 주는 통로.
 /// (provider 같은 패키지 없이 Flutter 기본 InheritedWidget 만 씁니다.)
@@ -28,6 +29,7 @@ class AppScope extends InheritedWidget {
     required this.auth,
     this.theme,
     this.offline,
+    this.watch,
     this.shareFn,
     this.shareFileFn,
     this.locateFn,
@@ -53,6 +55,9 @@ class AppScope extends InheritedWidget {
 
   /// 오프라인 저장한 코스·지도 타일. 없으면 저장 버튼을 숨김(화면 하나만 띄우는 테스트)
   final OfflineController? offline;
+
+  /// 워치 기록 읽기(Health Connect). 없으면 내 코스의 "워치 기록" 칸을 숨김(테스트 기본)
+  final WatchReader? watch;
 
   /// 파일 공유(GPX 내보내기). 없으면 휴대폰 공유창에 파일을 넘김. 테스트에서는 기록만 하는 가짜를 넣음
   final Future<void> Function(String fileName, String content)? shareFileFn;
@@ -94,6 +99,7 @@ class AppScope extends InheritedWidget {
       auth != oldWidget.auth ||
       theme != oldWidget.theme ||
       offline != oldWidget.offline ||
+      watch != oldWidget.watch ||
       shareFn != oldWidget.shareFn ||
       shareFileFn != oldWidget.shareFileFn ||
       locateFn != oldWidget.locateFn;

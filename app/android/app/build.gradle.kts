@@ -16,7 +16,8 @@ val hasUploadKey = keyProperties.getProperty("storeFile") != null
 
 android {
     namespace = "com.goldmagnet.jeju_hanbakwi"
-    compileSdk = flutter.compileSdkVersion
+    // Health Connect 라이브러리(워치 기록, health 패키지)가 API 37 이상으로 컴파일하기를 요구합니다. (targetSdk 는 그대로)
+    compileSdk = maxOf(flutter.compileSdkVersion, 37)
     // Flutter 빌드가 이 NDK 버전을 꼭 찾습니다. 없으면 Android Studio > SDK Manager > SDK Tools > NDK 에서 설치하거나
     // 터미널에서: android sdk install ndk/28.2.13676358  (cmdline-tools 의 android.exe)
     ndkVersion = flutter.ndkVersion
@@ -31,7 +32,8 @@ android {
         applicationId = "com.goldmagnet.jeju_hanbakwi"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
-        minSdk = flutter.minSdkVersion
+        // Health Connect(워치 기록, health 패키지)가 안드로이드 8(API 26) 이상을 요구합니다.
+        minSdk = maxOf(flutter.minSdkVersion, 26)
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName

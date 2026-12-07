@@ -18,10 +18,11 @@ import 'search_history.dart';
 import 'screens/home_shell.dart';
 import 'theme.dart';
 import 'theme_mode.dart';
+import 'watch_reader.dart';
 
 /// 앱의 뿌리. api·저장소·공유를 밖에서 받으므로 테스트에서 가짜를 넣을 수 있습니다.
 class JejuApp extends StatefulWidget {
-  const JejuApp({super.key, required this.api, this.history, this.marksStore, this.profileStore, this.offline, this.shareFn, this.shareFileFn, this.locateFn, this.auth, this.theme, this.askWelcome = false});
+  const JejuApp({super.key, required this.api, this.history, this.marksStore, this.profileStore, this.offline, this.watch, this.shareFn, this.shareFileFn, this.locateFn, this.auth, this.theme, this.askWelcome = false});
   final ApiClient api;
 
   /// 로그인 상태 (없으면 로그인 없는 상태 — 테스트 기본)
@@ -47,6 +48,9 @@ class JejuApp extends StatefulWidget {
 
   /// 오프라인 저장본 (없으면 메모리에만 — 테스트 기본. 앱은 main.dart 에서 저장 목록을 먼저 불러와 넘김)
   final OfflineController? offline;
+
+  /// 워치 기록 읽기 (없으면 "워치 기록" 칸을 숨김 — 테스트 기본. 앱은 main.dart 에서 Health Connect 를 넘김)
+  final WatchReader? watch;
 
   /// 다크 모드 상태 (없으면 메모리에만 — 테스트 기본. 앱은 main.dart 에서 저장해 둔 선택을 불러와 넘김)
   final ThemeController? theme;
@@ -114,6 +118,7 @@ class _JejuAppState extends State<JejuApp> {
       auth: _auth,
       theme: _theme,
       offline: _offline,
+      watch: widget.watch,
       shareFn: widget.shareFn,
       shareFileFn: widget.shareFileFn,
       locateFn: widget.locateFn,
