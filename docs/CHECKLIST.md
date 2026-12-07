@@ -151,7 +151,7 @@ VS Code 에서는 `Ctrl+Shift+P` → `Tasks: Run Task` 의 "검사: …" 작업�
 | 목록 검색과 "더 보기"(커서, size 1~50, 엉뚱한 cursor 422) | ✅ 테스트(겹침·빠짐 없음) · 로컬 397+1곳 50개씩 | ✅ 테스트 5건(cursorList) · 로컬: 사용자 25명 20+5, [더 보기] 두 번 빠르게 눌러도 25명 겹침 없음·끝에서 버튼 숨김, "guest2" 검색 6명 | — |
 | `GET /me` 의 `is_admin` · `suspended` | ✅ 테스트 · 로컬 local-tester 관리자 true | ✅ 관리자면 프로필 메뉴에 "관리자 화면" | — (앱에는 관리자 메뉴를 두지 않음) |
 | DB `supabase/migrations/009_admin.sql` (오름 hidden, profiles + 가입 트리거, admin_users 보기) | ✅ 로컬 Docker 적용, 기존 가입자 1명 profiles 로 들어감 | | |
-| 클라우드 Supabase 에 009 실행 · Vercel api 에 `ADMIN_EMAILS` | ✅ 클라우드 009 실행(2026-12-07, SQL Editor "Success") — 확인 질의: profiles 0 · auth.users 0 · oreums 397 · 숨김 0. ✅ Vercel api(Production) 에 `ADMIN_EMAILS` 넣음 — 사용자가 정한 로그인 계정(값은 문서에 적지 않음), 다음 배포부터 적용. ✅ api 운영 배포함(한도는 다시 시도하니 풀림). ⏳ 관리자 계정을 jihjeju 계정으로 바꾸는 것(사용자 확인 대기) · 운영 /admin 로그인 확인 | ✅ 웹 배포 jeju-oreum-web-mu /admin 200 | |
+| 클라우드 Supabase 에 009 실행 · Vercel api 에 `ADMIN_EMAILS` | ✅ 클라우드 009 실행(2026-12-07, SQL Editor "Success") — 확인 질의: profiles 0 · auth.users 0 · oreums 397 · 숨김 0. ✅ Vercel api(Production) 에 `ADMIN_EMAILS` 넣음 — 사용자가 정한 로그인 계정(값은 문서에 적지 않음), 다음 배포부터 적용. ✅ api 운영 배포함(한도는 다시 시도하니 풀림). ✅ Vercel api 의 ADMIN_EMAILS 를 사용자가 정한 관리자 계정 하나로 바꿈. ⏳ 적용할 api 재배포가 다시 하루 한도("try again in 24 hours")에 걸림 — 재배포 뒤 운영 /admin 로그인 확인 | ✅ 웹 배포 jeju-oreum-web-mu /admin 200 | |
 | 불러오는 중 · 결과 없음 · 오류 화면 / 폰 폭에서 표가 안 깨짐 | — | ✅ 로컬: api 끔 → "목록을 불러오지 못했어요" + [다시 시도] → 켜고 누르면 다시 받음. 표 대신 줄 카드라 375px 가로 넘침 없음(scrollWidth 375) | — |
 | 고객용 "관리자 사용법" 한 장 | ✅ `docs/admin-guide.md` | | |
 
@@ -169,7 +169,7 @@ VS Code 에서는 `Ctrl+Shift+P` → `Tasks: Run Task` 의 "검사: …" 작업�
 | "더 보기" 빠르게 두 번 눌러도 중복 안 붙음 | — | ✅ 테스트(cursorList 겹침 없음) · 로컬: 두 번 연달아 눌러도 api 로그에 cursor=10 한 번 | ✅ 테스트(두 번 동시에 → 요청 1번, 20개 겹침 없음) |
 | 로딩 · 0건 · 오류 + 다시 시도 | — | ✅ 로컬: 받는 중 "불러오는 중..."(버튼 꺼짐), 0건 "조건에 맞는 코스가 없어요", api 끔 → "다음 코스를 불러오지 못했어요" + [다시 시도] → 켜고 누르면 20개 | ✅ 테스트(실패해도 목록·cursor 유지 → 다시 누르면 같은 자리) · 에뮬레이터: api 끔 → "다음 코스를 불러오지 못했어요…" + [다시 시도] → 켜고 누르면 cursor=10&difficulty=보통 |
 | size 상한 · 엉뚱한 cursor | ✅ size 0 · 201, cursor abc · -2 · 1.5 → 422, 끝 너머 cursor → 빈 목록 | | |
-| 운영 구글 로그인(관리자 진입) | ⏳ Supabase URL 설정은 끝(2026-12-07, 다시 열어 확인): Site URL = 운영 웹, Redirect URLs = 운영 웹/** · localhost:3000/**. 그 뒤(다른 세션 · 사용자): Google OAuth 클라이언트, Supabase Google ENABLED(대시보드에서 확인), 웹을 -six 로 옮기고 Site URL · Redirect 에 -six 추가, -six 에서 구글 로그인 성공. ⏳ ADMIN_EMAILS 를 관리자 계정으로 바꾼 뒤 api 재배포 → /admin 열림 · 다른 계정 403 확인 | | |
+| 운영 구글 로그인(관리자 진입) | ⏳ Supabase URL 설정은 끝(2026-12-07, 다시 열어 확인): Site URL = 운영 웹, Redirect URLs = 운영 웹/** · localhost:3000/**. 그 뒤(다른 세션 · 사용자): Google OAuth 클라이언트, Supabase Google ENABLED(대시보드에서 확인), 웹을 -six 로 옮기고 Site URL · Redirect 에 -six 추가, -six 에서 구글 로그인 성공. ADMIN_EMAILS 는 바꿈. ⏳ api 재배포(하루 한도) 뒤 관리자 계정 → /admin 열림 · 다른 계정 403 확인 | | |
 | 운영 배포 | ✅ api 운영 배포(2026-12-07, jeju-oreum-api-blue): size=50 로 끝까지 10번 → 485개 겹침 없음 = total, cursor abc → 422, /me · /admin 로그인 없이 401 | ✅ 웹은 사용자 계정 jeju10/jeju-oreum-web(-six)에 배포(다른 세션) + 데이터 캐시 비움 → 운영 3~5km "82개 중 10개", 더 보기 8번 = 82개 겹침 없음, 끝에서 버튼 사라짐 | ⏳ 폰 릴리스 다시 빌드는 api 배포 뒤 |
 
 ### ③ [D6-3] 앱 스토어 배포 준비 — `docs/store.md`
