@@ -127,6 +127,7 @@ class Course(CourseSummary):
 class CourseList(BaseModel):
     items: list[CourseSummary]
     total: int
+    next_cursor: str | None = None   # 다음 묶음 자리. 화면은 뜻을 풀지 않고 그대로 cursor 로 돌려보냄. 끝이면 None
     source: str                  # 출처 표시 글 (화면에 꼭 보여 줍니다)
 
 

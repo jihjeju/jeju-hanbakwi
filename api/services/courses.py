@@ -7,6 +7,7 @@
 from constants import CITY_HALL
 from services.access import course_access
 from services.course_math import distance_m, estimate_kcal, estimate_minutes, in_band
+from services.paging import start_of
 
 COURSE_SOURCE = "길 © OpenStreetMap 기여자 (ODbL) · 높이 AWS Terrain Tiles(Mapzen)"
 
@@ -120,6 +121,7 @@ def find_courses(
     lng: float | None = None,
     sort: str = "near",
     size: int = 30,
+    cursor: str | None = None,
     ids: list[int] | None = None,
     access: list[str] | None = None,
     fav: list[int] | None = None,
@@ -149,9 +151,14 @@ def find_courses(
     found = sort_courses(found, sort, has_position, fav)
 
     # 지나는 오름 위치는 돌려줄 코스에만 붙입니다(오름 목록은 한 번만 읽음).
+    # 커서로 나눠 받기: 같은 조건이면 정렬 순서가 늘 같아서, cursor(=앞에서 받은 개수) 자리부터 이어 주면
+    # 겹치거나 빠지는 코스가 없습니다. 끝이면 next_cursor 는 None.
+    start = start_of(cursor)
+    page = found[start : start + size]
+    next_cursor = str(start + size) if start + size < len(found) else None
     index = oreum_index(repo)
-    items = [with_via_oreums(c, index) for c in found[:size]]
-    return {"items": items, "total": len(found), "source": COURSE_SOURCE}
+    items = [with_via_oreums(c, index) for c in page]
+    return {"items": items, "total": len(found), "next_cursor": next_cursor, "source": COURSE_SOURCE}
 
 
 def get_course(repo, course_id: int, lat: float | None = None, lng: float | None = None) -> dict | None:
