@@ -45,14 +45,21 @@ function showSelect() {
   painted.stop();
   titleEl.classList.add('hidden');
   selectEl.classList.remove('hidden');
+  setHash('#select');
   focusPage();
 }
 function showTitle() {
   mode = 'title';
+  document.documentElement.classList.remove('to-select');
+  setHash('');
   titleEl.classList.remove('hidden');
   painted.start();
   selectEl.classList.add('hidden');
   document.getElementById('start-btn').focus();
+}
+// 주소 끝(#select)을 화면에 맞춰 둠: 보스 페이지에서 '뒤로'를 눌러도 고르기 화면으로 돌아오게
+function setHash(h) {
+  try { history.replaceState(null, '', location.pathname + location.search + h); } catch { /* 막힘 */ }
 }
 document.getElementById('start-btn').addEventListener('click', startGame);
 document.getElementById('back-btn').addEventListener('click', showTitle);

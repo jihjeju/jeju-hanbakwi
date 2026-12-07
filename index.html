@@ -8,6 +8,12 @@
     <link rel="stylesheet" href="./src/shared/style.css" />
     <link rel="stylesheet" href="./src/title/title.css" />
     <link rel="stylesheet" href="./src/title/painted-title.css" />
+    <!-- 보스 페이지의 홈 버튼(#select)으로 돌아올 때: 큰 파일을 읽는 동안 첫 화면이 잠깐 보이지 않고 바로 고르기 화면 -->
+    <script>if (location.hash === '#select') document.documentElement.classList.add('to-select');</script>
+    <style>
+      html.to-select #title-screen { display: none !important; }
+      html.to-select #select-screen.hidden { display: flex !important; }
+    </style>
   </head>
   <body>
     <div id="app"></div>
@@ -91,6 +97,10 @@
       </button>
       <button id="back-btn">← 처음으로</button>
     </section>
+    <script>
+      // 다섯째 칸 쪽(두 번째 쪽)에서 갔다 왔으면 처음부터 그 쪽으로(넘어가는 움직임 없이)
+      try { if (location.hash === '#select' && sessionStorage.getItem('jeju-select-page') === '2') document.querySelector('.select-pages').dataset.page = '2'; } catch (e) { /* 저장 막힘 */ }
+    </script>
 
     <script type="module" src="./src/title/main.js"></script>
   </body>
