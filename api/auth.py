@@ -57,3 +57,17 @@ def get_optional_user(authorization: str | None = Header(default=None)) -> User 
     토큰이 틀렸거나 만료돼도 None — 누구나 볼 수 있는 목록을 토큰 때문에 막지 않으려는 것입니다."""
     token = _bearer(authorization)
     return verify_token(token) if token else None
+
+
+def is_admin(user: User) -> bool:
+    """서버 환경변수 ADMIN_EMAILS 에 이메일이 있는지. (대소문자 무시)"""
+    return bool(user.email) and user.email.lower() in settings.admin_emails
+
+
+def get_admin_user(authorization: str | None = Header(default=None)) -> User:
+    """관리자 주소에 붙이는 문지기. 로그인 안 했으면 401, 관리자가 아니면 403.
+    화면이 관리자 메뉴를 숨겨도 주소는 직접 부를 수 있으므로, 막는 일은 반드시 여기(서버)서 합니다."""
+    user = get_current_user(authorization)
+    if not is_admin(user):
+        raise HTTPException(status_code=403, detail="관리자만 쓸 수 있어요.")
+    return user

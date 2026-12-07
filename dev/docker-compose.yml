@@ -36,6 +36,8 @@ services:
       - ../supabase/migrations/007_chat_usage.sql:/docker-entrypoint-initdb.d/11_chat_usage.sql:ro
       # 코스 별점 후기(로그인한 사람마다 코스에 하나)
       - ../supabase/migrations/008_course_reviews.sql:/docker-entrypoint-initdb.d/12_course_reviews.sql:ro
+      # 관리자 화면: 오름 숨김 칸 · 사용자 목록(profiles)
+      - ../supabase/migrations/009_admin.sql:/docker-entrypoint-initdb.d/13_admin.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres"]
       interval: 2s

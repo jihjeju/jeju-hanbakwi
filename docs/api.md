@@ -162,7 +162,12 @@
 | GET | `/weather` | - | 코스 출발점의 지금 날씨와 앞으로 6시간 · 달리기 좋은지 한 줄 안내 |
 | GET | `/nearby` | - | 코스 출발점 근처(1km 안)의 주차장 · 화장실 · 버스 정류장 |
 | POST | `/agent/plan` | - | AI 일정 짜기 |
-| GET | `/me` | 필요 | 로그인한 사용자 |
+| GET | `/me` | 필요 | 로그인한 사용자 (관리자인지 · 정지됐는지) |
+| GET | `/admin/users` | 관리자 | 사용자 목록 (후기 수, 검색 · 나눠 받기) |
+| PATCH | `/admin/users/{id}` | 관리자 | 이용 정지 / 해제 |
+| GET | `/admin/oreums` | 관리자 | 오름 목록 (숨긴 곳 포함, 검색 · 나눠 받기) |
+| POST | `/admin/oreums` | 관리자 | 오름 추가 |
+| PATCH | `/admin/oreums/{id}` | 관리자 | 오름 수정 · 숨김 · 다시 보이기 |
 | GET | `/me/favorites` | 필요 | 찜한 관광지 목록 |
 | POST | `/me/favorites` | 필요 | 찜 추가 |
 | DELETE | `/me/favorites/{spot_id}` | 필요 | 찜 삭제 |
@@ -238,6 +243,8 @@
 
 ### GET /oreums/{id}
 
+관리자가 숨긴 오름은 `/oreums` · `/oreums/points` · 코스의 `via_oreums` 에 나오지 않고, 이 주소도 `404` 입니다.
+
 `Oreum` 하나. 없으면 `404` `{ "detail": "오름을 찾을 수 없습니다." }`
 
 ### GET /courses
@@ -298,6 +305,7 @@
 
 - `rating` 이 0~5 가 아니거나 0.5 단위가 아니면 `422`. `body` 500자, `nickname` 20자를 넘으면 `422`.
 - 토큰이 없거나 틀리면 `401`, 코스가 없으면 `404`.
+- 관리자가 이용 정지한 계정이면 `403` `{ "detail": "이용이 정지된 계정이라 후기를 쓸 수 없어요." }`.
 
 **DELETE /courses/{id}/reviews/mine** (로그인 필요) → `204` (본문 없음, 후기가 없어도 `204`).
 
@@ -553,8 +561,11 @@
 ### GET /me
 
 ```json
-{ "id": "사용자 UUID", "email": "user@example.com" }
+{ "id": "사용자 UUID", "email": "user@example.com", "is_admin": false, "suspended": false }
 ```
+
+- `is_admin`: 관리자면 `true`. 화면은 이 값으로 관리자 메뉴를 보일지만 정합니다(막는 일은 서버가 합니다).
+- `suspended`: 이용 정지된 계정이면 `true`. 정지된 계정은 후기 쓰기·고치기(`PUT /courses/{id}/reviews/mine`)가 `403` 입니다. 보기 · 내 후기 지우기는 그대로 됩니다.
 
 ### 찜
 
@@ -567,3 +578,40 @@
 - `GET /me/trips` → `[ { "id": 3, "title": "부모님과 제주", "itinerary": [ ... ], "created_at": "2026-12-01T03:00:00+00:00" } ]`
 - `POST /me/trips` 요청 `{ "title": "부모님과 제주", "itinerary": [ ... ] }` → `201` 저장된 일정
 - `DELETE /me/trips/3` → `204` (내 일정이 아니면 404)
+
+## 관리자 주소
+
+서버 환경변수 `ADMIN_EMAILS`(쉼표로 구분, 대소문자 무시)에 적힌 이메일로 로그인한 사람만 쓸 수 있습니다. 토큰이 없으면 `401`, 로그인은 했지만 관리자가 아니면 `403` `{ "detail": "관리자만 쓸 수 있어요." }` 입니다.
+지우는 주소는 없습니다 — 사용자는 **정지**하고 오름은 **숨깁니다**(둘 다 되돌릴 수 있음). 오름을 지우면 그 오름을 중심으로 한 코스와 도장 기록이 어긋나기 때문입니다.
+DB 는 `supabase/migrations/009_admin.sql` 이 필요합니다(오름 `hidden` 칸, 사용자 `profiles` 표).
+
+목록은 모두 **커서로 나눠 받습니다**: 처음에는 `cursor` 없이 부르고, 다음부터는 앞 응답의 `next_cursor` 를 그대로 `cursor` 에 넣습니다(화면은 뜻을 풀지 않음). `next_cursor` 가 `null` 이면 끝입니다. `size` 는 1~50(기본 20), 엉뚱한 `cursor` 는 `422`.
+
+### 사용자
+
+- `GET /admin/users?q=&size=20&cursor=` → 가입한 순(먼저 가입한 사람부터). `q` 는 이메일 일부(50자까지).
+
+```json
+{
+  "items": [
+    { "id": "사용자 UUID", "email": "user@example.com", "suspended": false, "created_at": "2026-12-01T03:00:00+00:00", "review_count": 2 }
+  ],
+  "next_cursor": null
+}
+```
+
+- 사용자 목록은 구글로 로그인한 사람마다 DB 가 `profiles` 에 한 줄씩 자동으로 적은 것입니다.
+- `PATCH /admin/users/{id}` 요청 `{ "suspended": true }` → 고친 뒤의 사용자 한 명(위 모양). 없는 사용자면 `404`, 자기 자신을 정지하려 하면 `400` `{ "detail": "자기 자신은 정지할 수 없어요." }`.
+
+### 오름
+
+- `GET /admin/oreums?q=&hidden=&size=20&cursor=` → 번호(`id`) 순. 숨긴 오름도 함께 옵니다. `q` 는 이름 일부(30자까지), `hidden=true` 면 숨긴 곳만, `hidden=false` 면 보이는 곳만.
+
+```json
+{ "items": [ AdminOreum, ... ], "next_cursor": 20 }
+```
+
+- `AdminOreum` 은 `Oreum` 에 `hidden`(숨김 여부)과 `source`(`osm` · `admin` — 어디서 온 자료인지)가 더해진 모양입니다.
+- `POST /admin/oreums` → `201` AdminOreum. 필수는 `name`(1~40자), `lat`·`lng`(제주 안: 위도 33.1~33.6, 경도 126.1~127.0). 선택은 `name_en`(60자까지), `ele`(0~2000m), `kind`(`peak` · `volcano` · `hill`, 기본 `peak`), `image_url`·`image_source_url`(`https://` 로 시작), `image_credit`(200자까지, 저작자 · 라이선스). 관리자가 넣은 오름은 `source` 가 `admin`, `osm_id` 가 `admin/숫자` 입니다.
+- `PATCH /admin/oreums/{id}` → 고친 뒤의 AdminOreum. **보낸 칸만** 고칩니다(받는 규칙은 추가와 같음). 숨기려면 `{ "hidden": true }`, 다시 보이려면 `{ "hidden": false }`. 선택 칸은 `null` 로 보내면 지워집니다. 없는 번호면 `404`, 보낸 칸이 없으면 `400`.
+- 규칙에 맞지 않으면 `422` 이고, `detail` 은 화면에 그대로 보여 줄 수 있는 한국어 한 줄입니다(예: `"이름을 적어 주세요."`, `"제주 안의 위치가 아니에요. 위도 33.1~33.6, 경도 126.1~127.0 사이로 적어 주세요."`).

@@ -165,6 +165,57 @@ class ReviewList(BaseModel):
     mine: Review | None = None
 
 
+# 로그인한 사람 · 관리자 — docs/api.md "GET /me", "관리자 주소"
+class Me(BaseModel):
+    id: str
+    email: str | None = None
+    is_admin: bool = False       # 화면은 관리자 메뉴를 보일지만 정함 (막는 일은 서버가 함)
+    suspended: bool = False      # 정지된 계정이면 후기를 쓰거나 고치지 못함
+
+
+class AdminUser(BaseModel):
+    id: str
+    email: str | None = None
+    suspended: bool
+    created_at: str
+    review_count: int = 0
+
+
+class AdminUserList(BaseModel):
+    items: list[AdminUser]
+    next_cursor: str | None = None   # 다음 묶음 자리. 화면은 뜻을 풀지 않고 그대로 cursor 로 돌려보냄
+
+
+class SuspendIn(BaseModel):
+    suspended: bool
+
+
+class AdminOreum(Oreum):
+    hidden: bool = False             # 숨긴 오름 (일반 목록·상세에 안 나옴)
+    source: str = "osm"              # osm · admin
+
+
+class AdminOreumList(BaseModel):
+    items: list[AdminOreum]
+    next_cursor: str | None = None
+
+
+class AdminOreumIn(BaseModel):
+    """오름 추가·수정 요청. 모든 칸이 선택이고, 필수 칸·제주 안 좌표 검사는 services/admin.py 가 합니다.
+    수정은 "보낸 칸만" 고치므로, 보내지 않은 칸과 null 로 보낸 칸을 구별합니다(model_dump(exclude_unset=True))."""
+
+    name: str | None = None
+    name_en: str | None = None
+    lat: float | None = None
+    lng: float | None = None
+    ele: float | None = None
+    kind: str | None = None
+    image_url: str | None = None
+    image_credit: str | None = None
+    image_source_url: str | None = None
+    hidden: bool | None = None
+
+
 # 아트런 (제주 도형 GPS 아트 코스) — docs/api.md "아트런"
 class ArtShape(BaseModel):
     key: str

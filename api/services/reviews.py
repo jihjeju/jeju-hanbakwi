@@ -6,11 +6,17 @@
 
 from datetime import datetime, timezone
 
+from services.admin import is_suspended
+
 DEFAULT_NICKNAME = "러너"
 
 
 class ReviewError(ValueError):
     """요청 값이 규칙에 맞지 않음 → 주소에서 422 로 바꿉니다."""
+
+
+class Suspended(ReviewError):
+    """관리자가 이용 정지한 계정 → 주소에서 403 으로 바꿉니다."""
 
 
 def check_rating(rating: float) -> float:
@@ -49,6 +55,9 @@ def list_reviews(repo, course_id: int, user_id: str | None, page: int = 1, size:
 
 
 def save_review(repo, course_id: int, user_id: str, rating: float, body: str, nickname: str) -> dict:
+    # 관리자가 이용 정지한 계정은 후기를 쓰거나 고치지 못합니다(보기·지우기는 됨).
+    if is_suspended(repo, user_id):
+        raise Suspended("이용이 정지된 계정이라 후기를 쓸 수 없어요.")
     row = {
         "course_id": course_id,
         "user_id": user_id,

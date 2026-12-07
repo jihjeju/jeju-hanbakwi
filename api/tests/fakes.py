@@ -92,11 +92,13 @@ LIST_KEYS = ("path", "profile")
 class FakeRepo:
     def __init__(self):
         self.spots = [dict(spot) for spot in SPOTS]
-        self.oreums = [dict(o) for o in OREUMS]
+        # 진짜 DB 처럼 숨김(hidden)·출처(source) 칸이 있습니다. 일반 목록·상세는 이 두 칸을 빼고 돌려줍니다.
+        self.oreums = [dict(o) | {"hidden": False, "source": "osm"} for o in OREUMS]
         self.courses = [dict(c) for c in COURSES]
         self.chat_usage: dict[str, dict] = {}  # 기기 번호 → 사용량 한 줄
         self.reviews: list[dict] = []  # 코스 별점 후기 (진짜 DB 의 course_reviews 와 같은 칸)
         self._review_id = 0
+        self.profiles: list[dict] = []  # 가입한 사람 (진짜 DB 의 profiles 와 같은 칸, 가입 순)
 
     def list_spots(self, page=1, size=20):
         start = (page - 1) * size
@@ -105,12 +107,16 @@ class FakeRepo:
     def get_spot(self, spot_id):
         return next((s for s in self.spots if s["id"] == spot_id), None)
 
+    @staticmethod
+    def _public(oreum):
+        return {k: v for k, v in oreum.items() if k not in ("hidden", "source")}
+
     def list_oreums(self, q=""):
-        found = [o for o in self.oreums if q in o["name"]]
+        found = [self._public(o) for o in self.oreums if q in o["name"] and not o["hidden"]]
         return sorted(found, key=lambda o: o["name"])
 
     def get_oreum(self, oreum_id):
-        return next((o for o in self.oreums if o["id"] == oreum_id), None)
+        return next((self._public(o) for o in self.oreums if o["id"] == oreum_id and not o["hidden"]), None)
 
     def _with_oreum_photo(self, course):
         """진짜 repo 처럼 중심 오름의 사진 칸을 "oreum" 으로 붙입니다."""
@@ -160,3 +166,44 @@ class FakeRepo:
 
     def delete_review(self, course_id, user_id):
         self.reviews = [r for r in self.reviews if not (r["course_id"] == course_id and r["user_id"] == user_id)]
+
+    # ---------- 관리자 ----------
+    def add_profile(self, user_id, email, suspended=False):
+        """테스트 준비용: 가입한 사람 한 명 (진짜 DB 에서는 가입할 때 트리거가 넣음)"""
+        self.profiles.append({"id": user_id, "email": email, "suspended": suspended, "created_at": f"2026-12-0{len(self.profiles) + 1}T00:00:00+00:00"})
+
+    def get_profile(self, user_id):
+        return next(({"id": p["id"], "suspended": p["suspended"]} for p in self.profiles if p["id"] == user_id), None)
+
+    def _admin_user(self, p):
+        return dict(p) | {"review_count": sum(1 for r in self.reviews if r["user_id"] == p["id"])}
+
+    def admin_list_users(self, q="", start=0, limit=21):
+        found = [self._admin_user(p) for p in self.profiles if q.lower() in (p["email"] or "").lower()]
+        return found[start : start + limit]
+
+    def admin_get_user(self, user_id):
+        return next((self._admin_user(p) for p in self.profiles if p["id"] == user_id), None)
+
+    def set_suspended(self, user_id, suspended):
+        for p in self.profiles:
+            if p["id"] == user_id:
+                p["suspended"] = suspended
+
+    def admin_list_oreums(self, q="", hidden=None, start=0, limit=21):
+        found = [dict(o) for o in sorted(self.oreums, key=lambda o: o["id"]) if q in o["name"] and (hidden is None or o["hidden"] == hidden)]
+        return found[start : start + limit]
+
+    def admin_get_oreum(self, oreum_id):
+        return next((dict(o) for o in self.oreums if o["id"] == oreum_id), None)
+
+    def insert_oreum(self, row):
+        new_id = max(o["id"] for o in self.oreums) + 1
+        new = {"id": new_id, "osm_id": row.pop("source_id"), "name_en": None, "ele": None, "hidden": False} | {k: None for k in PHOTO_KEYS} | row
+        self.oreums.append(new)
+        return dict(new)
+
+    def update_oreum(self, oreum_id, fields):
+        oreum = next(o for o in self.oreums if o["id"] == oreum_id)
+        oreum.update(fields)
+        return dict(oreum)

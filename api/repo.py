@@ -6,8 +6,8 @@
 다른 파일이 기대하는 함수는 아래가 전부입니다. 가짜 DB 도 이 이름과 모양만 맞추면 됩니다.
   list_spots(page, size) → (목록, 전체 개수)
   get_spot(spot_id) → 한 곳 또는 None
-  list_oreums(q) → 오름 목록 (이름순, q 가 있으면 이름에 q 가 든 것만)
-  get_oreum(oreum_id) → 한 곳 또는 None
+  list_oreums(q) → 오름 목록 (이름순, q 가 있으면 이름에 q 가 든 것만, 숨긴 오름 빼고)
+  get_oreum(oreum_id) → 한 곳 또는 None (숨긴 오름도 None)
   list_courses() → 러닝 코스 모두 (길·높이 자료 없이)
   get_course(course_id) → 한 곳(길·높이 포함) 또는 None
   review_stats() → {코스 id: {"rating_avg", "review_count"}} (후기 있는 코스만)
@@ -17,6 +17,13 @@
   delete_review(course_id, user_id) → 그 사람의 후기를 지움
   get_chat_usage(device_id) → 그 기기의 챗봇 사용량 한 줄 또는 None
   save_chat_usage(row) → 그 기기의 사용량 한 줄을 넣거나 덮어씀
+  get_profile(user_id) → 그 사람의 profiles 한 줄 또는 None (이용 정지 확인)
+  admin_list_users(q, start, limit) → 사용자 목록 (가입 순, 후기 수 포함)
+  admin_get_user(user_id) → 사용자 한 명 또는 None
+  set_suspended(user_id, suspended) → 정지 / 해제
+  admin_list_oreums(q, hidden, start, limit) → 오름 목록 (번호 순, 숨긴 오름 포함)
+  admin_get_oreum(oreum_id) → 오름 한 곳(숨긴 오름 포함) 또는 None
+  insert_oreum(row) → 넣은 오름 / update_oreum(oreum_id, fields) → 고친 오름
   export_rows(table) / import_rows(table, rows, on_conflict) → 다른 DB 로 옮길 때만(copy_to_cloud.py)
 """
 
@@ -57,7 +64,7 @@ class SupabaseRepo:
 
     def list_oreums(self, q: str = ""):
         """오름을 이름순으로 모두 돌려줍니다(400곳 안팎이라 한 번에). q 가 있으면 이름에 q 가 든 것만."""
-        query = self.db.table("oreums").select(self.OREUM_COLUMNS)
+        query = self.db.table("oreums").select(self.OREUM_COLUMNS).eq("hidden", False)
         if q:
             # PostgREST 의 "아무 글자" 표시는 * 입니다(% 는 주소에서 깨질 수 있음).
             query = query.ilike("name", f"*{q}*")
@@ -66,7 +73,10 @@ class SupabaseRepo:
         return sorted(rows, key=lambda r: r["name"])
 
     def get_oreum(self, oreum_id: int):
-        result = self.db.table("oreums").select(self.OREUM_COLUMNS).eq("id", oreum_id).limit(1).execute()
+        result = (
+            self.db.table("oreums").select(self.OREUM_COLUMNS)
+            .eq("id", oreum_id).eq("hidden", False).limit(1).execute()
+        )
         return result.data[0] if result.data else None
 
 
@@ -129,6 +139,50 @@ class SupabaseRepo:
 
     def save_chat_usage(self, row: dict):
         self.db.table("chat_usage").upsert(row, on_conflict="device_id").execute()
+
+
+    # ---------- 관리자 (사용자 · 오름) ----------
+    # 관리자 확인은 auth.get_admin_user 가 먼저 합니다. 여기는 DB 에 묻기만 합니다.
+    # 나눠 받기: start 번째부터 limit 개. (서비스가 하나 더 받아 보고 "다음이 있는지" 정합니다)
+    ADMIN_USER_COLUMNS = "id,email,suspended,created_at,review_count"
+    ADMIN_OREUM_COLUMNS = OREUM_COLUMNS + ",source,hidden"
+
+    def get_profile(self, user_id: str):
+        result = self.db.table("profiles").select("id,suspended").eq("id", user_id).limit(1).execute()
+        return result.data[0] if result.data else None
+
+    def admin_list_users(self, q: str = "", start: int = 0, limit: int = 21):
+        query = self.db.table("admin_users").select(self.ADMIN_USER_COLUMNS)
+        if q:
+            query = query.ilike("email", f"*{q}*")
+        return query.order("no").range(start, start + limit - 1).execute().data
+
+    def admin_get_user(self, user_id: str):
+        result = self.db.table("admin_users").select(self.ADMIN_USER_COLUMNS).eq("id", user_id).limit(1).execute()
+        return result.data[0] if result.data else None
+
+    def set_suspended(self, user_id: str, suspended: bool):
+        self.db.table("profiles").update({"suspended": suspended}).eq("id", user_id).execute()
+
+    def admin_list_oreums(self, q: str = "", hidden: bool | None = None, start: int = 0, limit: int = 21):
+        query = self.db.table("oreums").select(self.ADMIN_OREUM_COLUMNS)
+        if q:
+            query = query.ilike("name", f"*{q}*")
+        if hidden is not None:
+            query = query.eq("hidden", hidden)
+        return query.order("id").range(start, start + limit - 1).execute().data
+
+    def admin_get_oreum(self, oreum_id: int):
+        result = self.db.table("oreums").select(self.ADMIN_OREUM_COLUMNS).eq("id", oreum_id).limit(1).execute()
+        return result.data[0] if result.data else None
+
+    def insert_oreum(self, row: dict):
+        result = self.db.table("oreums").insert(row).execute()
+        return self.admin_get_oreum(result.data[0]["id"])
+
+    def update_oreum(self, oreum_id: int, fields: dict):
+        self.db.table("oreums").update(fields).eq("id", oreum_id).execute()
+        return self.admin_get_oreum(oreum_id)
 
 
     # ---------- 다른 DB 로 옮기기 (copy_to_cloud.py 전용) ----------

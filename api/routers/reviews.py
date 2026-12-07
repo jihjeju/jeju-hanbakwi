@@ -9,7 +9,7 @@ from auth import get_current_user, get_optional_user
 from repo import get_repo
 from schemas import Review, ReviewIn, ReviewList, User
 from services import reviews
-from services.reviews import ReviewError
+from services.reviews import ReviewError, Suspended
 
 router = APIRouter(tags=["러닝 코스"])
 
@@ -41,6 +41,8 @@ def save_my_review(
     _course_or_404(repo, course_id)
     try:
         return reviews.save_review(repo, course_id, user.id, body.rating, body.body, body.nickname)
+    except Suspended as e:
+        raise HTTPException(status_code=403, detail=str(e))
     except ReviewError as e:
         raise HTTPException(status_code=422, detail=str(e))
 
