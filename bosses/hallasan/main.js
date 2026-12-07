@@ -323,6 +323,8 @@ function goInside() {
   inside.show(true);
   hud.setHearts(0, 0); // 내부에서는 하트 없음(하나라도 놓치면 끝)
   meter.querySelector('.dive-goal').textContent = '🏁';
+  meter.classList.add('up');
+  $bot.style.top = '';
   hero.armsUp(0);
   hero.root.visible = true;
   hero.root.quaternion.identity();
@@ -535,7 +537,7 @@ function updateInside(dt, t) {
   // 달린 만큼(막대)
   const k = s2 ? s2.dist / RUN_LEN : 0;
   $fill.style.height = `${k * 100}%`;
-  $bot.style.top = `${k * 100}%`;
+  $bot.style.bottom = `${k * 100}%`;
 
   // 카메라: 귤봇 뒤 위에서 앞쪽 길(굴러오는 분화구)을 봄
   // 세로 화면(휴대폰)은 조금 더 높이서 내려다봐서 앞길이 화면을 채우게
