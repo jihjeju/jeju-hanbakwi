@@ -3,6 +3,7 @@
 //            내려갈수록 한라산과 분화구 입구가 점점 커짐. 밑에서 올라오는 분화구·악령을 왼쪽·오른쪽으로 피함.
 //            깊어질수록 한라산 연기가 앞을 가려(그동안 장애물이 안 보임) 외워서 피해야 함. 체력 5, 0 이면 끝.
 //   2페이즈: 「안으로」를 누르면 한라산 내부(inside.js, 규칙 logic2.js). 용암 동굴 길을 달리며 귤을 저절로 쏘고,
+//            클릭·터치(또는 스페이스)를 누르고 있으면 기를 모으고 떼면 에너지볼 — 1초 동안 3단계(2·5·10 데미지).
 //            왼쪽·가운데·오른쪽 길로 굴러오는 분화구(숫자 = 체력)를 부숨. 하나라도 놓치면(닿거나 지나가면) 끝.
 //            끝까지 달리면 클리어(recordClear 'hallasan'). (화면에는 '페이즈' 글자를 쓰지 않음)
 // 조작: A·D / ←·→ , 휴대폰·앱은 기울기 센서(자이로), 센서가 없으면 화면을 누른 쪽으로.
@@ -18,7 +19,7 @@ import { orangeSky } from './sky.js';
 import { createSmoke } from './smoke.js';
 import { makeCrater, makeGhost, tickMagma } from './obstacles.js';
 import { createInside, ORIGIN, FLOOR_Y } from './inside.js';
-import { RUN_LEN, newRun2, step2 } from './logic2.js';
+import { RUN_LEN, CHARGE_DMG, chargeLevel, newRun2, step2 } from './logic2.js';
 import { recordClear } from '../../src/shared/logic/clears.js';
 import {
   MAX_HP, DEPTH, makeCourse, newRun, step, laneX, levelAt, smokePlan, nearestLaneX, hopLane, newHopper, hopToward,
@@ -177,6 +178,14 @@ meter.className = 'dive-meter';
 meter.innerHTML = '<div class="dive-fill"></div><span class="dive-bot">🤖</span><span class="dive-goal">🌋</span>';
 document.body.appendChild(meter);
 const $fill = meter.querySelector('.dive-fill');
+// 기 모으기 단계 막대(누르고 있을 때만, 화면 아래 가운데)
+const chargeBar = document.createElement('div');
+chargeBar.className = 'charge-bar';
+chargeBar.innerHTML = '<div class="charge-fill"></div>'
+  + [1, 2, 3].map((lv) => `<span class="charge-pip" data-lv="${lv}">${CHARGE_DMG[lv]}</span>`).join('');
+document.body.appendChild(chargeBar);
+const $cfill = chargeBar.querySelector('.charge-fill');
+const $pips = [...chargeBar.querySelectorAll('.charge-pip')];
 const $bot = meter.querySelector('.dive-bot');
 
 // ── 조작: 키보드 · 기울기 센서 · 화면 누르기 ──
@@ -220,13 +229,37 @@ function press(dir) {
   pressWant = hopLane(pressWant ?? hop.lane, dir);
   lastPress = performance.now() / 1000;
 }
+// 한라산 내부: 누르고 있으면 기를 모으고, 떼면 에너지볼
+let charging = false;
+let hold = 0; // 누르고 있는 시간(초)
+let release = null; // 이번 프레임에 뗐으면 누른 시간
+function chargeStart() {
+  if (mode !== 'inside' || charging) return;
+  charging = true;
+  hold = 0;
+}
+function chargeEnd() {
+  if (!charging) return;
+  charging = false;
+  if (mode === 'inside') release = hold;
+}
+window.addEventListener('pointerup', chargeEnd);
+window.addEventListener('pointercancel', chargeEnd);
+window.addEventListener('blur', () => { charging = false; });
+window.addEventListener('keyup', (e) => { if (e.code === 'Space') chargeEnd(); });
 window.addEventListener('keydown', (e) => {
+  if (e.code === 'Space' && !e.repeat) chargeStart();
   if (e.repeat) return;
   if (e.code === 'KeyA' || e.code === 'ArrowLeft') press(-1);
   if (e.code === 'KeyD' || e.code === 'ArrowRight') press(1);
 });
 window.addEventListener('pointerdown', (e) => {
-  if (e.pointerType === 'mouse' || e.target.closest('button')) return;
+  if (e.target.closest('button')) return;
+  if (mode === 'inside') {
+    chargeStart(); // 내부에서는 화면 클릭·터치가 기 모으기(길 옮기기는 키·기울이기)
+    return;
+  }
+  if (e.pointerType === 'mouse') return;
   press(e.clientX < window.innerWidth / 2 ? -1 : 1);
 });
 
@@ -344,7 +377,9 @@ function runInside() {
   tiltLane = null;
   enableTilt();
   sfx.start();
-  hud.toast('굴러오는 분화구를 부숴요!', 1800);
+  charging = false;
+  release = null;
+  hud.toast('꾹 눌러 기를 모았다가 떼면 에너지볼!', 2200);
   mode = 'inside';
 }
 function lostInside() {
@@ -490,9 +525,27 @@ function updateInside(dt, t) {
     else if (tiltLane != null && performance.now() / 1000 - lastPress > 1.2) want = tiltLane;
     hopToward(hop, want, dt);
     if (pressWant === hop.lane) pressWant = null;
-    const ev = step2(s2, dt, hop.lane);
+    // 기 모으기: 단계가 오를 때마다 띠링
+    if (charging && dt > 0) {
+      const before = chargeLevel(hold);
+      hold += dt;
+      const now = chargeLevel(hold);
+      if (now > before) {
+        if (now === 3) sfx.heart();
+        else sfx.tick();
+        particles.burst(hero.root.position.clone().add(new THREE.Vector3(0, 3.4, -0.3)), {
+          count: now * 6, color: now === 3 ? [0x8af4ff, 0xffffff] : [0xffe25a, 0xff8a1a], speed: 3 + now, up: 1, life: 0.35, size: 0.6, gravity: 0,
+        });
+      }
+    }
+    const ev = step2(s2, dt, hop.lane, release);
+    release = null;
+    if (ev.includes('shot')) {
+      if (ev.level === 3) { sfx.whoosh(); stage.shake(0.15); } else sfx.jump();
+    }
     for (const r of ev.rocks) {
       const at = inside.rockWorld(r.lane, r.z);
+      if (r.dmg) hud.toast(`-${r.dmg}`, 500);
       if (r.hp <= 0) {
         sfx.boom();
         stage.shake(0.25);
@@ -511,13 +564,21 @@ function updateInside(dt, t) {
     } else if (ev.includes('done')) wonInside();
   }
   const running = mode === 'inside';
+  if (!running) charging = false;
+  hero.armsUp(charging ? 1 : 0);
+  const chargeNow = charging ? { hold, level: chargeLevel(hold) } : null;
+  chargeBar.classList.toggle('show', !!chargeNow);
+  if (chargeNow) {
+    $cfill.style.width = `${Math.min(1, hold / 1.0) * 100}%`;
+    $pips.forEach((p, i) => p.classList.toggle('on', chargeNow.level >= i + 1));
+  }
   if (running) scroll += 10 * dt; // 바닥이 뒤로 흘러감(달리는 빠르기와 같게)
   hero.run(running);
   heroX += (laneX(hop.lane) - heroX) * Math.min(1, dt * 14);
   if (mode !== 'land') hero.root.position.set(ORIGIN.x + heroX, ORIGIN.y + FLOOR_Y, ORIGIN.z);
   hero.root.rotation.y = THREE.MathUtils.clamp((laneX(hop.lane) - heroX) * -0.15, -0.4, 0.4);
   hero.update(dt, t);
-  const fx = inside.update(dt, t, scroll, s2, heroX);
+  const fx = inside.update(dt, t, scroll, s2, heroX, chargeNow);
   insideSmoke.update(dt, t);
   // 배경 눈알 화산: 메인화면 한라산처럼 쉬지 않고 분출, 분화구를 뿜을 땐 크게
   eruptT -= dt;

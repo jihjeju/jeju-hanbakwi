@@ -1,6 +1,7 @@
 // 한라산 내부(2페이즈) 규칙 — 화면 없는 순수 함수(시험: tests/hallasan2.test.js).
-// 귤봇은 동굴 길을 앞으로 달리며 자기 길(왼쪽·가운데·오른쪽)로 귤을 저절로 쏨.
-// 앞에서 굴러오는 분화구는 체력(숫자)이 있고, 귤에 맞아 0 이 되면 부서짐.
+// 귤봇은 동굴 길을 앞으로 달림. 누르고 있으면 기를 모으고, 떼면 자기 길(왼쪽·가운데·오른쪽)로 에너지볼을 날림.
+// 누른 시간에 따라 1초 동안 3단계: 1단계 2 · 2단계 5 · 3단계 10 데미지(chargeLevel, CHARGE_DMG).
+// 앞에서 굴러오는 분화구는 체력(숫자)이 있고, 에너지볼에 맞아 0 이하가 되면 부서짐.
 // 분화구가 부서지지 않고 귤봇 줄(z 0)까지 오면(닿거나 옆으로 지나가면) 게임 오버.
 // 끝까지 달리고(RUN_LEN) 남은 분화구를 다 부수면 성공.
 import { mulberry32 } from '../../src/shared/logic/scheduler.js';
@@ -9,20 +10,29 @@ export const RUN_LEN = 600; // 달릴 거리(초당 RUN_SPEED → 약 60초)
 export const RUN_SPEED = 10;
 export const LEVELS2 = 5;
 export const SPAWN_Z = 70; // 분화구가 나타나는 거리(앞쪽)
-export const FIRE_EVERY = 0.15; // 귤 쏘는 간격(초당 약 6.7발)
+export const CHARGE_STEPS = [0, 0.5, 1.0]; // 이만큼 누르고 있으면 1·2·3단계(1초면 끝 단계)
+export const CHARGE_FULL = 1.0;
+export const CHARGE_DMG = [0, 2, 5, 10]; // 단계별 데미지
+export const SHOT_GAP = 0.3; // 쏘고 나서 다음 볼까지 최소 간격(탭 연타가 꾹 모으기보다 세지 않게)
 export const SHOT_SPEED = 45;
 export const SHOT_MAX_Z = SPAWN_Z + 5; // 이보다 멀리 가면 사라짐
 export const ROCK_R = 1.4; // 분화구 반지름(귤이 맞는 거리)
 
 export const level2At = (dist) => Math.min(LEVELS2 - 1, Math.floor((Math.max(0, dist) / RUN_LEN) * LEVELS2));
 export const rollSpeed = (level) => 7 + level * 1.2; // 굴러오는 빠르기 7 → 11.8
-export const rockHp = (level) => 3 + level; // 3 → 7
-export const spawnGap = (level) => 3.4 - level * 0.35; // 3.4초 → 2초
+export const rockHp = (level) => [4, 7, 10, 12, 15][level]; // 탭(2) 두 번 ~ 꽉 모은 볼(10) + 2단계(5)
+export const spawnGap = (level) => 3.6 - level * 0.3; // 3.6초 → 2.4초
+// 누른 시간 → 단계(1~3)
+export function chargeLevel(sec) {
+  let lv = 1;
+  for (let i = 1; i < CHARGE_STEPS.length; i++) if (sec >= CHARGE_STEPS[i] - 1e-9) lv = i + 1;
+  return lv;
+}
 export const pairChance = (level) => [0, 0.1, 0.15, 0.2, 0.25][level]; // 두 길에 한꺼번에
 
 export function newRun2({ seed = 11 } = {}) {
   return {
-    dist: 0, rocks: [], shots: [], fireT: 0, spawnT: 1.5, nextId: 1, broken: 0,
+    dist: 0, rocks: [], shots: [], fireT: 0, spawnT: 1.5, fired: 0, pending: null, nextId: 1, broken: 0,
     over: false, done: false, rnd: mulberry32(seed),
   };
 }
@@ -42,9 +52,10 @@ function spawn(s) {
   }
 }
 
-// lane: 귤봇이 지금 있는 길. 돌려주는 것: 이번에 생긴 일 ['shot', 'hit', 'break', 'dead', 'done']
-// hit/break 는 { id, lane, z } 를 events.rocks 에 담아 화면에서 터지는 자리로 씀.
-export function step2(s, dt, lane) {
+// lane: 귤봇이 지금 있는 길. fire: 이번에 손을 뗐으면 누르고 있던 시간(초), 아니면 null.
+// 돌려주는 것: 이번에 생긴 일 ['shot', 'hit', 'break', 'dead', 'done']
+// hit/break 는 { id, lane, z, hp, dmg } 를 events.rocks 에 담아 화면에서 터지는 자리로 씀.
+export function step2(s, dt, lane, fire = null) {
   const ev = [];
   ev.rocks = [];
   if (s.over || s.done) return ev;
@@ -58,16 +69,22 @@ export function step2(s, dt, lane) {
       s.spawnT += spawnGap(level2At(s.dist));
     }
   }
-  // 귤 쏘기
-  s.fireT -= dt;
-  if (s.fireT <= 0) {
-    s.shots.push({ lane, z: 0.8 });
-    s.fireT += FIRE_EVERY;
+  // 에너지볼 날리기(손을 뗐을 때)
+  // 간격 중에 뗐으면 버리지 않고 간격이 끝나자마자 나감
+  s.fireT = Math.max(0, s.fireT - dt);
+  if (fire != null) s.pending = Math.max(s.pending ?? 0, fire);
+  if (s.pending != null && s.fireT <= 0) {
+    const level = chargeLevel(s.pending);
+    s.pending = null;
+    s.shots.push({ lane, z: 0.8, level, dmg: CHARGE_DMG[level] });
+    s.fireT = SHOT_GAP;
+    s.fired += 1;
     ev.push('shot');
+    ev.level = level;
   }
   // 굴러오기
   for (const r of s.rocks) r.z -= r.speed * dt;
-  // 귤 날아가며 맞히기(같은 길에서 가장 가까운 분화구)
+  // 에너지볼 날아가며 맞히기(같은 길에서 가장 가까운 분화구)
   for (const sh of s.shots) {
     sh.z += SHOT_SPEED * dt;
     let best = null;
@@ -77,12 +94,12 @@ export function step2(s, dt, lane) {
     }
     if (best) {
       sh.dead = true;
-      best.hp -= 1;
+      best.hp = Math.max(0, best.hp - sh.dmg);
       if (best.hp <= 0) {
         s.broken += 1;
         ev.push('break');
       } else ev.push('hit');
-      ev.rocks.push({ id: best.id, lane: best.lane, z: best.z, hp: best.hp });
+      ev.rocks.push({ id: best.id, lane: best.lane, z: best.z, hp: best.hp, dmg: sh.dmg, level: sh.level });
     }
   }
   s.shots = s.shots.filter((sh) => !sh.dead && sh.z < SHOT_MAX_Z);
