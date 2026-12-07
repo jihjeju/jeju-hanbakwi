@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { createStage, MOODS } from '../shared/stage.js';
 import { FACE_Y } from './hallasan.js';
 import { buildTitleScene, HERO_POS, MOUNT_Z } from './title-scene.js';
-import { playCutscene } from './cutscene.js';
+import { playPaintedComic } from './painted-comic.js'; // 오프닝 만화(그림 타이틀 그림체). 예전 3D 만화는 cutscene.js
 import { createVolcanoFlight } from './volcano-flight.js';
 import { createVolcanoFx } from './volcano-fx.js';
 import { lowPoly } from './lowpoly.js';
@@ -36,7 +36,7 @@ function startGame() {
   painted.leave(() => {
     titleEl.classList.add('hidden');
     titleEl.classList.remove('leaving');
-    playCutscene(stage, { onDone: showSelect });
+    playPaintedComic(stage, { onDone: showSelect });
   });
 }
 function showSelect() {
