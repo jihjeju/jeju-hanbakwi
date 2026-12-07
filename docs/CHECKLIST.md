@@ -170,6 +170,23 @@ VS Code 에서는 `Ctrl+Shift+P` → `Tasks: Run Task` 의 "검사: …" 작업�
 | size 상한 · 엉뚱한 cursor | ✅ size 0 · 201, cursor abc · -2 · 1.5 → 422, 끝 너머 cursor → 빈 목록 | | |
 | 운영 배포 | ⏳ api 배포는 Supabase 로그인 뒤(009 먼저) | ⏳ 웹은 api 배포 뒤에(옛 api 는 next_cursor 를 안 줘서 "더 보기"가 사라짐) | ⏳ 폰 릴리스 다시 빌드는 api 배포 뒤 |
 
+### ③ [D6-3] 앱 스토어 배포 준비 — `docs/store.md`
+
+실제 출시 · 결제 · 본인 인증 · 약관 동의 · 심사 제출은 사용자가 직접. 여기서는 문서와 그림 파일까지.
+
+| 항목 | 상태 | 근거 |
+|---|---|---|
+| 스토어 크기별 스크린샷 | ✅ | Play 1080×1920 5장 · App Store 6.7형 1290×2796 5장 (`docs/store/screenshots/`, `make_screenshots.ps1`) — 에뮬레이터 원본은 2:1 을 넘어 바탕에 줄여 놓음 |
+| 설명 · 짧은 설명(80자 이내) · 키워드 초고 | ✅ | `docs/store.md` 2 — 짧은 설명 48자, 부제 18자, 키워드 14개 |
+| 개인정보처리방침 초고 | ✅ (초안) | `docs/privacy.md` — 코드(migrations 007·008·009, chat_access · locate · profile, 매니페스트 권한)를 보고 받는 정보 · 맡기는 곳 정리. 법률 검토 아님, 공개 주소 ⏳ |
+| 비어 있는 항목 목록 | ✅ | `docs/store.md` 7 — 패키지 이름, 지원 이메일, 방침 주소, 회원 탈퇴, 서명 키, 개발자 계정, 데이터 보안 설문, 위치 포그라운드 신고, 릴리스 로그인 값 |
+| Flutter 기본 아이콘 바꿈 | ✅ | `mipmap-*/ic_launcher.png` (`make_icons.ps1`) — 에뮬레이터 앱 서랍에서 초록 산 아이콘 확인 |
+| 앱 이름 바꿈 | ✅ | `android:label="제주오름"` — 앱 서랍 · 최근 앱에서 "제주오름" 확인 |
+| 릴리스 빌드가 배포 서버를 부름 | ✅ (에뮬레이터) | `flutter build apk --release --dart-define-from-file=env.release.json`(API_URL=배포 api, DEV_LOGIN_TOKEN 뺌, git 에 안 올라감) 57MB 빌드 → 에뮬레이터에 깔아 홈 · 추천 · 지도 표시, 그동안 로컬 api 로그 0줄(36→36) = 배포 서버에서 받음. 구글 로그인 값(SUPABASE_*)은 비어 있어 로그인 꺼짐 ⏳ |
+| 스크린샷에 개인정보 · 키 없음 | ✅ | 5장 모두 눈으로 확인(비회원 상태). 코치 화면은 본인 Gemini 키 일부(앞뒤 4자)가 보여 뺌 |
+| 실제 휴대폰에서 실행 | ⏳ | 휴대폰(R3CW70S2VSM)이 연결돼 있지 않아 에뮬레이터만 확인 |
+| 릴리스 서명 | ⏳ | `build.gradle.kts` 가 `android/key.properties` 가 있으면 업로드 키로 서명하도록 준비. 키는 사용자가 직접 만듦(store.md 6) |
+
 ## 서버 기능
 
 | 기능 | 단위 테스트 | 기능 확인 (로컬 실행) | 실측 점검 (HTTP → 서버 → DB) |

@@ -46,3 +46,5 @@ app.*.map.json
 
 # 실제 설정 값(키 포함)은 올리지 않습니다. env.example.json 을 복사해 만드세요.
 env.json
+env.*.json
+!env.example.json
