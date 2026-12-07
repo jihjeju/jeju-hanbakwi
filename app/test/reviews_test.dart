@@ -130,6 +130,19 @@ void main() {
       expect(asked.last.method, 'DELETE');
       expect(asked.last.headers['Authorization'], 'Bearer tok');
     });
+
+    test('정지된 계정(403)은 서버 안내 글을 그대로 담아 알려 줌', () async {
+      final api = ApiClient(baseUrl: 'http://api', client: MockClient((req) async {
+        return http.Response(jsonEncode({'detail': '이용이 정지된 계정이라 후기를 쓸 수 없어요.'}), 403,
+            headers: {'content-type': 'application/json; charset=utf-8'});
+      }));
+      await expectLater(
+        api.putMyReview(5, token: 'tok', rating: 4),
+        throwsA(isA<ApiException>()
+            .having((e) => e.statusCode, 'statusCode', 403)
+            .having((e) => e.message, 'message', '이용이 정지된 계정이라 후기를 쓸 수 없어요.')),
+      );
+    });
   });
 
   group('CoursesController: 즐겨찾기 맨 위', () {
