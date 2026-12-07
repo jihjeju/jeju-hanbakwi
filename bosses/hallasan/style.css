@@ -21,3 +21,21 @@
 .dive-meter.up .dive-fill { top: auto; bottom: 0; background: linear-gradient(#ffd070, #ff7a1a); }
 .dive-meter.up .dive-bot { top: auto; transform: translate(-50%, 50%); }
 .dive-meter.up .dive-goal { bottom: auto; top: -30px; }
+/* 기 모으기 단계 막대: 1초 동안 1·2·3단계(2·5·10 데미지) */
+.charge-bar {
+  position: fixed; left: 50%; bottom: max(22px, 4vh); transform: translateX(-50%) scale(0.9);
+  width: min(70vw, 300px); height: 22px; border: 3px solid var(--ink); border-radius: 14px;
+  background: rgba(255, 255, 255, 0.4); box-shadow: 0 4px 0 var(--ink); z-index: 5; pointer-events: none;
+  display: flex; opacity: 0; transition: opacity 0.12s, transform 0.12s;
+}
+.charge-bar.show { opacity: 1; transform: translateX(-50%) scale(1); }
+.charge-bar .charge-fill {
+  position: absolute; left: 0; top: 0; bottom: 0; width: 0; border-radius: 10px;
+  background: linear-gradient(90deg, #ffe25a, #ff8a1a 55%, #8af4ff);
+}
+.charge-bar .charge-pip {
+  position: relative; flex: 1; display: flex; align-items: center; justify-content: center;
+  font-weight: 900; font-size: 13px; color: rgba(42, 26, 20, 0.45); border-left: 2px solid rgba(42, 26, 20, 0.35);
+}
+.charge-bar .charge-pip:first-of-type { border-left: none; }
+.charge-bar .charge-pip.on { color: #2a1a14; }

@@ -1,4 +1,4 @@
-// 한라산 내부(2페이즈 무대) — 용암 동굴 길을 달리며 굴러오는 분화구를 귤로 부숨. 규칙은 logic2.js.
+// 한라산 내부(2페이즈 무대) — 용암 동굴 길을 달리며 기를 모아 쏜 에너지볼로 굴러오는 분화구를 부숨. 규칙은 logic2.js.
 // 바깥 세상과 멀리 떨어진 곳(ORIGIN)에 지어서 서로 안 보이게 함.
 // 귤봇은 ORIGIN 에 서 있고(앞은 -z), 바닥·벽이 뒤로 흘러가서 달리는 것처럼 보임.
 // 그래픽(GLB)은 public/models/hallasan/phase2/ 에 올리면 여기서 바꿔 끼움.
@@ -257,14 +257,36 @@ export function createInside(scene) {
     tex.needsUpdate = true;
   }
 
-  // ── 귤 ──
+  // ── 에너지볼(단계마다 크기·색이 다름: 1 노랑 · 2 주황 · 3 하늘빛 큰 볼) ──
+  const SHOT_SIZE = [0, 0.32, 0.55, 0.9];
+  const SHOT_COLOR = [0, 0xffe25a, 0xff8a1a, 0x8af4ff].map((c) => new THREE.Color(c));
   const shotMesh = new THREE.InstancedMesh(
-    new THREE.SphereGeometry(0.26, 10, 8),
-    new THREE.MeshBasicMaterial({ color: 0xffa21f, toneMapped: false }),
+    new THREE.SphereGeometry(1, 16, 12),
+    new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }),
     SHOT_N,
   );
-  shotMesh.frustumCulled = false;
-  g.add(shotMesh);
+  const haloMesh = new THREE.InstancedMesh(
+    new THREE.SphereGeometry(1, 16, 12),
+    new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.35, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }),
+    SHOT_N,
+  );
+  for (const m of [shotMesh, haloMesh]) {
+    m.frustumCulled = false;
+    m.setColorAt(0, SHOT_COLOR[1]);
+    g.add(m);
+  }
+
+  // ── 기 모으기: 귤봇 앞에 커지는 빛 구슬 ──
+  const orb = mesh(new THREE.SphereGeometry(1, 20, 14), new THREE.MeshBasicMaterial({ color: 0xffe25a, toneMapped: false }), { cast: false });
+  const orbHalo = mesh(
+    new THREE.SphereGeometry(1, 20, 14),
+    new THREE.MeshBasicMaterial({ color: 0xffe25a, transparent: true, opacity: 0.3, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }),
+    { cast: false },
+  );
+  orb.add(orbHalo);
+  orbHalo.scale.setScalar(1.8);
+  orb.visible = false;
+  g.add(orb);
 
   const d = new THREE.Object3D();
   const out = new THREE.Vector3();
@@ -282,7 +304,7 @@ export function createInside(scene) {
       if (o) o.userData.flash = 0.12;
     },
     // scroll: 달린 거리, run: 규칙 상태(logic2) 또는 null
-    update(dt, t, scroll, run, heroX = 0) {
+    update(dt, t, scroll, run, heroX = 0, charge = null) {
       const span = NSEG * SEG;
       for (let i = 0; i < NSEG; i++) {
         // 앞(-z)에서 뒤(+z)로 흘러감, 귤봇 뒤로 2토막까지
@@ -342,19 +364,40 @@ export function createInside(scene) {
         rocks.delete(id);
       }
 
-      // 귤
+      // 에너지볼
       const shots = run?.shots ?? [];
       const n = Math.min(SHOT_N, shots.length);
       for (let i = 0; i < n; i++) {
         const sh = shots[i];
+        const lv = sh.level ?? 1;
+        const wob = 1 + Math.sin(t * 30 + i) * 0.08;
         d.position.set(laneX(sh.lane), FLOOR_Y + 1.5, -sh.z);
-        d.scale.setScalar(1);
         d.rotation.set(0, 0, 0);
+        d.scale.setScalar(SHOT_SIZE[lv] * wob);
         d.updateMatrix();
         shotMesh.setMatrixAt(i, d.matrix);
+        shotMesh.setColorAt(i, SHOT_COLOR[lv]);
+        d.scale.setScalar(SHOT_SIZE[lv] * 2 * wob);
+        d.updateMatrix();
+        haloMesh.setMatrixAt(i, d.matrix);
+        haloMesh.setColorAt(i, SHOT_COLOR[lv]);
       }
-      shotMesh.count = n;
-      shotMesh.instanceMatrix.needsUpdate = true;
+      for (const m of [shotMesh, haloMesh]) {
+        m.count = n;
+        m.instanceMatrix.needsUpdate = true;
+        if (m.instanceColor) m.instanceColor.needsUpdate = true;
+      }
+
+      // 기 모으기 구슬(charge: { hold 초, level 1~3 } 또는 null)
+      orb.visible = !!charge;
+      if (charge) {
+        const k = Math.min(1, charge.hold / 1.0);
+        const lv = charge.level;
+        orb.material.color.copy(SHOT_COLOR[lv]);
+        orbHalo.material.color.copy(SHOT_COLOR[lv]);
+        orb.position.set(heroX, FLOOR_Y + 3.4, -0.3); // 두 팔을 든 머리 위
+        orb.scale.setScalar((0.18 + k * 0.5) * (1 + Math.sin(t * (lv === 3 ? 40 : 20)) * 0.07));
+      }
       return { spat, landed };
     },
   };
