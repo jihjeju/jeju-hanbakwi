@@ -27,7 +27,7 @@ export const ROCK_R = 1.4; // 분화구 반지름(귤이 맞는 거리)
 
 export const level2At = (dist) => Math.min(LEVELS2 - 1, Math.floor((Math.max(0, dist) / RUN_LEN) * LEVELS2));
 export const rollSpeed = (level) => 7 + level * 1.2; // 굴러오는 빠르기 7 → 11.8
-export const rockHp = (level) => [4, 7, 10, 12, 15][level]; // 탭(2) 두 번 ~ 꽉 모은 볼(10) + 2단계(5)
+export const rockHp = (level) => [4, 7, 10, 11, 12][level]; // 탭(2) 두 번 ~ 꽉 모은 볼(10) + 탭(2). 최대 12
 export const spawnGap = (level) => 3.6 - level * 0.3; // 3.6초 → 2.4초
 // 누른 시간 → 단계(1~3). wave(마지막 화산 앞)면 5초에 4단계(에너지파)
 export function chargeLevel(sec, wave = false) {
@@ -36,7 +36,7 @@ export function chargeLevel(sec, wave = false) {
   for (let i = 1; i < CHARGE_STEPS.length; i++) if (sec >= CHARGE_STEPS[i] - 1e-9) lv = i + 1;
   return lv;
 }
-export const pairChance = (level) => [0, 0.1, 0.15, 0.2, 0.25][level]; // 두 길에 한꺼번에
+export const pairChance = (level) => [0, 0.04, 0.06, 0.09, 0.12][level]; // 두 길에 한꺼번에(드물게)
 
 export function newRun2({ seed = 11 } = {}) {
   return {
