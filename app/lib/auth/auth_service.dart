@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../brand.dart';
 import '../config.dart';
 
 /// 앱(안드로이드)이 구글 로그인 뒤 돌아올 딥링크 주소.
@@ -12,6 +13,13 @@ const String appLoginCallback = 'com.goldmagnet.jejuhanbakwi://login-callback';
 /// 로그인 뒤 돌아올 주소. 웹(크롬 실행)은 지금 열린 주소의 origin, 앱은 딥링크.
 /// 웹에서 비워 두면 Supabase 가 Site URL(Next.js 웹)로 보내 버리므로 꼭 넘깁니다.
 String loginRedirectUrl({required bool isWeb, required Uri base}) => isWeb ? base.origin : appLoginCallback;
+
+/// 프로필 화면·메뉴에 보일 로그인 한 줄. 화면 없이 테스트하려고 순수 함수로 뺌.
+/// [enabled] 는 이 빌드에 Supabase 설정이 들어 있는지(없으면 "준비 중").
+String loginStatusLine({required bool enabled, required bool loggedIn, required String label}) {
+  if (loggedIn) return '로그인: $label';
+  return enabled ? LoginText.canSignIn : LoginText.soon;
+}
 
 /// 로그인 상태를 들고 있는 곳. Supabase 는 "누가 후기를 썼는지" 확인하는 구글 로그인에만 씁니다.
 /// (후기 읽기·쓰기는 전부 api 서버를 거치고, 여기서 얻은 토큰을 Authorization 헤더에 실어 보냅니다.)

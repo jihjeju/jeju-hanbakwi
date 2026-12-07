@@ -5,6 +5,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jeju_hanbakwi/app.dart';
+import 'package:jeju_hanbakwi/auth/auth_service.dart';
 import 'package:jeju_hanbakwi/brand.dart';
 import 'package:jeju_hanbakwi/controllers/theme_controller.dart';
 import 'package:jeju_hanbakwi/course_marks.dart';
@@ -114,6 +115,44 @@ void main() {
     expect(store.profile.paceSec, 300);
     expect(find.text('오늘은 어느 오름을 달려 볼까요?'), findsOneWidget); // 코스 찾기 화면
     expect(find.textContaining('내 맞춤 추천'), findsOneWidget);
+  });
+
+  testWidgets('구글 설정이 있는 빌드: 인사 화면에 "Google 로 계속하기"가 눌리고, 창을 못 열면 안내', (tester) async {
+    bigView(tester);
+    await tester.pumpWidget(JejuApp(
+      api: FakeApi(courses: [course(id: 1)]),
+      history: MemorySearchHistoryStore(),
+      marksStore: MemoryCourseMarksStore(),
+      profileStore: MemoryProfileStore(welcomed: false),
+      auth: AuthService(googleEnabled: true), // Supabase 준비 없이 → 로그인 창 열기는 실패
+      askWelcome: true,
+    ));
+    await tester.pumpAndSettle();
+    expect(find.text(LoginText.welcomeGoogleSoon), findsNothing);
+    await tester.tap(find.text(LoginText.welcomeGoogle));
+    await tester.pumpAndSettle();
+    expect(find.text(LoginText.openFailed), findsOneWidget);
+    expect(find.text('비회원으로 시작'), findsOneWidget); // 그대로 첫 단계
+  });
+
+  testWidgets('로그인되면(구글에서 돌아온 것과 같음) 인사 화면이 바로 내 정보 입력으로, 누구로 로그인했는지 보임', (tester) async {
+    bigView(tester);
+    final auth = AuthService(devToken: 'local-dev-token');
+    await tester.pumpWidget(JejuApp(
+      api: FakeApi(courses: [course(id: 1)]),
+      history: MemorySearchHistoryStore(),
+      marksStore: MemoryCourseMarksStore(),
+      profileStore: MemoryProfileStore(welcomed: false),
+      auth: auth,
+      askWelcome: true,
+    ));
+    await tester.pumpAndSettle();
+    expect(find.text('비회원으로 시작'), findsOneWidget);
+    auth.signInDev();
+    await tester.pumpAndSettle();
+    expect(find.text('나에게 맞춰 계산할게요'), findsOneWidget);
+    expect(find.text('로그인: 로컬 테스트 사용자'), findsOneWidget);
+    expect(find.text('저장하고 시작'), findsOneWidget);
   });
 
   testWidgets('이미 인사를 봤으면 바로 코스 찾기, 오른쪽 위 프로필 → 말풍선 메뉴 → 프로필 수정(그림 12칸)', (tester) async {

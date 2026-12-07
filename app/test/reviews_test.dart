@@ -197,6 +197,12 @@ void main() {
       expect(loginRedirectUrl(isWeb: false, base: Uri.parse('http://x')), appLoginCallback);
       expect(loginRedirectUrl(isWeb: true, base: Uri.parse('http://localhost:5000/#/a')), 'http://localhost:5000');
     });
+
+    test('로그인 한 줄: 로그인했으면 누구인지, 설정 있으면 로그인 권유, 없으면 준비 중', () {
+      expect(loginStatusLine(enabled: true, loggedIn: true, label: 'a@b.com'), '로그인: a@b.com');
+      expect(loginStatusLine(enabled: true, loggedIn: false, label: ''), LoginText.canSignIn);
+      expect(loginStatusLine(enabled: false, loggedIn: false, label: ''), LoginText.soon);
+    });
   });
 
   group('ReviewsController', () {

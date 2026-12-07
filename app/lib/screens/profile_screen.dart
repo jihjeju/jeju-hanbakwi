@@ -3,6 +3,8 @@
 import 'package:flutter/material.dart';
 
 import '../app_scope.dart';
+import '../auth/auth_service.dart';
+import '../brand.dart';
 import '../profile.dart';
 import '../theme.dart';
 import '../widgets/jeju_avatar.dart';
@@ -25,11 +27,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final c = AppScope.of(context).profile;
+    final scope = AppScope.of(context);
+    final c = scope.profile, auth = scope.auth;
     return Scaffold(
       appBar: AppBar(title: const Text('내 프로필')),
       body: ListenableBuilder(
-        listenable: c,
+        listenable: Listenable.merge([c, auth]),
         builder: (context, _) {
           final p = c.profile;
           return ListView(
@@ -44,10 +47,26 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text.rich(TextSpan(text: '비회원', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700), children: [
+                        Text.rich(TextSpan(text: auth.loggedIn ? LoginText.member : LoginText.guest, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700), children: [
                           if (p.avatar != null) TextSpan(text: '  ${avatarLabel(p.avatar)}', style: TextStyle(fontSize: 12, color: AppColors.primary)),
                         ])),
-                        Text('로그인(구글)은 준비 중이에요. 내 정보는 이 휴대폰에만 저장돼요.', style: TextStyle(fontSize: 12, color: AppColors.muted)),
+                        Text(
+                          loginStatusLine(enabled: auth.googleEnabled, loggedIn: auth.loggedIn, label: auth.label),
+                          style: TextStyle(fontSize: 12, color: AppColors.muted),
+                        ),
+                        // 로그인 버튼은 설정이 있는 빌드에서만, 로그아웃은 로그인했을 때만
+                        if (auth.loggedIn)
+                          TextButton.icon(onPressed: auth.signOut, icon: const Icon(Icons.logout, size: 16), label: const Text(LoginText.signOut))
+                        else if (auth.googleEnabled)
+                          TextButton.icon(
+                            onPressed: () async {
+                              final messenger = ScaffoldMessenger.of(context);
+                              final ok = await auth.signInWithGoogle();
+                              if (!ok) messenger.showSnackBar(const SnackBar(content: Text(LoginText.openFailed)));
+                            },
+                            icon: const Icon(Icons.login, size: 16),
+                            label: const Text(LoginText.signIn),
+                          ),
                       ],
                     ),
                   ),

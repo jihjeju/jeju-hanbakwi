@@ -56,6 +56,14 @@ class LoginText {
   static const String notConfigured = '후기 쓰기는 준비 중이에요. 다른 사람의 후기는 읽을 수 있어요.';
   static const String devLogin = '로컬 테스트 로그인';
   static const String openFailed = '로그인 창을 열지 못했어요. 잠시 후 다시 시도해 주세요.';
+  static const String welcomeGoogle = 'Google 로 계속하기';
+  static const String welcomeGoogleSoon = 'Google 로 계속하기 (준비 중)';
+  static const String signIn = '구글로 로그인';
+  static const String signOut = '로그아웃';
+  static const String guest = '비회원';
+  static const String member = '회원';
+  static const String canSignIn = '구글로 로그인하면 후기를 쓸 수 있어요. 내 정보는 이 휴대폰에만 저장돼요.';
+  static const String soon = '로그인(구글)은 준비 중이에요. 내 정보는 이 휴대폰에만 저장돼요.';
 }
 
 /// 오프라인 저장 문구 (오름 안은 통신이 약해 코스와 둘레 지도를 미리 받아 둠)

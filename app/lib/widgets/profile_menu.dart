@@ -5,6 +5,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../app_scope.dart';
+import '../auth/auth_service.dart';
 import '../brand.dart';
 import '../profile.dart';
 import '../theme.dart';
@@ -133,7 +134,7 @@ class ProfileMenu extends StatelessWidget {
                   children: [
                     Text.rich(
                       TextSpan(
-                        text: ProfileMenuText.guest,
+                        text: scope.auth.loggedIn ? LoginText.member : ProfileMenuText.guest,
                         style: const TextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.w800,
@@ -155,7 +156,11 @@ class ProfileMenu extends StatelessWidget {
                       style: TextStyle(fontSize: 12, color: AppColors.muted),
                     ),
                     Text(
-                      '로그인(구글)은 준비 중이에요',
+                      loginStatusLine(
+                        enabled: scope.auth.googleEnabled,
+                        loggedIn: scope.auth.loggedIn,
+                        label: scope.auth.label,
+                      ),
                       style: TextStyle(fontSize: 11, color: AppColors.muted),
                     ),
                   ],
