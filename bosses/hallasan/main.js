@@ -392,7 +392,7 @@ function runInside() {
 // 끝까지 달리면: 보라 눈알 화산이 다가와 최후의 화산폭발
 let lastSec = 99;
 function onFinal() {
-  hud.showBoss('눈알 화산');
+  hud.showBoss(''); // 체력 막대만(이름·남은 시간 글자는 안 씀)
   hud.setBossHp(s2.final.hp, s2.final.max);
   chargeBar.classList.add('final');
   sfx.roar();
@@ -612,12 +612,11 @@ function updateInside(dt, t) {
         count: big ? 80 : 14, color: big ? [0x9af6ff, 0xffffff, 0xb48ae0] : [0xffd21a, 0xb48ae0], speed: big ? 18 : 6, up: big ? 10 : 3, life: big ? 1.2 : 0.5, size: big ? 3 : 1.4, gravity: 4,
       });
     }
-    // 남은 시간: 화산 체력 막대 이름 옆에, 3초 남으면 째깍
+    // 남은 시간은 글자 없이 소리로만: 3초 남으면 째깍
     if (s2.final && s2.final.intro <= 0 && !s2.done) {
       const sec = Math.ceil(s2.final.t);
       if (sec !== lastSec) {
         lastSec = sec;
-        hud.showBoss(`눈알 화산 · ${sec}초`);
         if (sec <= 3 && sec > 0) sfx.warn();
       }
     }
