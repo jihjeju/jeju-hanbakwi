@@ -1,0 +1,97 @@
+/* 첫 화면(그림 타이틀). 그림 원본 크기 1673×940 좌표로 번개·꽁지·버튼 자리를 맞춤. 동작은 painted-title.js */
+#title-screen.painted {
+  display: block; padding: 0; gap: 0; overflow: hidden; background: #0b3d91;
+}
+/* 세로로 긴 화면에선 그림이 다 못 덮으니, 같은 그림을 흐리게 깔아 빈 곳을 채움 */
+.painted .pt-backdrop {
+  position: absolute; inset: -40px; background-size: cover; background-position: center;
+  filter: blur(24px) brightness(0.75);
+}
+/* 화면을 꽉 채우되(cover), 좁은 화면에서 양옆이 너무 잘리지 않게 폭은 화면의 1.15배까지만 */
+.painted .pt-stage {
+  position: absolute; left: 50%; top: 50%;
+  width: max(100vw, min(calc(100vh * 1673 / 940), 115vw));
+  aspect-ratio: 1673 / 940;
+  transform: translate(-50%, -50%);
+  overflow: hidden;
+}
+.painted .pt-stage > * { position: absolute; }
+.painted .pt-bg { inset: 0; width: 100%; height: 100%; display: block; user-select: none; -webkit-user-drag: none; }
+.painted .pt-sea { inset: 0; width: 100%; height: 100%; pointer-events: none; }
+
+/* 먹구름 번개: 구름 안쪽이 번쩍 밝아지는 빛 + 하늘 전체가 살짝 밝아짐 + 번개 줄기 */
+.painted .pt-cloud-flash {
+  left: 66%; top: 6%; width: 36%; height: 40%;
+  background: radial-gradient(ellipse at 50% 55%, rgba(236, 214, 255, 0.95) 0%, rgba(190, 120, 255, 0.55) 35%, rgba(150, 80, 255, 0) 70%);
+  mix-blend-mode: screen; opacity: 0; pointer-events: none;
+}
+.painted .pt-sky-flash { inset: 0; background: rgba(210, 180, 255, 0.18); mix-blend-mode: screen; opacity: 0; pointer-events: none; }
+.painted .pt-bolts { inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+.painted .pt-bolts .glow { fill: none; stroke: #c99bff; stroke-width: 16; stroke-linecap: round; stroke-linejoin: round; opacity: 0.7; filter: url(#ptBoltBlur); }
+.painted .pt-bolts .core { fill: none; stroke: #fff; stroke-width: 3.6; stroke-linecap: round; stroke-linejoin: round; }
+.painted .pt-bolts .branch { stroke-width: 2; }
+.painted .pt-bolts .branch.glow { stroke-width: 8; }
+
+/* 제목 반짝임: 로고 모양으로 가린 상자 위로 하얀 띠가 지나감(--logo 는 painted-title.js 가 넣음) */
+.painted .pt-title-shine {
+  left: calc(470 / 1673 * 100%); top: calc(22 / 940 * 100%);
+  width: calc(725 / 1673 * 100%); height: calc(298 / 940 * 100%);
+  -webkit-mask: var(--logo) center / 100% 100% no-repeat;
+  mask: var(--logo) center / 100% 100% no-repeat;
+  background: linear-gradient(105deg, transparent 42%, rgba(255, 255, 255, 0.35) 47%, rgba(255, 255, 255, 0.9) 50%, rgba(255, 255, 255, 0.35) 53%, transparent 58%) no-repeat;
+  background-size: 300% 100%; background-position: 100% 0;
+  mix-blend-mode: screen; animation: ptTitleShine 4.5s ease-in-out infinite; pointer-events: none;
+}
+@keyframes ptTitleShine {
+  0% { background-position: 100% 0; }
+  36%, 100% { background-position: 0% 0; }
+}
+
+/* 하얀 캐릭터의 초록 꽁지: 줄기 밑동을 축으로 살랑 */
+.painted .pt-sprout {
+  left: calc(310 / 1673 * 100%); top: calc(208 / 940 * 100%); width: calc(142 / 1673 * 100%);
+  transform-origin: 77.5% 96.4%; animation: ptSway 2.6s ease-in-out infinite alternate; pointer-events: none;
+}
+@keyframes ptSway {
+  from { transform: rotate(-4deg); }
+  to { transform: rotate(5deg); }
+}
+
+/* 게임 시작 버튼: 그림 속 노란 버튼 위에 투명한 진짜 버튼(글자·색은 그림 그대로) */
+.painted .pt-start {
+  left: calc(685 / 1673 * 100%); top: calc(543 / 940 * 100%);
+  width: calc(370 / 1673 * 100%); height: calc(82 / 940 * 100%);
+  border: 0; padding: 0; margin: 0; border-radius: 999px; box-shadow: none;
+  background: transparent; cursor: pointer; overflow: hidden;
+  animation: ptPulse 1.8s ease-in-out infinite; -webkit-tap-highlight-color: transparent;
+}
+.painted .pt-start::before {
+  content: ""; position: absolute; top: 0; bottom: 0; width: 30%; left: -40%;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.55), transparent);
+  animation: ptShine 3.2s ease-in-out infinite;
+}
+.painted .pt-start::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: transparent; transition: background 0.15s; }
+.painted .pt-start:hover::after { background: rgba(255, 255, 255, 0.16); }
+.painted .pt-start:active::after { background: rgba(120, 60, 0, 0.18); }
+.painted .pt-start:focus-visible { outline: 4px solid #fff; outline-offset: 3px; }
+@keyframes ptPulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(255, 230, 90, 0); }
+  50% { box-shadow: 0 0 24px 6px rgba(255, 230, 90, 0.55); }
+}
+@keyframes ptShine {
+  0%, 55% { left: -40%; }
+  100% { left: 120%; }
+}
+
+/* 버튼을 누르면 타이틀이 살짝 다가오며 사라짐 */
+#title-screen.painted.leaving .pt-stage { animation: ptZoomOut 0.7s ease-in forwards; }
+#title-screen.painted.leaving .pt-backdrop { transition: opacity 0.7s; opacity: 0; }
+#title-screen.painted.leaving { transition: background-color 0.7s; background-color: transparent; pointer-events: none; }
+@keyframes ptZoomOut {
+  to { transform: translate(-50%, -50%) scale(1.12); opacity: 0; filter: brightness(1.6); }
+}
+
+/* 움직임을 줄이도록 설정한 사람에겐 흔들림·반짝임을 멈춤(번개는 painted-title.js 에서 부드러운 빛으로) */
+@media (prefers-reduced-motion: reduce) {
+  .painted .pt-sprout, .painted .pt-start, .painted .pt-start::before, .painted .pt-title-shine { animation: none; }
+}
