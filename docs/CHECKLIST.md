@@ -152,7 +152,7 @@ VS Code 에서는 `Ctrl+Shift+P` → `Tasks: Run Task` 의 "검사: …" 작업�
 | 목록 검색과 "더 보기"(커서, size 1~50, 엉뚱한 cursor 422) | ✅ 테스트(겹침·빠짐 없음) · 로컬 397+1곳 50개씩 | ✅ 테스트 5건(cursorList) · 로컬: 사용자 25명 20+5, [더 보기] 두 번 빠르게 눌러도 25명 겹침 없음·끝에서 버튼 숨김, "guest2" 검색 6명 | — |
 | `GET /me` 의 `is_admin` · `suspended` | ✅ 테스트 · 로컬 local-tester 관리자 true | ✅ 관리자면 프로필 메뉴에 "관리자 화면" | — (앱에는 관리자 메뉴를 두지 않음) |
 | DB `supabase/migrations/009_admin.sql` (오름 hidden, profiles + 가입 트리거, admin_users 보기) | ✅ 로컬 Docker 적용, 기존 가입자 1명 profiles 로 들어감 | | |
-| 클라우드 Supabase 에 009 실행 · Vercel api 에 `ADMIN_EMAILS` | ✅ 클라우드 009 실행(2026-12-07, SQL Editor "Success") — 확인 질의: profiles 0 · auth.users 0 · oreums 397 · 숨김 0. ✅ Vercel api(Production) 에 `ADMIN_EMAILS` 넣음 — 사용자가 정한 로그인 계정(값은 문서에 적지 않음), 다음 배포부터 적용. ✅ api 운영 배포함(한도는 다시 시도하니 풀림). ✅ Vercel api 의 ADMIN_EMAILS 를 사용자가 정한 관리자 계정 하나로 바꿈. ⏳ 적용할 api 재배포가 다시 하루 한도("try again in 24 hours")에 걸림 — 재배포 뒤 운영 /admin 로그인 확인 | ✅ 웹 배포 jeju-oreum-web-mu /admin 200 | |
+| 클라우드 Supabase 에 009 실행 · Vercel api 에 `ADMIN_EMAILS` | ✅ 클라우드 009 실행(2026-12-07, SQL Editor "Success") — 확인 질의: profiles 0 · auth.users 0 · oreums 397 · 숨김 0. ✅ Vercel api(Production) 에 `ADMIN_EMAILS` 넣음 — 사용자가 정한 로그인 계정(값은 문서에 적지 않음), 다음 배포부터 적용. ✅ api 운영 배포함(한도는 다시 시도하니 풀림). ✅ Vercel api 의 ADMIN_EMAILS 를 사용자가 정한 관리자 계정 하나로 바꿈. ✅ 사용자 확인(2026-12-07): 운영 -six 에서 구글 로그인 → /admin 관리자 화면 열림. ⏳ 마지막 api 배포(a0wuz6ttm)는 이메일을 바꾸기 전 것이라, 하루 한도가 풀리면 한 번 더 재배포해 새 값으로 다시 확인 | ✅ 웹 배포 jeju-oreum-web-mu /admin 200 | |
 | 불러오는 중 · 결과 없음 · 오류 화면 / 폰 폭에서 표가 안 깨짐 | — | ✅ 로컬: api 끔 → "목록을 불러오지 못했어요" + [다시 시도] → 켜고 누르면 다시 받음. 표 대신 줄 카드라 375px 가로 넘침 없음(scrollWidth 375) | — |
 | 고객용 "관리자 사용법" 한 장 | ✅ `docs/admin-guide.md` | | |
 
