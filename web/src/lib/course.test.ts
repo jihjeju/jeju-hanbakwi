@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  courseListKey,
   ROUTE_MAX_ZOOM,
   NEAR_LIMIT_M,
   nearestIfFar,
@@ -73,6 +74,18 @@ describe("mapFitKey", () => {
     expect(mapFitKey({ ...f, band: "10-" })).not.toBe(mapFitKey(f));
     expect(mapFitKey({ ...f, difficulty: "어려움" })).not.toBe(mapFitKey(f));
     expect(mapFitKey({ ...f, q: "새별" })).not.toBe(mapFitKey(f));
+  });
+});
+
+describe("courseListKey (커서 목록을 처음부터 다시 받을지)", () => {
+  it("검색어·필터·정렬·위치·♥·고른 코스가 바뀌면 달라지고, 같으면 그대로", () => {
+    const f = parseFilters({});
+    const key = courseListKey(f, [3]);
+    expect(courseListKey({ ...f }, [3])).toBe(key);
+    for (const changed of [{ q: "새별" }, { band: "3-5" }, { difficulty: "쉬움" }, { sort: "name" }, { lat: 33.3 }, { pick: 7 }]) {
+      expect(courseListKey({ ...f, ...changed }, [3])).not.toBe(key);
+    }
+    expect(courseListKey(f, [3, 9])).not.toBe(key);
   });
 });
 

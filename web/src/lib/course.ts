@@ -84,6 +84,13 @@ export function routePoints(courses: Pick<CourseSummary, "shape" | "start_lat" |
   );
 }
 
+/** 목록을 처음부터 다시 받아야 하는지 가리는 열쇠: 서버에 보내는 조건(거리·난이도·정렬·검색·위치·첫 묶음 크기·즐겨찾기)이
+ *  하나라도 바뀌면 달라짐 → 화면은 "더 보기"로 붙인 것과 cursor 를 버리고 처음부터.
+ *  지도에서 고른 코스(pick)도 넣음: 고른 코스 목록과 원래 목록을 오갈 때 붙여 둔 것이 섞이지 않게 */
+export function courseListKey(f: CourseFilters, fav: number[]): string {
+  return JSON.stringify([f.band, f.difficulty, f.sort, f.q, f.lat, f.lng, f.size, f.pick, fav.join(",")]);
+}
+
 /** "더 보기" 로 늘릴 수 있는 최대 개수 (서버 /courses 의 size 최대와 같음) */
 export const LIST_MAX = 200;
 

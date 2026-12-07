@@ -9,7 +9,7 @@ import { ErrorState } from "@/components/States";
 import { TodayPick } from "@/components/TodayPick";
 import { getCourse, getCourses, getTodayCourses } from "@/lib/api";
 import { BRAND } from "@/lib/brand";
-import { DEFAULT_POSITION, LIST_SIZE, parseFilters, pickedFirst, summaryOf } from "@/lib/course";
+import { courseListKey, DEFAULT_POSITION, LIST_SIZE, parseFilters, pickedFirst, summaryOf } from "@/lib/course";
 import { FAV_COOKIE, parseFavCookie } from "@/lib/courseMarks";
 import type { CourseList, CourseSummary } from "@/lib/types";
 
@@ -59,6 +59,8 @@ export default async function HomePage({ searchParams }: Props) {
       ) : (
         <CourseExplorer
           courses={data!.items}
+          nextCursor={data!.next_cursor ?? null}
+          listKey={courseListKey(filters, fav)}
           total={data!.total}
           source={data!.source}
           center={center}

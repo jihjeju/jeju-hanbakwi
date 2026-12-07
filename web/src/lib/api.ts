@@ -84,10 +84,12 @@ export async function getTodayCourses(lat: number, lng: number): Promise<TodayCo
   }
 }
 
-/** 코스 목록 (거리 칩·난이도·정렬·기준 위치). 출입 금지 코스는 빼고 받습니다(LIST_ACCESS). */
+/** 코스 목록 (거리 칩·난이도·정렬·기준 위치). 출입 금지 코스는 빼고 받습니다(LIST_ACCESS).
+ *  cursor: "더 보기" 때 앞 응답의 next_cursor 를 그대로(처음엔 비움). 조건은 첫 묶음과 똑같이 보내야 이어집니다. */
 export function getCourses(
   f: Partial<CourseFilters> & { oreum_id?: number; fav?: number[] },
   size = LIST_SIZE,
+  cursor: string | null = null,
 ): Promise<CourseList> {
   const query = buildQuery({
     band: f.band,
@@ -100,6 +102,7 @@ export function getCourses(
     access: LIST_ACCESS.join(","),
     fav: f.fav?.length ? f.fav.join(",") : undefined, // 즐겨찾기 코스를 맨 위에 (정렬은 그대로)
     size,
+    cursor,
   });
   return getJson<CourseList>(`/courses${query}`, 600);
 }

@@ -51,6 +51,7 @@ export type Course = CourseSummary & {
 export type CourseList = {
   items: CourseSummary[];
   total: number;
+  next_cursor?: string | null; // "더 보기" 때 그대로 cursor 로 보냄(뜻은 풀지 않음). 끝이면 null
   source: string; // 출처 표시 글 (화면에 꼭 보여 줌)
 };
 
