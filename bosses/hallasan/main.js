@@ -16,7 +16,7 @@ import { orangeSky } from './sky.js';
 import { createSmoke } from './smoke.js';
 import { makeCrater, makeGhost, tickMagma } from './obstacles.js';
 import {
-  MAX_HP, DEPTH, makeCourse, newRun, step, laneX, levelAt, smokePlan, nearestLaneX, hopLane,
+  MAX_HP, DEPTH, makeCourse, newRun, step, laneX, levelAt, smokePlan, nearestLaneX, hopLane, newHopper, hopToward,
 } from './logic.js';
 import './style.css';
 
@@ -28,6 +28,7 @@ const HALLA_SKY = {
 };
 const stage = createStage({ mood: HALLA_SKY });
 const { scene, camera, particles, world, input } = stage;
+camera.near = 0.5; // 멀리 있는 섬·모래·바다의 앞뒤가 뒤섞여 반짝이지 않게(깊이 정밀도)
 camera.far = 4000;
 camera.updateProjectionMatrix();
 world.sky.scale.setScalar(8); // 하늘 공을 넓혀(반지름 2400) 멀리 있는 바다·한라산이 하늘 밖으로 안 나가게
@@ -40,9 +41,9 @@ const HALLA_S = 5;
 const sea = makeSea({ size: 4000, seg: 80, color: 0x1a9ed0, emissive: 0x0a4a70, y: -0.8, amp: 0.4 });
 scene.add(sea);
 const island = mesh(new THREE.CylinderGeometry(240, 260, 8, 18), toy(0x5f9c46), { receive: true });
-island.position.y = -4.2;
+island.position.y = -1.8; // 윗면 2.2
 const beach = mesh(new THREE.CylinderGeometry(270, 285, 5, 18), toy(0xe6c98c), { receive: true });
-beach.position.y = -3.2;
+beach.position.y = -1.5; // 윗면 1.0 — 바다 물결(최고 -0.4)·섬 윗면과 넉넉히 떨어뜨려 반짝임 없앰
 scene.add(island, beach);
 const halla = createHallasan({ anger: 1 });
 halla.root.scale.setScalar(HALLA_S);
@@ -166,7 +167,9 @@ const $bot = meter.querySelector('.dive-bot');
 // ── 조작: 키보드 · 기울기 센서 · 화면 누르기 ──
 // 키(A·D·←·→)나 화면 왼쪽·오른쪽을 한 번 누를 때마다 옆 길로 한 칸씩 쏙.
 // 기울기 센서: 시작할 때 들고 있던 기울기를 0 으로 잡고, 왼쪽·오른쪽으로 조금(9°쯤) 기울이면 그쪽 길로.
-let lane = 0; // 가려는 길(-1·0·1)
+// 어느 쪽이든 한 번에 한 칸만, 옮긴 뒤 0.5초는 쉼(hopToward).
+const hop = newHopper(); // 지금 길(-1·0·1)과 쉬는 시간
+let pressWant = null; // 키·화면으로 가려는 길(다다르면 null)
 let tiltLane = null; // 기울기 센서가 고른 길(센서가 없으면 null)
 let tiltZero = null;
 let lastPress = -10; // 마지막으로 키·화면을 누른 때(누른 직후엔 기울기보다 누르기가 먼저)
@@ -199,7 +202,7 @@ async function enableTilt() {
 }
 function press(dir) {
   if (mode !== 'play') return;
-  lane = hopLane(lane, dir);
+  pressWant = hopLane(pressWant ?? hop.lane, dir);
   lastPress = performance.now() / 1000;
 }
 window.addEventListener('keydown', (e) => {
@@ -243,7 +246,9 @@ function reset() {
   cover = 0;
   hero.root.visible = true;
   hud.setHearts(s.hp, MAX_HP);
-  lane = 0;
+  hop.lane = 0;
+  hop.wait = 0;
+  pressWant = null;
 }
 function start() {
   reset();
@@ -310,8 +315,12 @@ stage.loop((dt, t) => {
   // 조작 → 규칙 한 걸음
   if (mode === 'play') {
     // 기울기 센서가 있으면 그 길로(방금 키·화면을 눌렀으면 누른 쪽이 먼저)
-    if (tiltLane != null && performance.now() / 1000 - lastPress > 1.2) lane = tiltLane;
-    const move = { target: laneX(lane) };
+    let want = hop.lane;
+    if (pressWant != null) want = pressWant;
+    else if (tiltLane != null && performance.now() / 1000 - lastPress > 1.2) want = tiltLane;
+    hopToward(hop, want, dt);
+    if (pressWant === hop.lane) pressWant = null;
+    const move = { target: laneX(hop.lane) };
     const ev = step(s, dt, move);
     if (ev.includes('hit')) {
       sfx.hurt();

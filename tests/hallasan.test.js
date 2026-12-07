@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   MAX_HP, DEPTH, LEVELS, INV_TIME, X_MAX, LANE_W, levelAt, speedAt, gapFor, twoChance, smokePlan,
-  makeCourse, newRun, step, laneX, nearestLaneX, nearestLane, hopLane, tiltToX,
+  makeCourse, newRun, step, laneX, nearestLaneX, nearestLane, hopLane, tiltToX, HOP_GAP, newHopper, hopToward,
 } from '../bosses/hallasan/logic.js';
 
 describe('제주도를 지켜라 1페이즈', () => {
@@ -105,6 +105,24 @@ describe('제주도를 지켜라 1페이즈', () => {
     const s = newRun({ rows: [] });
     for (let i = 0; i < 18; i++) step(s, 1 / 60, { target: laneX(hopLane(0, 1)) });
     expect(s.x).toBeCloseTo(LANE_W);
+  });
+
+  it('옆으로는 한 칸씩, 옮긴 뒤 0.5초는 쉼(크게 기울여도 두 칸씩 안 넘어감)', () => {
+    expect(HOP_GAP).toBe(0.5);
+    const h = newHopper();
+    expect(hopToward(h, 1, 1 / 60)).toBe(true);
+    expect(h.lane).toBe(1);
+    // 왼쪽 끝으로 가려 해도 한 칸씩, 0.5초마다
+    expect(hopToward(h, -1, 1 / 60)).toBe(false);
+    let t = 0;
+    while (!hopToward(h, -1, 0.05)) t += 0.05;
+    expect(h.lane).toBe(0);
+    expect(t).toBeGreaterThanOrEqual(0.4);
+    expect(hopToward(h, -1, 0.1)).toBe(false);
+    for (let i = 0; i < 10; i++) hopToward(h, -1, 0.1);
+    expect(h.lane).toBe(-1);
+    // 이미 그 길이면 그대로
+    expect(hopToward(h, -1, 1)).toBe(false);
   });
 
   it('띄엄띄엄: 가장 어려운 단계에서도 줄 사이가 넉넉함', () => {
