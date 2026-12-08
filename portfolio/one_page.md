@@ -8,8 +8,8 @@
 |---|---|---|
 | 웹 (배포) | https://jeju-oreum-web-six.vercel.app | 로그인 없이 열림 |
 | GitHub | https://github.com/jihjeju/jeju-hanbakwi/tree/my-jeju | 공개 저장소, `my-jeju` 브랜치 |
-| 시연 영상 (1분 7초) | https://github.com/jihjeju/jeju-hanbakwi/blob/my-jeju/portfolio/jeju_oreum_intro.mp4 | GitHub 에서 재생 · 내려받기 |
-| 발표 자료 (7장) | https://github.com/jihjeju/jeju-hanbakwi/blob/my-jeju/portfolio/jeju_oreum_presentation.pptx | 내려받아 PowerPoint 로 열기 |
+| 시연 영상 (2분 5초) | https://github.com/jihjeju/jeju-hanbakwi/blob/my-jeju/portfolio/jeju_oreum_intro_v2.mp4 | GitHub 에서 재생 · 내려받기 |
+| 발표 자료 (11장) | https://github.com/jihjeju/jeju-hanbakwi/blob/my-jeju/portfolio/jeju_oreum_presentation.pptx | 내려받아 PowerPoint 로 열기 |
 
 위 네 주소 모두 로그아웃 상태(로그인 정보 없는 요청)에서 열리는 것을 확인했습니다(2026-12-08).
 
