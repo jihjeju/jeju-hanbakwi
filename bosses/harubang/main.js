@@ -6,7 +6,7 @@ import { createCornerButtons } from '../../src/shared/corner.js';
 import { createHero, preloadHero } from '../../src/shared/hero.js';
 import { sfx, toggleMute } from '../../src/shared/engine/audio.js';
 import { recordClear } from '../../src/shared/logic/clears.js';
-import { makeCourse, newRunner, stepRunner, speedAt, SHIELD_EVERY, MAX_HP, LENGTH, DISPLAY_LENGTH, displayDist } from './logic.js';
+import { makeCourse, newRunner, stepRunner, speedAt, MAX_HP, LENGTH, DISPLAY_LENGTH, displayDist } from './logic.js';
 import { buildCave } from './cave.js';
 import { makeBall } from './ball.js';
 import { makeShield } from './shield.js';
@@ -163,11 +163,6 @@ function showReady() {
   hud.card({
     kicker: '만장굴',
     title: '용암을 피해라',
-    sub: '귤봇이 저절로 달려요. 용암이 뒤쫓아 와요!<br/>'
-      + '<b>점프</b> Space · ↑ · 왼쪽 클릭<br/>'
-      + '<b>슬라이드</b> 오른쪽 클릭 · ↓ · S 누르고 있기 — 공으로 변해 매달린 바위 밑으로<br/>'
-      + `감귤 ${SHIELD_EVERY}개를 모으면 <b>쉴드를 줘요!</b><br/>`
-      + '동굴 끝까지 살아남으세요.',
     buttons: [
       { label: '달리기 시작!', primary: true, onClick: start },
       { label: '홈', onClick: toSelect },
