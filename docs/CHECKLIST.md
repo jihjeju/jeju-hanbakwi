@@ -176,7 +176,7 @@ VS Code 에서는 `Ctrl+Shift+P` → `Tasks: Run Task` 의 "검사: …" 작업�
 | 로딩 · 0건 · 오류 + 다시 시도 | — | ✅ 로컬: 받는 중 "불러오는 중..."(버튼 꺼짐), 0건 "조건에 맞는 코스가 없어요", api 끔 → "다음 코스를 불러오지 못했어요" + [다시 시도] → 켜고 누르면 20개 | ✅ 테스트(실패해도 목록·cursor 유지 → 다시 누르면 같은 자리) · 에뮬레이터: api 끔 → "다음 코스를 불러오지 못했어요…" + [다시 시도] → 켜고 누르면 cursor=10&difficulty=보통 |
 | size 상한 · 엉뚱한 cursor | ✅ size 0 · 201, cursor abc · -2 · 1.5 → 422, 끝 너머 cursor → 빈 목록 | | |
 | 운영 구글 로그인(관리자 진입) | ⏳ Supabase URL 설정은 끝(2026-12-07, 다시 열어 확인): Site URL = 운영 웹, Redirect URLs = 운영 웹/** · localhost:3000/**. 그 뒤(다른 세션 · 사용자): Google OAuth 클라이언트, Supabase Google ENABLED(대시보드에서 확인), 웹을 -six 로 옮기고 Site URL · Redirect 에 -six 추가, -six 에서 구글 로그인 성공. ADMIN_EMAILS 는 바꿈. ⏳ api 재배포(하루 한도) 뒤 관리자 계정 → /admin 열림 · 다른 계정 403 확인 | | |
-| 운영 배포 | ✅ api 운영 배포(2026-12-07, jeju-oreum-api-blue): size=50 로 끝까지 10번 → 485개 겹침 없음 = total, cursor abc → 422, /me · /admin 로그인 없이 401 | ✅ 웹은 사용자 계정 jeju10/jeju-oreum-web(-six)에 배포(다른 세션) + 데이터 캐시 비움 → 운영 3~5km "82개 중 10개", 더 보기 8번 = 82개 겹침 없음, 끝에서 버튼 사라짐 | ⏳ 폰 릴리스 다시 빌드는 api 배포 뒤 |
+| 운영 배포 | ✅ api 운영 배포(2026-12-07, jeju-oreum-api-blue): size=50 로 끝까지 10번 → 485개 겹침 없음 = total, cursor abc → 422, /me · /admin 로그인 없이 401 · ✅ api 다시 배포(2026-12-08, 0071733 짧게 줄인 코스 반영): /courses/134 에 short_options 1·2·3km, /courses/134/short?km=2 → 200, 휴대폰 운영 빌드에서 짧게 달리기 한 줄이 운영 데이터로 보임 | ✅ 웹은 사용자 계정 jeju10/jeju-oreum-web(-six)에 배포(다른 세션) + 데이터 캐시 비움 → 운영 3~5km "82개 중 10개", 더 보기 8번 = 82개 겹침 없음, 끝에서 버튼 사라짐 | ⏳ 폰 릴리스 다시 빌드는 api 배포 뒤 |
 
 ### ③ [D6-3] 앱 스토어 배포 준비 — `docs/store.md`
 
