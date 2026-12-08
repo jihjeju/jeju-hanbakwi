@@ -1,0 +1,17 @@
+function e(e=document.body){let t=document.createElement(`div`);t.className=`hud`,t.innerHTML=`
+    <div class="hud-top">
+      <div class="hearts"></div>
+      <div class="boss-bar hidden">
+        <div class="boss-name"></div>
+        <div class="boss-track"><div class="boss-fill"></div><div class="boss-lag"></div></div>
+      </div>
+    </div>
+    <div class="toast"></div>
+    <div class="card hidden">
+      <div class="card-kicker"></div>
+      <h1 class="card-title"></h1>
+      <p class="card-sub"></p>
+      <div class="card-buttons"></div>
+    </div>`,e.appendChild(t);let n=e=>t.querySelector(e),r=0;return{el:t,setHearts(e,t){n(`.hearts`).innerHTML=Array.from({length:t},(t,n)=>`<span class="heart ${n<e?`full`:`empty`}">♥</span>`).join(``)},showBoss(e){n(`.boss-name`).textContent=e,n(`.boss-bar`).classList.remove(`hidden`)},hideBoss(){n(`.boss-bar`).classList.add(`hidden`)},setBossHp(e,t){let r=`${Math.max(0,e/t)*100}%`;n(`.boss-fill`).style.width=r,setTimeout(()=>{n(`.boss-lag`).style.width=r},250)},toast(e,t=1400){let i=n(`.toast`);i.textContent=e,i.classList.add(`show`),clearTimeout(r),r=setTimeout(()=>i.classList.remove(`show`),t)},card({kicker:e=``,title:t=``,sub:r=``,buttons:i=[]}){n(`.card-kicker`).textContent=e,n(`.card-title`).textContent=t,n(`.card-sub`).innerHTML=r;let a=n(`.card-buttons`);a.innerHTML=``;for(let e of i){let t=document.createElement(`button`);t.textContent=e.label,e.primary&&(t.className=`primary`),t.addEventListener(`click`,e.onClick),a.appendChild(t)}n(`.card`).classList.remove(`hidden`),a.querySelector(`.primary`)?.focus()},hideCard(){n(`.card`).classList.add(`hidden`)}}}var t=`<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1.2"/><rect x="14" y="5" width="4" height="14" rx="1.2"/></svg>`,n=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2 2.6 11.4a1 1 0 0 0 1.3 1.5L5 12v8a1 1 0 0 0 1 1h4.5v-6h3v6H18a1 1 0 0 0 1-1v-8l1.1.9a1 1 0 0 0 1.3-1.5z"/></svg>`;function r({onPause:e,onHome:r}={}){let i=document.createElement(`div`);i.className=`corner-btns`,i.innerHTML=`
+    <button type="button" class="corner-btn corner-pause" aria-label="잠깐 멈춤" title="잠깐 멈춤">${t}</button>
+    <button type="button" class="corner-btn corner-home" aria-label="홈" title="홈">${n}</button>`,document.body.appendChild(i),document.body.classList.add(`has-corner`);let a=i.querySelector(`.corner-pause`),o=i.querySelector(`.corner-home`);for(let e of[a,o])e.addEventListener(`pointerdown`,e=>e.preventDefault()),e.addEventListener(`keydown`,e=>e.preventDefault());let s=()=>{for(let e of document.querySelectorAll(`.card-buttons button`))e.textContent.trim()===`홈`&&(e.innerHTML=n,e.classList.add(`icon-home`),e.setAttribute(`aria-label`,`홈`),e.title=`홈`)},c=document.querySelector(`.card-buttons`);c&&new MutationObserver(s).observe(c,{childList:!0}),s(),a.addEventListener(`click`,t=>{t.stopPropagation(),e?.()}),o.addEventListener(`click`,e=>{e.stopPropagation(),r?.()});let l=!1;return{el:i,setPaused(e){e=!!e,e!==l&&(l=e,a.innerHTML=e?`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg>`:t,a.setAttribute(`aria-label`,e?`계속하기`:`잠깐 멈춤`),a.title=e?`계속하기`:`잠깐 멈춤`)}}}function i(e){let t=e>>>0;return function(){t=t+0x6d2b79f5>>>0;let e=t;return e=Math.imul(e^e>>>15,e|1),e^=e+Math.imul(e^e>>>7,e|61),((e^e>>>14)>>>0)/4294967296}}export{r as n,e as r,i as t};
