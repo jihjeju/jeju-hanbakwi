@@ -50,6 +50,11 @@ describe('한라산 내부(2페이즈)', () => {
       expect(spawnGap(l)).toBeLessThan(spawnGap(l - 1));
       expect(pairChance(l)).toBeGreaterThan(pairChance(l - 1));
     }
+    // 너무 어렵지 않게: 꽉 모은 볼(10) 한 방이면 어느 분화구든 부서지고, 두 개 동시는 5% 이하
+    for (let l = 0; l < 5; l++) {
+      expect(rockHp(l)).toBeLessThan(10);
+      expect(pairChance(l)).toBeLessThanOrEqual(0.05);
+    }
   });
 
   it('누른 시간 1초 안에서 3단계: 1단계 2 · 2단계 5 · 3단계 10 데미지', () => {
