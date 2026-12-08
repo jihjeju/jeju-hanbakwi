@@ -606,7 +606,7 @@ function updateInside(dt, t) {
       stage.shake(big ? 1 : 0.2);
       if (big) sfx.boom(); else sfx.bossHit();
       particles.burst(inside.bossWorld(), {
-        count: big ? 80 : 14, color: big ? [0x9af6ff, 0xffffff, 0xb48ae0] : [0xffd21a, 0xb48ae0], speed: big ? 18 : 6, up: big ? 10 : 3, life: big ? 1.2 : 0.5, size: big ? 3 : 1.4, gravity: 4,
+        count: big ? 160 : 14, color: big ? [0x9af6ff, 0xffffff, 0xb48ae0] : [0xffd21a, 0xb48ae0], speed: big ? 26 : 6, up: big ? 14 : 3, life: big ? 1.5 : 0.5, size: big ? 6 : 1.4, gravity: 4,
       });
     }
     // 화산이 꾹 참으며 기를 모으는 동안 땅이 우르르(조금만), 그 뒤엔 더 살살, 끝이 다가오면 조금 더

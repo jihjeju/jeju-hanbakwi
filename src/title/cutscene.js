@@ -689,16 +689,15 @@ function buildPanels(env) {
   return panels;
 }
 
-// ── 엔딩 만화(4칸): 한라산을 구한 뒤 ─────────────────────
-// ① 보라 연기(악령)가 걷히고 한라산이 다시 웃음  ② 검게 물들었던 제주의 보물이 제 색으로 돌아옴
-// ③ 도망갔던 친구 귤봇들이 마을로 돌아와 만세  ④ 주인공 귤봇이 웃는 한라산 앞에서 손 흔들고 「끝」
+// ── 엔딩 만화(3칸): 한라산을 구한 뒤 ─────────────────────
+// ① 보라 연기(악령)가 걷히고 한라산이 다시 웃음(위 넓은 칸)
+// ② 도망갔던 친구 귤봇들이 마을로 돌아와 만세  ③ 주인공 귤봇이 웃는 한라산 앞에서 손 흔들고 「끝」
 const END_PANELS = [
-  [[0, 0], [0.56, 0], [0.49, 0.47], [0, 0.49]],
-  [[0.58, 0], [1, 0], [1, 0.45], [0.51, 0.47]],
-  [[0, 0.51], [0.49, 0.49], [0.43, 1], [0, 1]],
-  [[0.51, 0.49], [1, 0.47], [1, 1], [0.45, 1]],
+  [[0, 0], [1, 0], [1, 0.46], [0, 0.49]],
+  [[0, 0.51], [0.53, 0.49], [0.47, 1], [0, 1]],
+  [[0.55, 0.49], [1, 0.48], [1, 1], [0.49, 1]],
 ];
-const END_DURATION = [5.5, 5, 5, 5];
+const END_DURATION = [5.5, 5, 5];
 const SPARKLE = [0xffffff, 0xffe08a, 0xfff6c8, 0x9fe8ff];
 const CONFETTI = [0xffd23f, 0xff6f91, 0x4fc3f7, 0x8bc34a, 0xffffff, 0xff8a1f];
 
@@ -809,57 +808,7 @@ function buildEndingPanels(env) {
     });
   }
 
-  // ② 검게 물들었던 제주의 보물이 하나씩 제 색으로 돌아오고 "?"가 사라짐
-  {
-    const P = makePanelScene(env, SKY.dusk);
-    const isle = makeIsland({ radius: 7, seed: 9 });
-    isle.position.set(0, -2, -8);
-    P.scene.add(isle);
-    const items = [
-      [jejuTangerine(), -3.4, 3.9, 0],
-      [jejuCamellia(), -1.1, 2.3, 1],
-      [jejuTewak(), 1.2, 4.0, 0],
-      [jejuHareubang(), 3.4, 2.6, 0.6],
-    ].map(([item, x, y, z], i) => {
-      item.root.position.set(x, y, z);
-      item.blacken(1);
-      P.scene.add(item.root);
-      const q = questionSprite();
-      q.scale.setScalar(0.8);
-      P.scene.add(q);
-      return { ...item, base: new THREE.Vector3(x, y, z), q, i, done: false };
-    });
-    P.camera.position.set(0, 3, 9.5);
-    P.camera.lookAt(0, 2.8, 0);
-    panels.push({
-      ...P,
-      update(dt, t) {
-        let back = 0;
-        for (const it of items) {
-          const { root, base, q, i } = it;
-          const k = ease.inOut(seg(t, 0.7 + i * 0.45, 1.3 + i * 0.45));
-          // 돌아오면 신나서 더 크게 통통
-          const hop = it.done ? Math.abs(Math.sin(t * 4 + i)) * 0.35 : 0;
-          root.position.set(base.x + Math.sin(t * 0.9 + i) * 0.2, base.y + Math.sin(t * 1.7 + i * 1.3) * 0.25 + hop, base.z);
-          root.rotation.y = Math.sin(t * 0.8 + i) * 0.6 + (it.done ? Math.sin(t * 3 + i) * 0.3 : 0);
-          root.rotation.z = Math.sin(t * 1.1 + i * 2) * 0.12;
-          it.blacken(1 - k);
-          back += k / items.length;
-          const gone = ease.inOut(seg(t, 0.5 + i * 0.45, 0.8 + i * 0.45));
-          q.scale.setScalar(Math.max(0.001, 0.8 * (1 - gone)));
-          q.position.copy(root.position).add(it.center);
-          if (k >= 1 && !it.done) {
-            it.done = true;
-            sfx.tick();
-            P.particles.burst(root.position.clone().add(it.center), { count: 28, color: SPARKLE, speed: 4, up: 3, life: 0.9, size: 1.1, gravity: 2 });
-          }
-        }
-        P.lerpBg(SKY.dusk, SKY.calm, back);
-      },
-    });
-  }
-
-  // ③ 도망갔던 친구 귤봇들이 마을로 돌아와 펄쩍펄쩍 만세(뒤에는 웃는 한라산)
+  // ② 도망갔던 친구 귤봇들이 마을로 돌아와 펄쩍펄쩍 만세(뒤에는 웃는 한라산)
   {
     const P = makePanelScene(env, SKY.calm);
     const ground = mesh(new THREE.PlaneGeometry(80, 40), toy(0x7ccd5a));
@@ -929,7 +878,7 @@ function buildEndingPanels(env) {
     });
   }
 
-  // ④ 주인공 귤봇이 웃는 한라산 앞에서 신나게 손 흔들고 「끝」
+  // ③ 주인공 귤봇이 웃는 한라산 앞에서 신나게 손 흔들고 「끝」
   {
     const P = makePanelScene(env, SKY.calm);
     P.scene.add(makeIsland({ radius: 13, seed: 7 }));
@@ -1024,7 +973,7 @@ function offsetPoly(pts, d) {
   });
 }
 
-// ending: true 면 엔딩 만화(4칸), 아니면 오프닝 만화(5칸)
+// ending: true 면 엔딩 만화(3칸), 아니면 오프닝 만화(5칸)
 export function playCutscene(stage, { onDone, ending = false } = {}) {
   const { world } = stage;
   const renderer = world.renderer;
