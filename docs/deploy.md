@@ -164,5 +164,6 @@ python -m tools.check_live --api https://<서버 주소>
 ## 다시 배포하기
 
 `main` 브랜치에 푸시하면 Vercel 이 서버와 웹을 자동으로 다시 배포합니다.
+웹 프로젝트(`jeju-oreum-web-six.vercel.app`)는 GitHub 저장소에 연결돼 있고(Root Directory `web`), 정식 배포 브랜치는 `my-jeju` 입니다. `my-jeju` 에 푸시하면 이 주소가 자동으로 다시 배포됩니다.
 환경변수만 바꿨을 때는 Vercel 의 Deployments 에서 **Redeploy** 를 눌러야 반영됩니다.
 앱의 웹 빌드는 5단계의 두 명령을 다시 실행합니다.
