@@ -121,3 +121,51 @@ def shape_of(path: list[list[float]], count: int = 48) -> list[list[float]]:
     step = path_length(path) / (count - 1)
     points = [p for _, p in resample(path, step)]
     return [[round(x, 5), round(y, 5)] for x, y in points]
+
+
+def reverse_course(path: list[list[float]], profile: list[list[float]]) -> tuple[list[list[float]], list[list[float]]]:
+    """같은 한 바퀴를 반대 방향으로. 높이의 '출발부터 거리'도 뒤집어 다시 셉니다."""
+    total = profile[-1][0] if profile else 0
+    return list(reversed(path)), [[total - d, e] for d, e in reversed(profile)]
+
+
+def cut_path(path: list[list[float]], length_m: float) -> list[list[float]]:
+    """길의 출발점부터 length_m 까지만 남깁니다. 끝 점은 선분 위에 새로 찍습니다."""
+    if not path:
+        return []
+    out = [list(path[0])]
+    walked = 0.0
+    for a, b in zip(path, path[1:]):
+        seg = distance_m(a[1], a[0], b[1], b[0])
+        if walked + seg >= length_m:
+            t = (length_m - walked) / seg if seg > 0 else 0
+            out.append([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t])
+            return out
+        out.append(list(b))
+        walked += seg
+    return out  # 길이 length_m 보다 짧으면 끝까지
+
+
+def cut_profile(profile: list[list[float]], length_m: float) -> list[list[float]]:
+    """높이 자료를 출발부터 length_m 까지만. 끝 높이는 앞뒤 점 사이를 비례로 채웁니다."""
+    out = [p for p in profile if p[0] < length_m]
+    after = next((p for p in profile if p[0] >= length_m), None)
+    if after is None:
+        return out
+    if not out:
+        return [[length_m, after[1]]]
+    (d1, e1), (d2, e2) = out[-1], after
+    out.append([length_m, e1 + (e2 - e1) * (length_m - d1) / (d2 - d1)])
+    return out
+
+
+def out_and_back(path: list[list[float]], profile: list[list[float]], target_m: float) -> tuple[list, list]:
+    """출발점에서 길을 따라 target_m 의 절반만큼 갔다가 같은 길로 되돌아오는 코스 → (길, 높이).
+
+    한 방향으로만 자르면 출발점(대개 주차장)과 먼 곳에서 끝나서, 되돌아오게 해 출발점 = 도착점을 지킵니다.
+    """
+    go = cut_path(path, target_m / 2)
+    half = path_length(go)
+    up = cut_profile(profile, half)
+    back = [[2 * half - d, e] for d, e in reversed(up[:-1])]
+    return go + [list(p) for p in reversed(go[:-1])], [[round(d, 1), round(e, 1)] for d, e in up + back]

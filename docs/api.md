@@ -110,7 +110,12 @@
   "rating_avg": 4.5,
   "review_count": 3,
   "path": [[126.3601, 33.3612], [126.3605, 33.3618]],
-  "profile": [[0, 410], [100, 418]]
+  "profile": [[0, 410], [100, 418]],
+  "short_km": null,
+  "short_options": [
+    { "km": 2, "distance_m": 2000, "ascent_m": 30, "max_grade": 6.0, "difficulty": "쉬움", "minutes": 15, "kcal": 135 },
+    { "km": 3, "distance_m": 3000, "ascent_m": 72, "max_grade": 9.5, "difficulty": "보통", "minutes": 23, "kcal": 202 }
+  ]
 }
 ```
 
@@ -133,6 +138,8 @@
   - 근거 표: 공고는 `api/services/access.py` 의 `NOTICES`, 사람 확인은 `VERIFIED`, OSM 은 `api/check_osm_access.py` 가 만든 `api/data/course_osm_access.json`(출처 © OpenStreetMap 기여자, ODbL).
 - `rating_avg`: 이 코스 후기 별점의 평균(소수 첫째 자리까지 반올림). 후기가 없으면 `null`. `review_count`: 후기 수(없으면 `0`).
 - `path`: 길 `[경도, 위도]` 목록(GeoJSON 순서). `profile`: `[출발부터 거리 m, 높이 m]` 목록(100m 간격).
+- `short_km`: 짧게 줄인 코스(`GET /courses/{id}/short`)면 그 km, 원래 코스면 `null`.
+- `short_options`: 이 코스를 짧게 줄여 달릴 수 있는 버전들(원래 코스에만, 줄인 코스에서는 `[]`). 아래 `GET /courses/{id}/short` 참고.
 - 자료: 길 © OpenStreetMap 기여자(ODbL), 높이 AWS Terrain Tiles(Mapzen). `api/sync_courses.py` 로 만들어 `supabase/seed_courses.sql` 에 저장합니다.
 
 ## 주소 목록
@@ -150,6 +157,7 @@
 | GET | `/courses` | - | 오름 러닝 코스 목록 (거리 칩·정렬) |
 | GET | `/courses/today` | - | 오늘 달리기 좋은 코스 3개 · 고른 까닭 한 줄 (기준 위치 날씨로) |
 | GET | `/courses/{id}` | - | 코스 한 곳, 길·높이 포함 (없으면 404) |
+| GET | `/courses/{id}/short` | - | 코스를 짧게 줄인 왕복 버전 (`km`) |
 | GET | `/courses/{id}/reviews` | 선택 | 코스 별점 후기 목록 (로그인했으면 내 후기도) |
 | PUT | `/courses/{id}/reviews/mine` | 필요 | 내 후기 쓰기·고치기 (한 코스에 한 사람 하나) |
 | DELETE | `/courses/{id}/reviews/mine` | 필요 | 내 후기 지우기 |
@@ -279,6 +287,18 @@
 ### GET /courses/{id}
 
 `Course` 하나(`path`·`profile` 포함). `lat`·`lng` 을 주면 `away_m` 도 채웁니다. 없으면 `404` `{ "detail": "코스를 찾을 수 없습니다." }`
+
+### GET /courses/{id}/short
+
+코스를 짧게 줄인 버전. 쿼리 `km`(1~20, 필수), `lat`·`lng`(선택, `away_m` 용).
+`Course` 와 같은 모양이고 `id`·`name` 은 원래 코스 그대로, `short_km` 에 고른 km, `short_options` 는 `[]` 입니다.
+
+- 만드는 법(왕복): 출발점에서 코스 길을 따라 `km` 의 절반만큼 가서 같은 길로 되돌아옵니다. 출발점 = 도착점은 그대로.
+  시계·반시계 두 방향을 모두 계산해 오르막(`ascent_m`)이 적은 쪽을 고릅니다(같으면 원래 방향).
+- `path`·`profile`·`shape`·`distance_m`·`ascent_m`·`max_grade`·`difficulty`·`minutes`·`kcal` 은 줄인 길로 다시 계산합니다.
+  난이도 규칙은 원래 코스와 같아서, 짧아도 오르막이 몰려 있으면 `보통`·`어려움` 일 수 있습니다.
+- `short_options` 의 후보 km: 1·2·3·5·7·10 중 원래 거리의 85% 보다 짧은 것. 각 항목은 이 주소가 돌려줄 값과 같습니다.
+- 원래 거리의 85% 이상인 `km` 는 `422` `{ "detail": "원래 코스보다 짧은 거리를 골라 주세요." }`. 코스가 없으면 `404`.
 
 ### 코스 별점 후기
 

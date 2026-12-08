@@ -88,3 +88,20 @@ def get_course(
     if course is None:
         raise HTTPException(status_code=404, detail="코스를 찾을 수 없습니다.")
     return course
+
+
+@router.get("/courses/{course_id}/short", response_model=Course)
+def get_short_course(
+    course_id: int,
+    km: int = Query(ge=1, le=20, description="줄인 거리(km) — 출발점에서 갔다 되돌아오는 왕복"),
+    lat: float | None = Query(default=None, ge=-90, le=90),
+    lng: float | None = Query(default=None, ge=-180, le=180),
+    repo=Depends(get_repo),
+):
+    try:
+        course = courses.get_short_course(repo, course_id, km, lat, lng)
+    except courses.ShortTooLong as e:
+        raise HTTPException(status_code=422, detail=str(e))
+    if course is None:
+        raise HTTPException(status_code=404, detail="코스를 찾을 수 없습니다.")
+    return course

@@ -117,11 +117,25 @@ class CourseSummary(BaseModel):
     review_count: int = 0                 # 후기 수
 
 
+class ShortOption(BaseModel):
+    """코스를 짧게 줄인 왕복 버전 하나 (숫자만 — 길은 GET /courses/{id}/short 로)"""
+
+    km: int
+    distance_m: int
+    ascent_m: int
+    max_grade: float
+    difficulty: str
+    minutes: int
+    kcal: int
+
+
 class Course(CourseSummary):
     """코스 한 곳 — 길과 높이 자료까지"""
 
     path: list[list[float]]      # [[경도, 위도], ...]
     profile: list[list[float]]   # [[출발부터 거리 m, 높이 m], ...]
+    short_km: int | None = None  # 짧게 줄인 코스면 그 km (원래 코스는 None)
+    short_options: list[ShortOption] = []  # 짧게 줄여 달릴 수 있는 버전들 (원래 코스에만)
 
 
 class CourseList(BaseModel):

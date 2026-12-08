@@ -6,7 +6,18 @@
 
 from constants import CITY_HALL
 from services.access import course_access
-from services.course_math import distance_m, estimate_kcal, estimate_minutes, in_band
+from services.course_math import (
+    climb_stats,
+    difficulty,
+    distance_m,
+    estimate_kcal,
+    estimate_minutes,
+    in_band,
+    out_and_back,
+    path_length,
+    reverse_course,
+    shape_of,
+)
 from services.paging import start_of
 
 COURSE_SOURCE = "길 © OpenStreetMap 기여자 (ODbL) · 높이 AWS Terrain Tiles(Mapzen)"
@@ -161,10 +172,66 @@ def find_courses(
     return {"items": items, "total": len(found), "next_cursor": next_cursor, "source": COURSE_SOURCE}
 
 
+# 짧게 줄인 코스(왕복)의 후보 km. 원래 거리의 SHORT_MAX_RATIO 보다 짧은 것만 (거의 같은 길이는 줄인 뜻이 없어서)
+SHORT_KMS = (1, 2, 3, 5, 7, 10)
+SHORT_MAX_RATIO = 0.85
+
+
+class ShortTooLong(ValueError):
+    """고른 km 가 원래 코스와 거의 같거나 더 김"""
+
+
+def short_version(course: dict, km: int) -> dict:
+    """코스를 km 만큼의 왕복으로 줄인 값들. 두 방향 중 오르막이 적은 쪽(같으면 원래 방향)."""
+    forward = out_and_back(course["path"], course["profile"], km * 1000)
+    backward = out_and_back(*reverse_course(course["path"], course["profile"]), km * 1000)
+    best = None
+    for path, profile in (forward, backward):
+        ascent, max_grade = climb_stats(profile)
+        if best is None or ascent < best["ascent_m"]:
+            dist = round(path_length(path))
+            best = {
+                "path": path, "profile": profile, "shape": shape_of(path),
+                "distance_m": dist, "ascent_m": ascent, "max_grade": max_grade,
+                "difficulty": difficulty(dist, ascent, max_grade),
+            }
+    return best
+
+
+def short_options(course: dict) -> list[dict]:
+    """코스 상세에 붙일 '짧게 달리기' 후보들 (길 자료는 빼고 숫자만)"""
+    out = []
+    for km in SHORT_KMS:
+        if km * 1000 >= course["distance_m"] * SHORT_MAX_RATIO:
+            break
+        v = short_version(course, km)
+        out.append({
+            "km": km, "distance_m": v["distance_m"], "ascent_m": v["ascent_m"], "max_grade": v["max_grade"],
+            "difficulty": v["difficulty"], "minutes": estimate_minutes(v["distance_m"], v["ascent_m"]),
+            "kcal": estimate_kcal(v["distance_m"]),
+        })
+    return out
+
+
 def get_course(repo, course_id: int, lat: float | None = None, lng: float | None = None) -> dict | None:
     course = repo.get_course(course_id)
     if course is None:
         return None
     no = course_numbers(repo.list_courses()).get(course_id, 0)  # 번호는 전체 코스 중 순서라 목록을 함께 읽음
     row = with_stats(with_numbers(course, lat, lng) | {"no": no}, safe_review_stats(repo))
+    row = row | {"short_km": None, "short_options": short_options(course)}
+    return with_via_oreums(row, oreum_index(repo))
+
+
+def get_short_course(repo, course_id: int, km: int, lat: float | None = None, lng: float | None = None) -> dict | None:
+    """줄인 코스 하나. id·이름·출입·사진 등은 원래 코스 그대로, 길과 길에서 나오는 숫자만 바꿉니다."""
+    course = repo.get_course(course_id)
+    if course is None:
+        return None
+    if km * 1000 >= course["distance_m"] * SHORT_MAX_RATIO:
+        raise ShortTooLong("원래 코스보다 짧은 거리를 골라 주세요.")
+    no = course_numbers(repo.list_courses()).get(course_id, 0)
+    short = course | short_version(course, km)
+    row = with_stats(with_numbers(short, lat, lng) | {"no": no}, safe_review_stats(repo))
+    row = row | {"short_km": km, "short_options": []}
     return with_via_oreums(row, oreum_index(repo))
