@@ -198,20 +198,31 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
     }
 
-    testWidgets('후보 칩(원래 · 2km · 3km) → 고르면 숫자 · 난이도 · 시작 버튼이 줄인 코스로', (tester) async {
+    testWidgets('평소 한 줄(지금 고른 것) → 누르면 펼침 → 고르면 줄인 코스로 바뀌고 다시 한 줄', (tester) async {
       await pumpDetail(tester, FakeApi()..withShort = true);
       expect(find.text('짧게 달리기'), findsOneWidget);
       expect(find.text('원래 4.8km · 보통 · 오르막 96m'), findsOneWidget);
-      expect(find.text('2.0km · 쉬움 · 오르막 10m'), findsOneWidget);
+      expect(find.text('2.0km · 쉬움 · 오르막 10m'), findsNothing); // 접혀 있음
       expect(find.text('달리기 시작'), findsOneWidget);
+
+      await tester.tap(find.text('원래 4.8km · 보통 · 오르막 96m'));
+      await tester.pump();
+      expect(find.text('2.0km · 쉬움 · 오르막 10m'), findsOneWidget);
+      expect(find.text('3.0km · 쉬움 · 오르막 15m'), findsOneWidget);
+      expect(find.text('원래 4.8km · 보통 · 오르막 96m'), findsOneWidget); // 고른 것은 한 번만
 
       await tester.tap(find.text('2.0km · 쉬움 · 오르막 10m'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
+      expect(find.text('2.0km · 쉬움 · 오르막 10m'), findsOneWidget); // 한 줄이 고른 것으로
+      expect(find.text('3.0km · 쉬움 · 오르막 15m'), findsNothing); // 다시 접힘
+      expect(find.text('원래 4.8km · 보통 · 오르막 96m'), findsNothing);
       expect(find.text('달리기 시작 · 2km 왕복'), findsOneWidget);
       expect(find.text('10m'), findsOneWidget); // 오르막 합계 칸
       expect(find.text('쉬움'), findsWidgets); // 맨 위 난이도 배지도 줄인 코스 것
 
+      await tester.tap(find.text('2.0km · 쉬움 · 오르막 10m'));
+      await tester.pump();
       await tester.tap(find.text('원래 4.8km · 보통 · 오르막 96m'));
       await tester.pump();
       expect(find.text('달리기 시작'), findsOneWidget);
@@ -228,6 +239,8 @@ void main() {
       await pumpDetail(tester, FakeApi()
         ..withShort = true
         ..shortFail = true);
+      await tester.tap(find.text('원래 4.8km · 보통 · 오르막 96m'));
+      await tester.pump();
       await tester.tap(find.text('3.0km · 쉬움 · 오르막 15m'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
