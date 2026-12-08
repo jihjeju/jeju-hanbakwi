@@ -35,37 +35,37 @@
 #zone-slide { left: 0; }
 #zone-jump { right: 0; }
 
-/* 조작 안내 분필 그림: "용암을 피해 끝까지 달려라!" 멘트 아래에 잠깐(guide.js) */
+/* 조작 안내 분필 그림: "용암을 피해 끝까지 달려라!" 멘트 아래에 잠깐(guide.js). 바탕 없이 밝은 분필 선만 */
 .hb-guide {
-  position: fixed; left: 50%; top: 31%; transform: translate(-50%, 8px); z-index: 6;
-  width: min(520px, 86vw); padding: 10px 14px 4px; border-radius: 22px;
-  background: rgba(24, 30, 28, 0.62); box-shadow: inset 0 0 0 3px rgba(244, 241, 230, 0.18);
+  position: fixed; left: 50%; top: 32%; transform: translate(-50%, 8px); z-index: 6;
+  width: min(360px, 64vw);
   pointer-events: none; opacity: 0; transition: opacity 0.35s, transform 0.35s;
 }
 .hb-guide.show { opacity: 1; transform: translate(-50%, 0); }
-.hb-guide-touch { top: 32%; width: min(440px, 56vw); }
-.hb-guide svg { display: block; width: 100%; height: auto; overflow: visible; }
+.hb-guide-touch { width: min(360px, 48vw); }
+.hb-guide svg { display: block; width: 100%; height: auto; overflow: visible; filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.45)); }
 .hb-guide path, .hb-guide rect, .hb-guide circle {
-  fill: none; stroke: #f4f1e6; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round;
+  fill: none; stroke: #fff; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round;
 }
-.hb-guide text { fill: #f4f1e6; font: 900 40px system-ui, sans-serif; text-anchor: middle; }
-.hb-guide .hb-label { font-size: 24px; letter-spacing: 1px; }
-.hb-guide .hb-key-w text, .hb-guide .hb-key-s text { font-size: 42px; }
-.hb-guide .hb-dash, .hb-guide .hb-split { stroke-dasharray: 2 10; stroke-width: 3; }
-.hb-guide .hb-ring { stroke-width: 3; transform-box: fill-box; transform-origin: center; }
-.hb-guide .hb-key, .hb-guide .hb-jump, .hb-guide .hb-ball, .hb-guide .hb-press, .hb-guide .hb-tap { transform-box: fill-box; transform-origin: center; }
-/* 1.6초 한 바퀴: 키·손가락을 누르면 귤봇이 뛰거나 공으로 굴러감 */
-.hb-guide.show .hb-key-w, .hb-guide.show .hb-tap { animation: hbPress 1.6s ease-in-out infinite; }
-.hb-guide.show .hb-key-s { animation: hbHold 1.6s ease-in-out infinite; }
-.hb-guide.show .hb-press { animation: hbHold 1.6s ease-in-out infinite; }
-.hb-guide.show .hb-jump { animation: hbJump 1.6s ease-in-out infinite; }
-.hb-guide.show .hb-ball { animation: hbRoll 1.6s ease-in-out infinite; }
+.hb-guide text { fill: #fff; font: 900 48px system-ui, sans-serif; text-anchor: middle; }
+.hb-guide .hb-label { font-size: 28px; letter-spacing: 1px; }
+.hb-guide .hb-split { stroke-dasharray: 2 12; stroke-width: 4; }
+.hb-guide .hb-ring { stroke-width: 4; opacity: 0; }
+.hb-guide .hb-key, .hb-guide .hb-press, .hb-guide .hb-tap, .hb-guide .hb-ring { transform-box: fill-box; transform-origin: center; }
+/* 1.6초 한 바퀴: W·오른손은 톡톡 두 번, S·왼손은 꾹 누르고 있다가 뗌 */
+.hb-guide.show .hb-key-w { animation: hbKeyTap 1.6s ease-in-out infinite; }
+.hb-guide.show .hb-key-s { animation: hbKeyHold 1.6s ease-in-out infinite; }
+.hb-guide.show .hb-tap { animation: hbHandTap 1.6s ease-in-out infinite; }
+.hb-guide.show .hb-press { animation: hbHandHold 1.6s ease-in-out infinite; }
 .hb-guide.show .hb-ring-tap { animation: hbRipple 1.6s ease-out infinite; }
 .hb-guide.show .hb-ring-hold { animation: hbRippleHold 1.6s ease-in-out infinite; }
-@keyframes hbPress { 0%, 100% { transform: none; } 12% { transform: translateY(5px) scale(0.94); } 26% { transform: none; } }
-@keyframes hbHold { 0%, 100% { transform: none; } 10%, 70% { transform: translateY(5px) scale(0.94); } 80% { transform: none; } }
-@keyframes hbJump { 0%, 14%, 100% { transform: none; } 40% { transform: translateY(-46px); } 66% { transform: none; } }
-@keyframes hbRoll { 0%, 100% { transform: translateX(-26px); } 10% { transform: translateX(-26px); } 70% { transform: translateX(26px); } 80% { transform: translateX(26px); } }
-@keyframes hbRipple { 0%, 8% { opacity: 0; transform: scale(0.6); } 14% { opacity: 1; } 50% { opacity: 0; transform: scale(2.2); } 100% { opacity: 0; } }
-@keyframes hbRippleHold { 0%, 6% { opacity: 0; transform: scale(0.7); } 14%, 68% { opacity: 1; transform: scale(1.5); } 80%, 100% { opacity: 0; transform: scale(0.7); } }
+@keyframes hbKeyTap { 0%, 30%, 100% { transform: none; } 8% { transform: translateY(5px) scale(0.93); } 16% { transform: none; } 22% { transform: translateY(5px) scale(0.93); } }
+@keyframes hbKeyHold { 0%, 85%, 100% { transform: none; } 10%, 72% { transform: translateY(5px) scale(0.93); } }
+@keyframes hbHandTap { 0%, 30%, 100% { transform: none; } 8% { transform: translateY(8px); } 16% { transform: none; } 22% { transform: translateY(8px); } }
+@keyframes hbHandHold { 0%, 85%, 100% { transform: none; } 10%, 72% { transform: translateY(8px); } }
+@keyframes hbRipple {
+  0%, 6% { opacity: 0; transform: scale(0.6); } 9% { opacity: 1; transform: scale(0.8); } 16% { opacity: 0; transform: scale(1.9); }
+  20% { opacity: 0; transform: scale(0.6); } 23% { opacity: 1; transform: scale(0.8); } 32%, 100% { opacity: 0; transform: scale(1.9); }
+}
+@keyframes hbRippleHold { 0%, 8% { opacity: 0; transform: scale(0.7); } 14%, 70% { opacity: 1; transform: scale(1.5); } 82%, 100% { opacity: 0; transform: scale(0.7); } }
 @media (prefers-reduced-motion: reduce) { .hb-guide.show * { animation: none !important; } }
