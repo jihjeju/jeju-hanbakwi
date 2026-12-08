@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { controlsKind } from '../bosses/harubang/guide.js';
 import {
   makeCourse, speedAt, inPit, supportBelow, hitObstacle, newRunner, stepRunner,
   LENGTH, DISPLAY_LENGTH, displayDist, MAX_HP, JUMP_V, GRAVITY, HANG_Y, PLATFORM_Y, INVINCIBLE, SHIELD_EVERY,
@@ -241,5 +242,15 @@ describe('용암을 피해라: 감귤 쉴드', () => {
     const b = run(empty({ length: 400, tangerines: row(SHIELD_EVERY) }), 12, () => ({}), broke);
     expect(b.events.filter((e) => e === 'shield').length).toBe(1);
     expect(broke.shield).toBe(true);
+  });
+});
+
+describe('용암을 피해라: 조작 안내 그림 고르기', () => {
+  const mq = (touch) => (q) => ({ matches: touch && q === '(hover: none) and (pointer: coarse)' });
+  it('휴대폰·앱(터치만)은 왼쪽 꾹·오른쪽 톡 그림', () => {
+    expect(controlsKind(mq(true))).toBe('touch');
+  });
+  it('웹(마우스·키보드)은 W·S 키 그림', () => {
+    expect(controlsKind(mq(false))).toBe('keys');
   });
 });
