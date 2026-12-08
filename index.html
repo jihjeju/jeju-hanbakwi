@@ -9,10 +9,14 @@
     <link rel="stylesheet" href="./src/title/title.css" />
     <link rel="stylesheet" href="./src/title/painted-title.css" />
     <!-- 보스 페이지의 홈 버튼(#select)으로 돌아올 때: 큰 파일을 읽는 동안 첫 화면이 잠깐 보이지 않고 바로 고르기 화면 -->
-    <script>if (location.hash === '#select') document.documentElement.classList.add('to-select');</script>
+    <script>if (location.hash === '#select') document.documentElement.classList.add('to-select');
+      if (location.hash === '#ending') document.documentElement.classList.add('to-ending');</script>
     <style>
       html.to-select #title-screen { display: none !important; }
       html.to-select #select-screen.hidden { display: flex !important; }
+      /* 한라산 클리어 뒤 「엔딩 보기」(#ending): 첫 화면이 비치지 않게 흰 바탕에서 바로 엔딩 만화 */
+      html.to-ending #title-screen { display: none !important; }
+      html.to-ending body { background: #fff; }
       #build-tag {
         position: fixed; left: 8px; bottom: 6px; z-index: 30; pointer-events: none;
         font: 600 10px system-ui, sans-serif; color: rgba(255, 255, 255, 0.75); text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);

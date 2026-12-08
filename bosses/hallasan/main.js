@@ -451,8 +451,10 @@ function wonInside() {
     hud.card({
       kicker: '클리어!',
       title: '제주도를 지켜냈어요!',
-      sub: `눈알 화산의 최후의 폭발을 막았어요. 한라산이 다시 웃어요.`,
-      buttons: [{ label: '홈', primary: true, onClick: toSelect }],
+      buttons: [
+        { label: '홈', onClick: toSelect },
+        { label: '엔딩 보기', primary: true, onClick: () => { location.href = '../../index.html#ending'; } },
+      ],
     });
   }, 1800);
 }
