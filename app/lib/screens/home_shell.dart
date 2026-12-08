@@ -83,7 +83,8 @@ class _HomeShellState extends State<HomeShell> {
               const MyCoursesScreen(),
               const ArtrunScreen(),
               const ChatScreen(),
-              const AboutScreen(),
+              // 기준 안내의 게임 배너는 계속 움직여서, 그 탭이 안 보일 때는 움직임을 멈춤(배터리 · 테스트 기다림)
+              TickerMode(enabled: _tab == 4, child: const AboutScreen()),
             ],
           ),
         ),

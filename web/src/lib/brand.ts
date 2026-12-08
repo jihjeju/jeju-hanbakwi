@@ -105,6 +105,7 @@ export const GAME_BANNER = {
   title: "제주를 찾아서",
   alt: "제주를 찾아서 — 제주도를 배경으로 한 보스전 게임 하러 가기 (새 탭에서 열려요)",
   url: "/game/index.html",
+  cta: "플레이 하러 가기 ▶", // 배너 오른쪽 아래에서 숨 쉬듯 움직이는 칩
   wideImage: "/banner/jeju-game-wide.webp", // 4:1, 넓은 화면(PC)
   mobileImage: "/banner/jeju-game-mobile.webp", // 3:1, 휴대폰
 };

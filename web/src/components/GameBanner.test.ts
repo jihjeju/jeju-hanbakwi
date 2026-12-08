@@ -21,4 +21,16 @@ describe("게임 배너", () => {
     expect(html).toContain(`alt="${GAME_BANNER.alt}"`);
     expect(GAME_BANNER.alt).toContain("제주를 찾아서");
   });
+
+  it("움직임 클래스와 '플레이 하러 가기' 칩이 있고, 칩은 화면 읽기에서 건너뛴다", () => {
+    expect(html).toContain('class="game-banner ');
+    expect(GAME_BANNER.cta).toBe("플레이 하러 가기 ▶");
+    expect(html).toContain(`<span class="game-banner-cta" aria-hidden="true">${GAME_BANNER.cta}</span>`);
+  });
+
+  it("먹구름 · 바다 · 머리 · 제목 조각이 있고, 모두 화면 읽기에서 건너뛴다", () => {
+    for (const part of ["gb-cloud", "gb-sea", "gb-head", "gb-title"]) {
+      expect(html).toMatch(new RegExp(`<div class="[^"]*${part}" aria-hidden="true"></div>`));
+    }
+  });
 });

@@ -326,3 +326,123 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .runner * { animation: none !important; }
 }
+
+/*
+  "제주를 찾아서" 게임 배너 (components/GameBanner.tsx) — 눌러 보고 싶게 움직임을 조금.
+  게임 첫 화면처럼 제목이 둥실, 먹구름이 꿈틀 · 번쩍, 바다 물결이 반짝, 귤 캐릭터 머리가 끄덕.
+  그림이 한 장이라, 같은 그림을 부분만 오려(clip-path) 그 조각만 움직임. 조각은 커지는 쪽으로만 움직여 밑그림이 비치지 않게.
+  빛이 4초마다 한 번 지나가고 "플레이 하러 가기" 칩이 숨 쉬듯 움직임. 앱 widgets/game_banner.dart 와 같은 결.
+  조각 자리(%)는 휴대폰 3:1 그림 기준, md(768px) 이상은 4:1 그림 기준 — <picture> 의 source 와 같은 경계.
+*/
+.game-banner {
+  position: relative;
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+  --gb-img: url("/banner/jeju-game-mobile.webp");
+}
+@media (min-width: 768px) {
+  .game-banner { --gb-img: url("/banner/jeju-game-wide.webp"); }
+}
+.game-banner-art { position: relative; transition: transform 0.4s ease; }
+.game-banner:hover, .game-banner:focus-visible { transform: translateY(-3px); box-shadow: 0 10px 24px rgb(0 0 0 / 0.18); }
+.game-banner:hover .game-banner-art, .game-banner:focus-visible .game-banner-art { transform: scale(1.04); }
+
+/* 오린 조각: 그림 전체를 깔고 한 자리만 보이게 */
+.gb-cut {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: var(--gb-img) center / 100% 100% no-repeat;
+  will-change: transform;
+}
+/* 조각 자리(그림에 대한 %, 단위 없는 수): --a 위, --b 왼쪽, --c 높이, --d 너비 */
+.gb-title { --a: 4; --b: 22; --c: 67; --d: 55; --f: 5%; }
+.gb-head { --a: 13; --b: 6.5; --c: 41; --d: 14; --f: 14%; }
+.gb-cloud { --a: 6; --b: 77; --c: 36; --d: 23; --f: 16%; }
+.gb-sea { --a: 69; --b: 18; --c: 23; --d: 58; }
+@media (min-width: 768px) {
+  .gb-title { --a: 3; --b: 28.5; --c: 70; --d: 43; }
+  .gb-head { --a: 10; --b: 15.5; --c: 43; --d: 10; }
+  .gb-cloud { --a: 7; --b: 71; --c: 41; --d: 29; }
+  .gb-sea { --a: 66; --b: 24; --c: 23; --d: 48; }
+}
+/*
+  조각 가장자리를 칼로 자르지 않고 --f 만큼 흐리게(mask) — 움직여도 밑그림과 부드럽게 이어져 경계선이 안 보임.
+  mask-position 의 % 는 "(전체 − 크기) × %" 라서, 왼쪽 b% 에 놓으려면 b ÷ (100 − d) × 100% 로 바꿔 씀.
+*/
+.gb-title, .gb-head, .gb-cloud {
+  --pos: calc(var(--b) / (100 - var(--d)) * 100%) calc(var(--a) / (100 - var(--c)) * 100%);
+  --size: calc(var(--d) * 1%) calc(var(--c) * 1%);
+  --fx: linear-gradient(to right, transparent, #000 var(--f), #000 calc(100% - var(--f)), transparent);
+  --fy: linear-gradient(to bottom, transparent, #000 var(--f), #000 calc(100% - var(--f)), transparent);
+  -webkit-mask: var(--fx) var(--pos) / var(--size) no-repeat, var(--fy) var(--pos) / var(--size) no-repeat;
+  -webkit-mask-composite: source-in;
+  mask: var(--fx) var(--pos) / var(--size) no-repeat, var(--fy) var(--pos) / var(--size) no-repeat;
+  mask-composite: intersect;
+  transform-origin: calc((var(--b) + var(--d) / 2) * 1%) calc((var(--a) + var(--c) / 2) * 1%);
+}
+.gb-title { animation: gb-title 2.4s ease-in-out infinite; }
+.gb-head { transform-origin: calc((var(--b) + var(--d) / 2) * 1%) calc((var(--a) + var(--c)) * 1%); animation: gb-head 2.8s ease-in-out infinite; }
+.gb-cloud { animation: gb-cloud 5s ease-in-out infinite; }
+/* 바다: 그림 위에 흰 물결 줄을 흘려 반짝이게 (가장자리는 흐리게) */
+.gb-sea {
+  position: absolute;
+  top: calc(var(--a) * 1%);
+  left: calc(var(--b) * 1%);
+  height: calc(var(--c) * 1%);
+  width: calc(var(--d) * 1%);
+  pointer-events: none;
+  background:
+    repeating-linear-gradient(172deg, transparent 0 14px, rgb(255 255 255 / 0.75) 16px, transparent 19px),
+    repeating-linear-gradient(176deg, transparent 0 22px, rgb(255 255 255 / 0.55) 24px, transparent 27px);
+  background-size: 160px 100%, 240px 100%;
+  mix-blend-mode: overlay;
+  -webkit-mask-image: radial-gradient(closest-side, #000 40%, transparent 100%);
+  mask-image: radial-gradient(closest-side, #000 40%, transparent 100%);
+  animation: gb-sea 6s linear infinite;
+}
+.game-banner::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(110deg, transparent 35%, rgb(255 255 255 / 0.45) 50%, transparent 65%);
+  transform: translateX(-120%);
+  animation: game-shine 4s ease-in-out infinite;
+}
+.game-banner-cta {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  border-radius: var(--radius-pill);
+  background: var(--color-accent);
+  color: #1e2a22; /* 감귤 바탕 위 흰 글자는 흐려서(2.3:1) 짙은 글자로(7:1). 다크 모드에도 같은 색 */
+  font-weight: 700;
+  font-size: 13px;
+  padding: 6px 14px;
+  box-shadow: 0 0 0 0 rgb(242 153 74 / 0.6);
+  animation: game-cta 1.6s ease-in-out infinite;
+}
+/* 휴대폰 그림은 작아서 칩도 작게(그림을 덜 가리게) */
+@media (max-width: 767px) {
+  .game-banner-cta { right: 8px; bottom: 8px; font-size: 11px; padding: 4px 10px; }
+}
+/* 커지는 쪽으로만 움직여(배율 > 1) 밑의 원래 그림이 조각 옆으로 비치지 않게 */
+@keyframes gb-title { 0%, 100% { transform: translateY(0) scale(1.01); } 50% { transform: translateY(-1%) scale(1.045); } }
+@keyframes gb-head { 0%, 100% { transform: rotate(-2deg) scale(1.05); } 50% { transform: rotate(2deg) translateY(-1%) scale(1.06); } }
+@keyframes gb-cloud {
+  0%, 100% { transform: scale(1.02) rotate(0deg); filter: brightness(1); }
+  40% { transform: scale(1.08) rotate(-1.5deg); filter: brightness(1.05); }
+  46% { filter: brightness(1.6) saturate(1.3); } /* 번쩍 */
+  50% { filter: brightness(1.05); }
+}
+@keyframes gb-sea { to { background-position: 160px 0, -240px 0; } }
+@keyframes game-shine { 0%, 55% { transform: translateX(-120%); } 85%, 100% { transform: translateX(120%); } }
+@keyframes game-cta {
+  0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgb(242 153 74 / 0.6); }
+  50% { transform: scale(1.08); box-shadow: 0 0 0 8px rgb(242 153 74 / 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .game-banner, .game-banner-art { transition: none; }
+  .game-banner::after, .game-banner-cta, .gb-title, .gb-head, .gb-cloud, .gb-sea { animation: none; }
+  .game-banner:hover, .game-banner:hover .game-banner-art { transform: none; }
+}

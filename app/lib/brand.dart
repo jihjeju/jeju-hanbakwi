@@ -121,6 +121,7 @@ class GameBannerText {
   static const String alt = '제주를 찾아서 — 제주도를 배경으로 한 보스전 게임 하러 가기';
   // 웹 서버(Next.js)는 폴더 주소에 index.html 을 붙여 주지 않아 파일 이름까지 적음
   static const String path = '/game/index.html';
+  static const String cta = '플레이 하러 가기 ▶'; // 배너 오른쪽 아래에서 숨 쉬듯 움직이는 칩 (웹 GAME_BANNER.cta 와 같음)
   static const String wideImage = 'assets/banner/jeju-game-wide.webp'; // 4:1, 넓은 화면(태블릿)
   static const String mobileImage = 'assets/banner/jeju-game-mobile.webp'; // 3:1, 휴대폰
   static const String openFailed = '게임을 열지 못했어요. 잠시 후 다시 시도해 주세요.';

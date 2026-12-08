@@ -215,6 +215,9 @@ void main() {
 
   testWidgets('말풍선 메뉴: 내 코스 · 기준 안내는 그 탭으로, 내 맞춤 추천은 맞춤 조건으로 코스 찾기, 알려 주기는 공유창', (tester) async {
     bigView(tester);
+    // 마지막에 기준 안내 탭으로 가면 게임 배너가 계속 움직여 pumpAndSettle 이 끝나지 않으므로 "움직임 줄이기"를 켬
+    tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
     final api = FakeApi(courses: [course(id: 1)]);
     final shared = <String>[];
     await tester.pumpWidget(JejuApp(

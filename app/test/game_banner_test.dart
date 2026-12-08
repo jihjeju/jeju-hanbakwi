@@ -42,4 +42,20 @@ void main() {
     await tester.pump();
     expect(find.text(GameBannerText.openFailed), findsOneWidget);
   });
+
+  testWidgets('"플레이 하러 가기" 칩이 보이고, 움직임 줄이기를 켜면 멈춘다', (tester) async {
+    await tester.pumpWidget(MaterialApp(home: Scaffold(body: GameBanner(open: (_, _) async => true))));
+    expect(find.text(GameBannerText.cta), findsOneWidget);
+    expect(tester.hasRunningAnimations, isTrue); // 평소엔 움직임
+
+    await tester.pumpWidget(MaterialApp(
+      home: MediaQuery(
+        data: const MediaQueryData(disableAnimations: true),
+        child: Scaffold(body: GameBanner(open: (_, _) async => true)),
+      ),
+    ));
+    await tester.pump();
+    expect(tester.hasRunningAnimations, isFalse);
+    expect(find.text(GameBannerText.cta), findsOneWidget);
+  });
 }
