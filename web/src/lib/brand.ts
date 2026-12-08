@@ -18,6 +18,12 @@ export const COURSE_MARKS = {
 export const PROFILE_MENU = {
   title: "내 프로필 메뉴",
   guest: "비회원",
+  member: "회원",
+  signIn: "구글로 로그인",
+  signOut: "로그아웃",
+  signInHint: "로그인하면 코스 후기를 쓸 수 있어요",
+  checking: "로그인 확인 중...",
+  soon: "로그인(구글)은 준비 중이에요",
   edit: "프로필 수정",
   editHint: "그림 · 몸무게 · 페이스",
   dark: "다크 모드",

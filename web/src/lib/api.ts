@@ -124,6 +124,16 @@ export async function getCourse(id: number): Promise<Course | null> {
   }
 }
 
+/** 코스를 짧게 줄인 왕복 버전 (출발점에서 갔다가 같은 길로 돌아옴). 없는 코스 · 원래보다 길게 고른 km 면 null */
+export async function getShortCourse(id: number, km: number): Promise<Course | null> {
+  try {
+    return await getJson<Course>(`/courses/${id}/short${buildQuery({ km })}`, 600);
+  } catch (e) {
+    if (e instanceof ApiError && (e.status === 404 || e.status === 422)) return null;
+    throw e;
+  }
+}
+
 /**
  * 러닝 코스가 지나는 오름 이름들(이름순). 위쪽 줄 검색 칸의 추천 목록에 씁니다.
  * 서버가 꺼져 있어도 화면이 멈추지 않게, 실패하면 빈 목록(추천 없이 검색만)을 돌려줍니다.

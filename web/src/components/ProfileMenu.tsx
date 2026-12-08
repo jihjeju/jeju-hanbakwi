@@ -3,7 +3,7 @@
 // 프로필 단추를 누르면 뜨는 말풍선 메뉴의 내용.
 // 새 기능을 만들지 않고 이미 있는 것만 모아 둡니다: 프로필 수정 · 다크 모드 · 내 코스 · 내 맞춤 추천 · 기준 안내 · 친구에게 알리기.
 // 열고 닫기(바깥 누르기 · Esc · 말풍선 위치)는 ProfileDialogs 의 ProfileButton 이 맡습니다.
-import { ChevronRight, Heart, Info, Moon, Pencil, Share2, ShieldCheck, Sparkles } from "lucide-react";
+import { ChevronRight, Heart, Info, LogIn, LogOut, Moon, Pencil, Share2, ShieldCheck, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { useCourseMarks } from "@/hooks/useCourseMarks";
@@ -41,7 +41,8 @@ export function ProfileMenu({ onEdit, onClose }: { onEdit: () => void; onClose: 
   const { profile, saved } = useProfile();
   const { marks } = useCourseMarks();
   // 관리자로 로그인했을 때만 "관리자 화면" 줄을 보임(막는 일은 서버가 함)
-  const { me } = useMe(useAuth().token);
+  const auth = useAuth();
+  const { me } = useMe(auth.token);
   const [note, setNote] = useState("");
   const avatarLabel = AVATARS.find((a) => a.id === profile.avatar)?.label;
   const rec = recommendedFilters(profile);
@@ -68,13 +69,27 @@ export function ProfileMenu({ onEdit, onClose }: { onEdit: () => void; onClose: 
         <JejuAvatar avatar={profile.avatar} className="size-12" />
         <div className="min-w-0">
           <p className="font-bold">
-            {T.guest}
+            {auth.token ? T.member : T.guest}
             {avatarLabel && <span className="ml-1.5 text-xs font-semibold text-primary">{avatarLabel}</span>}
           </p>
           <p className="truncate text-xs text-muted">{saved ? profileSummary(profile) : "기본값(65kg · 6'30\")으로 계산 중"}</p>
-          <p className="text-[11px] text-muted">로그인(구글)은 준비 중이에요</p>
+          {auth.email && <p className="truncate text-[11px] text-muted">{auth.email}</p>}
+          {!auth.configured && <p className="text-[11px] text-muted">{T.soon}</p>}
         </div>
       </div>
+      {/* 구글 로그인 · 로그아웃 (로그인은 후기 쓰기 · 관리자 확인에만 씀. 내 정보는 이 브라우저에만 저장) */}
+      {auth.configured &&
+        (auth.loading ? (
+          <p className="px-3 py-2 text-xs text-muted">{T.checking}</p>
+        ) : auth.token ? (
+          <button type="button" onClick={() => void auth.signOut()} className={row}>
+            <Line Icon={LogOut} label={T.signOut} right={<span />} />
+          </button>
+        ) : (
+          <button type="button" onClick={() => void auth.signInWithGoogle()} className={row}>
+            <Line Icon={LogIn} label={T.signIn} hint={T.signInHint} />
+          </button>
+        ))}
       {/* 자주 쓰는 것을 위로: 내 코스 · 내 맞춤 추천 */}
       <Link href={myCoursesHref(marks)} onClick={onClose} className={row}>
         <Line

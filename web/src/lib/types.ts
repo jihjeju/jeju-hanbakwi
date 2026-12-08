@@ -46,6 +46,19 @@ export type CourseSummary = {
 export type Course = CourseSummary & {
   path: [number, number][]; // [경도, 위도]
   profile: [number, number][]; // [출발부터 거리 m, 높이 m]
+  short_km?: number | null; // 짧게 줄인 코스(왕복)면 그 km, 원래 코스면 null (옛 서버면 없음)
+  short_options?: ShortOption[]; // 짧게 줄여 달릴 수 있는 버전들 (원래 코스에만)
+};
+
+/** 코스를 짧게 줄인 왕복 버전 하나 (숫자만 — 길은 GET /courses/{id}/short?km= 로) */
+export type ShortOption = {
+  km: number;
+  distance_m: number;
+  ascent_m: number;
+  max_grade: number;
+  difficulty: Difficulty;
+  minutes: number;
+  kcal: number;
 };
 
 export type CourseList = {
