@@ -306,8 +306,7 @@ export function createInside(scene) {
   let beamFade = 0;
   let beamX = 0;
 
-  // 마지막 화산: 멀리서(VZ) 다가와 커짐 → 맞으면 움찔, 쓰러지면 가라앉음
-  const V_NEAR = { s: 10.5, y: 3, z: BOSS_Z + 10.5 * 1.2 };
+  // 마지막 화산: 있던 자리(배경, VZ)에서 그대로 부풀며 꾹 참고 기를 모음 → 맞으면 움찔, 쓰러지면 가라앉음
   const V_FAR = { s: VS, y: FLOOR_Y + VS - 5, z: VZ };
   // 화산 체력: 막대 없이 머리 위 숫자만(굴러오는 분화구처럼)
   const bossCv = document.createElement('canvas');
@@ -340,7 +339,24 @@ export function createInside(scene) {
     c.fillText(String(hp), 128, 68);
     bossTex.needsUpdate = true;
   }
-  let vk = 0; // 0 멀리 ~ 1 다가옴
+  // 볼·광선은 판정 거리(BOSS_Z)에서 맞지만, 그림에선 화산 얼굴까지 날아가 맞게 늘려 그림
+  const FACE_Z = V_FAR.z - 1.1 * VS;
+  const HIT_VIS = FACE_Z / BOSS_Z;
+  // 화산 쪽으로 빨려 들어가는 기(빛 알갱이)
+  const CN = 40;
+  const chargeOrbs = new THREE.InstancedMesh(
+    new THREE.SphereGeometry(0.7, 8, 6),
+    new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, toneMapped: false }),
+    CN,
+  );
+  chargeOrbs.frustumCulled = false;
+  chargeOrbs.count = 0;
+  const ORB_COLORS = [0xd8a8ff, 0xffb04a, 0xff6a2a, 0xffffff].map((c) => new THREE.Color(c));
+  const orbs = Array.from({ length: CN }, (_, i) => ({ ph: i / CN, dir: new THREE.Vector3(), col: ORB_COLORS[i % ORB_COLORS.length] }));
+  for (const o of orbs) o.dir.set(rnd() - 0.5, rnd() * 0.9 - 0.2, rnd() * 0.6 - 0.1).normalize();
+  for (let i = 0; i < CN; i++) chargeOrbs.setColorAt(i, orbs[i].col);
+  g.add(chargeOrbs);
+  let vk = 0; // 0 그대로 ~ 1 기를 다 모음(모습 드러내는 시간 동안)
   let vFlash = 0;
   let vSink = 0;
 
@@ -361,7 +377,9 @@ export function createInside(scene) {
     },
     flashBoss(big = false) { vFlash = big ? 0.5 : 0.15; },
     // 다가온 화산의 얼굴 자리(세상 좌표) — 맞는 효과용
-    bossWorld() { return out.set(0, V_NEAR.y + 1.2, -BOSS_Z).add(ORIGIN); },
+    bossWorld() {
+      return out.set(volcano.position.x, volcano.position.y + volcano.scale.y * 0.1, volcano.position.z + volcano.scale.z * 1.1).add(ORIGIN);
+    },
     // 화산 꼭대기(지금 자리, 세상 좌표)
     craterNow() {
       return out.set(volcano.position.x, volcano.position.y + volcano.scale.y * 1.05, volcano.position.z).add(ORIGIN);
@@ -375,28 +393,48 @@ export function createInside(scene) {
         const z = ((i * SEG + scroll) % span) - span + SEG * 2;
         segs[i].position.z = z;
       }
-      // 마지막 화산: 다가오기 · 떨기(시간이 얼마 안 남으면 더 세게) · 맞으면 움찔 · 쓰러지면 가라앉기
+      // 마지막 화산: 있던 자리에서 그대로 꾹 참으며 부풀고 떪(시간이 얼마 안 남으면 더 세게) · 맞으면 움찔 · 쓰러지면 가라앉기
       const fin = run?.final;
       const want = fin ? 1 - fin.intro / FINAL_INTRO : 0;
       vk += (want - vk) * Math.min(1, dt * 4);
       if (run?.done && fin) vSink = Math.min(30, vSink + dt * 9);
       vFlash = Math.max(0, vFlash - dt);
-      // 모습 드러내기: 앞으로 다가오며 땅속으로 쑥 꺼졌다가(앞 절반) → 위로 솟아오르며 커짐(뒤 절반), 끝에 살짝 튕김
-      const sA = THREE.MathUtils.smoothstep(vk, 0, 0.5);
-      const sB = THREE.MathUtils.smoothstep(vk, 0.5, 1);
-      const pop = vk > 0.85 ? Math.sin(Math.min(1, (vk - 0.85) / 0.13) * Math.PI) * 0.1 : 0;
-      const sc = THREE.MathUtils.lerp(V_FAR.s, V_NEAR.s, sB) * (1 + vFlash * 0.25 + pop);
-      volcano.scale.setScalar(sc);
-      const low = V_FAR.y - 18 * sA; // 꺼진 깊이
-      volcano.position.set(0, THREE.MathUtils.lerp(low, V_NEAR.y, sB) - vSink, -THREE.MathUtils.lerp(V_FAR.z, V_NEAR.z, sA));
-      bossLabel.visible = !!fin && vk > 0.9 && !run.done;
+      const live = !!fin && !run.done;
+      const gather = live ? THREE.MathUtils.smoothstep(vk, 0, 1) : 0; // 기를 모은 정도
+      const rage = live && fin.intro <= 0 ? 1 + (fin.t < 3 ? 3 : 1) * (1 - fin.t / 10) : 0;
+      // 숨을 꾹 참듯 부풀었다 오그라들기를 되풀이(남은 시간이 줄수록 빨라짐)
+      const beat = live ? 5 + rage * 2 : 0;
+      const breath = live ? (0.5 + 0.5 * Math.sin(t * beat)) * (0.03 + 0.02 * rage) : 0;
+      volcano.scale.setScalar(V_FAR.s * (1 + gather * 0.1 + breath + vFlash * 0.25));
+      volcano.position.set(0, V_FAR.y - vSink, -V_FAR.z);
+      const tremble = live ? Math.max(gather * 1.2, rage) : 0;
+      volcano.rotation.z = Math.sin(t * 0.8) * 0.02 + Math.sin(t * 37) * 0.012 * tremble + (run?.done ? vSink * 0.01 : 0);
+      volcano.position.x = Math.sin(t * 29) * 0.18 * tremble;
+      bodyMat.emissiveIntensity = 0.35 + (live ? gather * (0.5 + 0.35 * Math.sin(t * beat)) : 0);
+      bossLabel.visible = live && vk > 0.9;
       if (bossLabel.visible) {
         drawBossHp(fin.hp);
-        bossLabel.position.set(0, volcano.position.y + volcano.scale.y * 1.05 + 3.2, volcano.position.z + 2);
+        bossLabel.scale.set(14, 7, 1);
+        bossLabel.position.set(0, volcano.position.y + volcano.scale.y * 1.05 + 5, volcano.position.z + 2);
       }
-      const rage = fin && fin.intro <= 0 && !run.done ? 1 + (fin.t < 3 ? 3 : 1) * (1 - fin.t / 10) : 0;
-      volcano.rotation.z = Math.sin(t * 0.8) * 0.02 + Math.sin(t * 37) * 0.012 * rage + (run?.done ? vSink * 0.01 : 0);
-      volcano.position.x = Math.sin(t * 29) * 0.15 * rage;
+      // 기 알갱이: 화산 둘레에서 분화구로 빨려 들어감(모으는 동안 많이, 그 뒤엔 조금)
+      const nOrb = live ? Math.round(CN * (fin.intro > 0 ? 1 : 0.5)) : 0;
+      chargeOrbs.count = nOrb;
+      if (nOrb) {
+        const top = new THREE.Vector3(volcano.position.x, volcano.position.y + volcano.scale.y * 1.05, volcano.position.z);
+        const R = volcano.scale.x * 2.2;
+        for (let i = 0; i < nOrb; i++) {
+          const o = orbs[i];
+          const k = (t * 1.1 + o.ph) % 1; // 0 바깥 → 1 분화구
+          const e = k * k;
+          d.position.copy(top).addScaledVector(o.dir, R * (1 - e));
+          d.rotation.set(0, 0, 0);
+          d.scale.setScalar((0.6 + 1.2 * (1 - e)) * (0.6 + gather));
+          d.updateMatrix();
+          chargeOrbs.setMatrixAt(i, d.matrix);
+        }
+        chargeOrbs.instanceMatrix.needsUpdate = true;
+      }
       flowTex.offset.y = t * 0.035; // 위에서 아래로 흘러내림
       flowTex2.offset.y = t * 0.022;
       flowTex2.offset.x = Math.sin(t * 0.2) * 0.05;
@@ -452,7 +490,7 @@ export function createInside(scene) {
       // 에너지파(4단계)는 광선으로
       const wave = (run?.shots ?? []).find((sh) => sh.level === 4);
       if (wave) {
-        beamLen = wave.z;
+        beamLen = wave.z * (run?.final ? HIT_VIS : 1);
         beamX = laneX(wave.lane);
         beamFade = 0.45;
       } else beamFade = Math.max(0, beamFade - dt);
@@ -470,7 +508,7 @@ export function createInside(scene) {
         const sh = shots[i];
         const lv = sh.level ?? 1;
         const wob = 1 + Math.sin(t * 30 + i) * 0.08;
-        d.position.set(laneX(sh.lane), FLOOR_Y + 1.5, -sh.z);
+        d.position.set(laneX(sh.lane), FLOOR_Y + 1.5, -sh.z * (run?.final ? HIT_VIS : 1));
         d.rotation.set(0, 0, 0);
         d.scale.setScalar(SHOT_SIZE[lv] * wob);
         d.updateMatrix();
