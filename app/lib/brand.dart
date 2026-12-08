@@ -114,15 +114,18 @@ class TodayPickText {
 }
 
 /// 기준 안내 "자료 출처" 밑 게임 배너 (웹 brand.ts GAME_BANNER 와 같은 문구).
-/// 게임 "제주를 찾아서"는 웹 사이트 안(web/public/game)에 함께 올라가 있어서, 웹 주소 뒤에 [path] 를 붙여 엽니다.
+/// 게임 "제주를 찾아서"는 웹 사이트 안(web/public/game)에 함께 올라가 있어서, 웹 주소 뒤에 [path] 를 붙여
+/// 앱 안 전체 화면(GameScreen, WebView)으로 엽니다.
 class GameBannerText {
   static const String title = '제주를 찾아서';
-  static const String alt = '제주를 찾아서 — 제주도를 배경으로 한 보스전 게임 하러 가기 (브라우저에서 열려요)';
+  static const String alt = '제주를 찾아서 — 제주도를 배경으로 한 보스전 게임 하러 가기';
   // 웹 서버(Next.js)는 폴더 주소에 index.html 을 붙여 주지 않아 파일 이름까지 적음
   static const String path = '/game/index.html';
   static const String wideImage = 'assets/banner/jeju-game-wide.webp'; // 4:1, 넓은 화면(태블릿)
   static const String mobileImage = 'assets/banner/jeju-game-mobile.webp'; // 3:1, 휴대폰
   static const String openFailed = '게임을 열지 못했어요. 잠시 후 다시 시도해 주세요.';
+  static const String loading = '게임을 불러오는 중이에요...';
+  static const String loadFailed = '게임을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.';
 
   /// 웹 주소(Config.webUrl)에 게임 경로를 붙인 주소. 끝의 / 는 겹치지 않게 뗌
   static String url(String webUrl) {

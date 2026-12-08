@@ -23,10 +23,10 @@ void main() {
     expect(tester.getTopLeft(find.byType(GameBanner)).dy, greaterThan(tester.getTopLeft(find.text('자료 출처')).dy));
   });
 
-  testWidgets('배너를 누르면 게임 주소를 연다', (tester) async {
+  testWidgets('배너를 누르면 게임 주소를 연다 (앱에서는 앱 안 게임 화면)', (tester) async {
     Uri? opened;
     await tester.pumpWidget(MaterialApp(
-      home: Scaffold(body: GameBanner(open: (u) async { opened = u; return true; })),
+      home: Scaffold(body: GameBanner(open: (_, u) async { opened = u; return true; })),
     ));
     await tester.tap(find.byKey(const Key('game-banner')));
     await tester.pump();
@@ -36,7 +36,7 @@ void main() {
 
   testWidgets('열지 못하면 앱이 죽지 않고 안내만 띄운다', (tester) async {
     await tester.pumpWidget(MaterialApp(
-      home: Scaffold(body: GameBanner(open: (_) async => throw Exception('브라우저 없음'))),
+      home: Scaffold(body: GameBanner(open: (_, _) async => throw Exception('화면 못 엶'))),
     ));
     await tester.tap(find.byKey(const Key('game-banner')));
     await tester.pump();

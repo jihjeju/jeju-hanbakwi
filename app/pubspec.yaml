@@ -52,6 +52,8 @@ dependencies:
   flutter_compass: ^0.8.1
   # 워치 기록(내 코스): 삼성 헬스 · 갤럭시 워치 등이 Health Connect 에 쓴 달리기를 읽기만 함
   health: ^14.0.0
+  # 기준 안내의 "제주를 찾아서" 게임(웹)을 바깥 브라우저 대신 앱 안 전체 화면으로 띄우려고 씁니다.
+  webview_flutter: ^4.14.1
   # 달리는 동안 화면이 꺼지지 않게 (화면을 켜 둔 동안만 위치를 기록하므로)
 
 dev_dependencies:
