@@ -107,6 +107,15 @@ export const TODAY_PICK = {
 /** 기준 안내 "자료 출처" 밑 게임 배너 (앱 brand.dart GameBanner 와 같은 문구).
  * 게임은 따로 만든 "제주를 찾아서"의 빌드 결과(dist)를 public/game 에 복사해 둔 것이라 같은 사이트 안 주소예요.
  * Next.js 는 폴더 주소(/game/)에 index.html 을 붙여 주지 않아서 파일 이름까지 적어요. */
+// 안드로이드 앱 받기: 이 사이트를 앱처럼 여는 설치 파일(public/download/). 프로필 메뉴 · 기준 안내에 버튼
+export const APP_DOWNLOAD = {
+  href: "/download/jeju-oreum.apk",
+  fileName: "jeju-oreum.apk",
+  label: "안드로이드 앱 받기",
+  hint: "APK 파일 · 약 4MB",
+  howTo: "받은 파일을 열고 설치를 눌러요. '출처를 알 수 없는 앱' 경고가 뜨면 이 출처를 허용해 주세요. 아이폰은 사파리 공유 → 홈 화면에 추가로 설치할 수 있어요.",
+};
+
 export const GAME_BANNER = {
   title: "제주를 찾아서",
   alt: "제주를 찾아서 — 제주도를 배경으로 한 보스전 게임 하러 가기 (새 탭에서 열려요)",

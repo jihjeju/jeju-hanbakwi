@@ -3,13 +3,13 @@
 // 프로필 단추를 누르면 뜨는 말풍선 메뉴의 내용.
 // 새 기능을 만들지 않고 이미 있는 것만 모아 둡니다: 프로필 수정 · 다크 모드 · 내 코스 · 내 맞춤 추천 · 기준 안내 · 친구에게 알리기.
 // 열고 닫기(바깥 누르기 · Esc · 말풍선 위치)는 ProfileDialogs 의 ProfileButton 이 맡습니다.
-import { ChevronRight, Heart, Info, LogIn, LogOut, Moon, Pencil, Share2, ShieldCheck, Sparkles } from "lucide-react";
+import { ChevronRight, Download, Heart, Info, LogIn, LogOut, Moon, Pencil, Share2, ShieldCheck, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { useCourseMarks } from "@/hooks/useCourseMarks";
 import { useMe } from "@/hooks/useMe";
 import { useProfile } from "@/hooks/useProfile";
-import { ADMIN, PROFILE_MENU as T } from "@/lib/brand";
+import { ADMIN, APP_DOWNLOAD, PROFILE_MENU as T } from "@/lib/brand";
 import { copyText } from "@/lib/clipboard";
 import { myCoursesHref, siteShareData } from "@/lib/courseMarks";
 import { AVATARS, BANDS, profileSummary, recommendedFilters, recommendedHref } from "@/lib/profile";
@@ -44,6 +44,8 @@ export function ProfileMenu({ onEdit, onClose }: { onEdit: () => void; onClose: 
   const auth = useAuth();
   const { me } = useMe(auth.token);
   const [note, setNote] = useState("");
+  // 안드로이드 앱(이 사이트를 여는 앱) 안이면 window.Capacitor 가 있음 — 메뉴는 열 때만 그려져서 서버 화면과 어긋나지 않음
+  const inApp = typeof window !== "undefined" && Boolean((window as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor?.isNativePlatform?.());
   const avatarLabel = AVATARS.find((a) => a.id === profile.avatar)?.label;
   const rec = recommendedFilters(profile);
   const recHint = [rec.band && BANDS.find((b) => b.value === rec.band)?.label, rec.difficulty].filter(Boolean).join(" · ");
@@ -126,6 +128,12 @@ export function ProfileMenu({ onEdit, onClose }: { onEdit: () => void; onClose: 
       <button type="button" onClick={share} className={row}>
         <Line Icon={Share2} label={T.share} />
       </button>
+      {/* 안드로이드 앱 받기 (이미 그 앱 안에서 보고 있으면 숨김) */}
+      {!inApp && (
+        <a href={APP_DOWNLOAD.href} download={APP_DOWNLOAD.fileName} onClick={onClose} className={row}>
+          <Line Icon={Download} label={APP_DOWNLOAD.label} hint={APP_DOWNLOAD.hint} />
+        </a>
+      )}
       {/* 다크 모드(맨 아래 기준 안내 바로 위): 바탕을 달리해 메뉴 줄과 구분. 줄 전체가 아니라 스위치만 누름 (스위치가 이름 "다크 모드"를 가짐) */}
       <div className="my-1 flex items-center gap-3 rounded-lg bg-sand px-3 py-2.5">
         <Line Icon={Moon} label={T.dark} right={<ThemeToggle />} />
