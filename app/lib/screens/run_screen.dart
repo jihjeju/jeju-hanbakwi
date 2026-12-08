@@ -12,7 +12,7 @@ import '../locate.dart';
 import '../models/course.dart';
 import '../run.dart';
 import '../run_device.dart';
-import '../format.dart' show directionsUrl, formatDistance;
+import '../format.dart' show directionsUrl, formatDistance, shortLabel;
 import '../theme.dart';
 import '../widgets/nav_run_map.dart';
 import '../widgets/run_map.dart';
@@ -103,7 +103,10 @@ class _RunScreenState extends State<RunScreen> {
           },
           child: Scaffold(
             appBar: AppBar(
-              title: Text(c.phase == RunPhase.finished ? '달리기 기록' : '달리기 · ${widget.course.name}', overflow: TextOverflow.ellipsis),
+              title: Text(
+                c.phase == RunPhase.finished ? '달리기 기록' : '달리기 · ${widget.course.name}${_shortTail(widget.course)}',
+                overflow: TextOverflow.ellipsis,
+              ),
               actions: [
                 if (c.phase != RunPhase.finished)
                   IconButton(
@@ -158,7 +161,7 @@ class _Running extends StatelessWidget {
                     if (c.toCourseM != null)
                       _Banner(
                         icon: Icons.near_me,
-                        text: '코스까지 ${formatDistance(c.toCourseM!)}\n코스 어디서든 한 바퀴 돌면 완주예요',
+                        text: '코스까지 ${formatDistance(c.toCourseM!)}\n${finishHint(c.course.shortKm)}',
                         color: AppColors.stoneDark,
                         action: TextButton(
                           style: TextButton.styleFrom(foregroundColor: Colors.white),
@@ -208,7 +211,7 @@ class _Running extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(formatRunKm(c.distance), style: const TextStyle(fontSize: 44, fontWeight: FontWeight.w800, height: 1.1)),
-                Text('한 바퀴 ${(c.lapRatio * 100).floor()}%', style: TextStyle(fontSize: 13, color: AppColors.muted, fontWeight: FontWeight.w700)),
+                Text(lapText(c.lapRatio, c.course.shortKm), style: TextStyle(fontSize: 13, color: AppColors.muted, fontWeight: FontWeight.w700)),
                 const SizedBox(height: 8),
                 Row(
                   children: [
@@ -309,9 +312,7 @@ class _Summary extends StatelessWidget {
               const SizedBox(width: 12),
               Expanded(
                 child: Text(
-                  c.completed
-                      ? '완주했어요! ✓ 완주를 찍었어요.\n내 코스의 배지와 지도 왕관에 바로 보여요.'
-                      : '이번엔 완주로 치지 않았어요. (한 바퀴 ${(c.lapRatio * 100).floor()}%)\n코스 어디서 시작해도 코스 길의 90% 이상을 돌면 ✓ 완주가 찍혀요.',
+                  runResultText(completed: c.completed, lapRatio: c.lapRatio, shortKm: c.course.shortKm),
                   style: const TextStyle(fontWeight: FontWeight.w700),
                 ),
               ),
@@ -389,3 +390,6 @@ class _Banner extends StatelessWidget {
     );
   }
 }
+
+/// 줄인 코스면 제목 뒤에 " (3km 왕복)"
+String _shortTail(Course course) => course.shortKm == null ? '' : ' (${shortLabel(course.shortKm!)})';

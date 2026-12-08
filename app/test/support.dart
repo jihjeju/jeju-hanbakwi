@@ -123,7 +123,21 @@ class FakeApi extends ApiClient {
       {'text': '문석이오름 — 땅 주인이 출입을 막고 있어요', 'source': 'https://news.example/1', 'checked': '2026-12-03'},
       {'text': "OpenStreetMap 에 '출입 금지·사유'로 표시된 길을 약 160m 지나요", 'source': 'OpenStreetMap', 'checked': '2026-12-03'},
     ];
-    return Course.fromJson(courseJson(id: id, withPath: true, access: detailAccess, accessNotes: notes));
+    final json = courseJson(id: id, withPath: true, access: detailAccess, accessNotes: notes);
+    if (withShort) json['short_options'] = [shortOptionJson(2), shortOptionJson(3)];
+    return Course.fromJson(json);
+  }
+
+  /// 코스 상세에 짧게 달리기 후보(2km · 3km 왕복)를 붙일지, 줄인 코스 받기를 실패시킬지
+  bool withShort = false;
+  bool shortFail = false;
+  final List<int> shortCalls = [];
+
+  @override
+  Future<Course> getShortCourse(int id, int km) async {
+    shortCalls.add(km);
+    if (fail || shortFail) throw const ApiException('서버에 연결할 수 없어요. 잠시 후 다시 시도해 주세요.');
+    return Course.fromJson(shortCourseJson(id: id, km: km));
   }
 
   /// 오프라인 저장이 받는 코스 상세 응답 그대로 (getCourse 와 같은 내용)
@@ -349,3 +363,35 @@ Map<String, dynamic> weatherJson({String level = 'caution'}) => {
   'sun': {'sunrise': '2026-12-03T07:22', 'sunset': '2026-12-03T17:32'},
   'source': '날씨 © Open-Meteo (CC BY 4.0)',
 };
+
+/// 짧게 달리기 후보 하나 (docs/api.md 의 short_options 항목)
+Map<String, dynamic> shortOptionJson(int km) => {
+  'km': km,
+  'distance_m': km * 1000,
+  'ascent_m': km * 5,
+  'max_grade': 4.0,
+  'difficulty': '쉬움',
+  'minutes': km * 7,
+  'kcal': km * 67,
+};
+
+/// 줄인 코스 (GET /courses/{id}/short): 북쪽으로 km/2 갔다가 같은 길로 돌아오는 왕복
+Map<String, dynamic> shortCourseJson({int id = 1, int km = 2, double lat = 33.36, double lng = 126.35}) {
+  final half = km / 2 / 111.195; // 위도 1° ≈ 111.195km
+  return courseJson(id: id, lat: lat, lng: lng, withPath: true)
+    ..addAll(shortOptionJson(km)..remove('km'))
+    ..addAll({
+      'path': [
+        [lng, lat],
+        [lng, lat + half],
+        [lng, lat],
+      ],
+      'profile': [
+        [0, 100],
+        [km * 500, 105],
+        [km * 1000, 100],
+      ],
+      'short_km': km,
+      'short_options': <Object>[],
+    });
+}

@@ -58,6 +58,9 @@ String formatMinutes(int min) {
   return m == 0 ? '$h시간' : '$h시간 $m분';
 }
 
+/// 짧게 줄인 코스 꼬리표: 3 → "3km 왕복" (출발점에서 갔다가 같은 길로 돌아옴)
+String shortLabel(int km) => '${km}km 왕복';
+
 /// 출발점까지 거리 안내: "제주시청에서 1.8km". 거리가 없으면 빈 글.
 String formatAway(int? m, {String from = '제주시청'}) => m == null ? '' : '$from에서 ${formatDistance(m)}';
 

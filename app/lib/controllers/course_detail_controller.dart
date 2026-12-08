@@ -27,6 +27,40 @@ class CourseDetailController extends ChangeNotifier with SafeNotifier {
   /// 높이 그래프에서 손가락·마우스로 가리킨 지점(출발부터 m). 없으면 null → 지도에 점 없음
   double? hoverM;
 
+  /// 짧게 달리기: 고른 km (null = 원래 코스). 받은 줄인 코스는 km 별로 기억해 다시 고를 때 바로 보여 줌
+  int? shortKm;
+  final Map<int, Course> _shortCache = {};
+  bool shortLoading = false;
+  String? shortError;
+
+  /// 화면(지도 · 숫자 · 높이 그래프)과 달리기에 쓸 코스: 줄인 코스를 골랐으면 그것, 아니면 원래 코스
+  Course? get shown => shortKm == null ? course : (_shortCache[shortKm] ?? course);
+
+  /// 짧게 달리기 고르기. null 이면 원래 코스로. 못 받으면 원래 코스로 돌아가고 [shortError] 에 까닭
+  Future<void> chooseShort(int? km) async {
+    shortError = null;
+    shortKm = km;
+    hoverM = null; // 길이 바뀌므로 가리킨 지점은 지움
+    if (km == null || _shortCache.containsKey(km)) {
+      notifyListeners();
+      return;
+    }
+    shortLoading = true;
+    notifyListeners();
+    try {
+      final short = await api.getShortCourse(courseId, km);
+      if (isDisposed) return;
+      _shortCache[km] = short;
+    } on ApiException catch (e) {
+      if (isDisposed) return;
+      if (shortKm == km) shortKm = null;
+      shortError = '짧은 코스를 받지 못했어요. ${e.message}';
+    }
+    // 받는 동안 다른 km 를 눌렀으면 그 km 를 아직 받는 중일 수 있음
+    shortLoading = shortKm != null && !_shortCache.containsKey(shortKm);
+    notifyListeners();
+  }
+
   Future<void> load() async {
     loading = true;
     error = null;

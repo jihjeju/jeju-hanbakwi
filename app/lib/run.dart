@@ -3,6 +3,7 @@
 
 import 'dart:math' as math;
 
+import 'format.dart' show shortLabel;
 import 'models/course.dart';
 import 'profile.dart' show formatPace;
 import 'route.dart';
@@ -101,6 +102,26 @@ double? currentPace(List<Split> splits, {double window = 200}) {
 /// (갔다 되돌아오는 길은 가는 길만으로도 점을 다 지나므로 거리도 함께 봄)
 bool isCourseFinished({required double lapRatio, required double runM, required int courseM}) =>
     courseM > 0 && lapRatio >= finishRatio && runM >= courseM * finishRatio;
+
+/// 완주하는 법 한 줄. 줄인 코스(왕복)는 한 바퀴가 아니라 갔다가 돌아와야 함
+String finishHint(int? shortKm) =>
+    shortKm == null ? '코스 어디서든 한 바퀴 돌면 완주예요' : '${shortLabel(shortKm)}: 반환점까지 갔다가 돌아오면 완주예요';
+
+/// 진행률 글: "한 바퀴 40%", 줄인 코스는 "코스 길 40%"
+String lapText(double lapRatio, int? shortKm) => '${shortKm == null ? '한 바퀴' : '코스 길'} ${(lapRatio * 100).floor()}%';
+
+/// 끝낸 뒤 요약 글. 줄인 코스(왕복, [shortKm])를 완주하면 원래 코스를 다 달린 게 아니라서 ✓ 완주는 찍지 않음
+String runResultText({required bool completed, required double lapRatio, int? shortKm}) {
+  final pct = (lapRatio * 100).floor();
+  if (shortKm != null) {
+    return completed
+        ? '${shortLabel(shortKm)} 완주했어요!\n줄인 코스라 원래 코스의 ✓ 완주는 찍지 않아요.'
+        : '이번엔 완주로 치지 않았어요. (코스 길 $pct%)\n${shortLabel(shortKm)} 코스를 끝까지 갔다가 돌아오면 완주예요.';
+  }
+  return completed
+      ? '완주했어요! ✓ 완주를 찍었어요.\n내 코스의 배지와 지도 왕관에 바로 보여요.'
+      : '이번엔 완주로 치지 않았어요. (한 바퀴 $pct%)\n코스 어디서 시작해도 코스 길의 90% 이상을 돌면 ✓ 완주가 찍혀요.';
+}
 
 /// 코스 길을 [stepM] 간격 점으로 나눔 (한 바퀴 진행률을 셀 때)
 List<Pt> lapPoints(List<Pt> path, {double stepM = lapStepM}) {

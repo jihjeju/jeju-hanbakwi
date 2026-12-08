@@ -75,6 +75,10 @@ class ApiClient {
   /// 코스 한 곳(길·높이 포함) `GET /courses/{id}`
   Future<Course> getCourse(int id) async => Course.fromJson(await getCourseJson(id));
 
+  /// 코스를 짧게 줄인 왕복 버전 `GET /courses/{id}/short?km=` (원래 거리의 85% 이상이면 422)
+  Future<Course> getShortCourse(int id, int km) async =>
+      Course.fromJson(await _get('/courses/$id/short', query: {'km': '$km'}) as Map<String, dynamic>);
+
   /// 같은 `GET /courses/{id}` 응답을 글(JSON) 그대로 — 오프라인 저장본은 서버 응답을 고치지 않고 둡니다.
   Future<Map<String, dynamic>> getCourseJson(int id) async => await _get('/courses/$id') as Map<String, dynamic>;
 

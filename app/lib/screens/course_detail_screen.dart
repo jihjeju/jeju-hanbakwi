@@ -23,6 +23,7 @@ import '../widgets/course_shape.dart';
 import '../widgets/offline_save.dart';
 import '../widgets/reviews_section.dart';
 import '../widgets/route_map.dart';
+import '../widgets/short_course_picker.dart';
 import '../widgets/state_views.dart';
 import 'run_screen.dart';
 
@@ -88,15 +89,20 @@ class _Body extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // 지도 · 숫자 · 높이 그래프 · 달리기 · GPX 는 고른 코스(짧게 달리기를 골랐으면 줄인 왕복)를,
+    // 이름 · 출입 · 후기 · 저장 · 근처 시설은 원래 코스를 씀
+    final run = c.shown ?? course;
+    final short = run.shortKm;
+    final runName = short == null ? course.name : '${course.name} (${shortLabel(short)})';
     final hover = c.hoverM;
-    final hoverAt = hover == null ? null : pointAt(course.path, hover);
+    final hoverAt = hover == null ? null : pointAt(run.path, hover);
     final me = AppScope.of(context).profile.profile; // 내 정보 (아래 ListenableBuilder 가 바뀌면 다시 그림)
     final stats = [
-      ('거리', formatDistance(course.distanceM), true),
-      ('예상 시간', formatMinutes(personalMinutes(course.distanceM, course.ascentM, me)), false),
-      ('오르막 합계', '${course.ascentM}m', false),
-      ('가장 가파른 곳', '${course.maxGrade.toStringAsFixed(course.maxGrade % 1 == 0 ? 0 : 1)}%', false),
-      ('칼로리', '${personalKcal(course.distanceM, me)}kcal', false),
+      ('거리', formatDistance(run.distanceM), true),
+      ('예상 시간', formatMinutes(personalMinutes(run.distanceM, run.ascentM, me)), false),
+      ('오르막 합계', '${run.ascentM}m', false),
+      ('가장 가파른 곳', '${run.maxGrade.toStringAsFixed(run.maxGrade % 1 == 0 ? 0 : 1)}%', false),
+      ('칼로리', '${personalKcal(run.distanceM, me)}kcal', false),
       ('지나는 오름', '${course.via.length}곳', false),
     ];
     return ListView(
@@ -108,7 +114,7 @@ class _Body extends StatelessWidget {
           children: [
             Text(kindLabel(course.kind), style: TextStyle(fontSize: 13, color: AppColors.muted)),
             const SizedBox(width: 8),
-            DifficultyBadge(value: course.difficulty),
+            DifficultyBadge(value: run.difficulty),
             const SizedBox(width: 6),
             AccessBadge(value: course.access),
           ],
@@ -119,12 +125,26 @@ class _Body extends StatelessWidget {
         // ♥ 즐겨찾기 · ✓ 완주 · 공유하기 (이 휴대폰에 저장, 공유는 휴대폰 공유창)
         CourseActions(course: course),
         const SizedBox(height: 10),
+        // 짧게 달리기: 거리 · 난이도를 낮춘 왕복 버전 (원래 코스가 충분히 길 때만 후보가 옴)
+        if (course.shortOptions.isNotEmpty) ...[
+          ShortCoursePicker(
+            course: course,
+            selectedKm: c.shortKm,
+            onSelect: c.chooseShort,
+            loading: c.shortLoading,
+            error: c.shortError,
+          ),
+          const SizedBox(height: 10),
+        ],
         // 달리기 기록: GPS 로 거리·시간·페이스, 1km 음성 안내, 코스 이탈 알림, 완주하면 ✓ 자동
         FilledButton.icon(
           style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
-          onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => RunScreen(course: course))),
+          // 줄인 코스를 받는 중이면 원래 코스로 잘못 시작하지 않게 잠시 막음
+          onPressed: c.shortLoading
+              ? null
+              : () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => RunScreen(course: run))),
           icon: const Icon(Icons.directions_run),
-          label: const Text('달리기 시작'),
+          label: Text(short == null ? '달리기 시작' : '달리기 시작 · ${shortLabel(short)}'),
         ),
         const SizedBox(height: 12),
         // 오프라인 저장(코스 + 둘레 지도 타일) — 오름 안처럼 통신이 약한 곳에서 보려고
@@ -145,14 +165,14 @@ class _Body extends StatelessWidget {
         const SizedBox(height: 12),
         ClipRRect(
           borderRadius: BorderRadius.circular(AppRadius.card),
-          child: AspectRatio(aspectRatio: 4 / 3, child: CourseShapeView(shape: course.shape, oreums: course.viaOreums, showNames: true, label: course.name)),
+          child: AspectRatio(aspectRatio: 4 / 3, child: CourseShapeView(shape: run.shape, oreums: course.viaOreums, showNames: true, label: runName)),
         ),
         const SizedBox(height: 12),
         // 달려도 되는지: 자연휴식년제·사유지 등 근거와 출처 (근거가 없으면 "확인 안 됨")
         AccessInfo(access: course.access, notes: course.accessNotes, onOpen: _launch),
         const SizedBox(height: 12),
         // 오늘 달리기 날씨(출발점): 따로 불러와 늦어도 코스 정보는 먼저 보임
-        WeatherCard(lat: course.startLat, lng: course.startLng, minutes: personalMinutes(course.distanceM, course.ascentM, me)),
+        WeatherCard(lat: course.startLat, lng: course.startLng, minutes: personalMinutes(run.distanceM, run.ascentM, me)),
         const SizedBox(height: 12),
         GridView.count(
           crossAxisCount: 3,
@@ -189,7 +209,7 @@ class _Body extends StatelessWidget {
             height: 320,
             child: ListenableBuilder(
               listenable: nearby,
-              builder: (context, _) => RouteMap(path: course.path, profile: course.profile, hoverAt: hoverAt, places: nearby.places),
+              builder: (context, _) => RouteMap(path: run.path, profile: run.profile, hoverAt: hoverAt, places: nearby.places),
             ),
           ),
         ),
@@ -204,7 +224,7 @@ class _Body extends StatelessWidget {
               children: [
                 const Text('높이 변화', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
                 const SizedBox(height: 6),
-                ElevationChart(profile: course.profile, hoverM: hover, onHover: c.hover),
+                ElevationChart(profile: run.profile, hoverM: hover, onHover: c.hover),
               ],
             ),
           ),
@@ -226,8 +246,8 @@ class _Body extends StatelessWidget {
             // 가민·애플워치 등에 코스를 넣어 달릴 수 있게 .gpx 파일로 (휴대폰 공유창 → 파일 저장·가민 커넥트 등)
             OutlinedButton.icon(
               onPressed: () => AppScope.of(context).shareFile(
-                gpxFileName(course.name),
-                courseGpx(name: course.name, path: course.path, profile: course.profile, url: '${Config.webUrl}/courses/${course.id}'),
+                gpxFileName(runName),
+                courseGpx(name: runName, path: run.path, profile: run.profile, url: '${Config.webUrl}/courses/${course.id}'),
               ),
               icon: const Icon(Icons.download, size: 18),
               label: const Text('GPX 내보내기'),

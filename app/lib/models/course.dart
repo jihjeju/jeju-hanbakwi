@@ -117,12 +117,44 @@ class CourseSummary {
   String get oreumName => via.isNotEmpty ? via.first : name;
 }
 
+/// 코스를 짧게 줄인 왕복 버전 하나 (숫자만 — 길은 `GET /courses/{id}/short` 로 받음)
+class ShortOption {
+  final int km;
+  final int distanceM;
+  final int ascentM;
+  final double maxGrade;
+  final String difficulty;
+  final int minutes;
+  final int kcal;
+  const ShortOption({
+    required this.km,
+    required this.distanceM,
+    required this.ascentM,
+    required this.maxGrade,
+    required this.difficulty,
+    required this.minutes,
+    required this.kcal,
+  });
+
+  factory ShortOption.fromJson(Map<String, dynamic> j) => ShortOption(
+    km: j['km'] as int,
+    distanceM: j['distance_m'] as int,
+    ascentM: j['ascent_m'] as int,
+    maxGrade: (j['max_grade'] as num).toDouble(),
+    difficulty: j['difficulty'] as String,
+    minutes: j['minutes'] as int,
+    kcal: j['kcal'] as int,
+  );
+}
+
 /// 코스 한 곳 — 길과 높이까지
 class Course extends CourseSummary {
   final List<Pt> path; // [[경도, 위도], ...]
   final List<Pt> profile; // [[출발부터 거리 m, 높이 m], ...]
+  final int? shortKm; // 짧게 줄인 코스(왕복)면 그 km, 원래 코스면 null
+  final List<ShortOption> shortOptions; // 짧게 줄여 달릴 수 있는 버전들 (원래 코스에만)
 
-  Course._(CourseSummary s, {required this.path, required this.profile})
+  Course._(CourseSummary s, {required this.path, required this.profile, this.shortKm, this.shortOptions = const []})
     : super(
         id: s.id,
         kind: s.kind,
@@ -150,8 +182,14 @@ class Course extends CourseSummary {
         reviewCount: s.reviewCount,
       );
 
-  factory Course.fromJson(Map<String, dynamic> j) =>
-      Course._(CourseSummary.fromJson(j), path: _points(j['path']), profile: _points(j['profile']));
+  // 옛 서버 · 예전에 저장한 오프라인 코스에는 short_* 칸이 없음 → 원래 코스 · 후보 없음으로
+  factory Course.fromJson(Map<String, dynamic> j) => Course._(
+    CourseSummary.fromJson(j),
+    path: _points(j['path']),
+    profile: _points(j['profile']),
+    shortKm: j['short_km'] as int?,
+    shortOptions: [for (final o in (j['short_options'] as List? ?? const [])) ShortOption.fromJson(o as Map<String, dynamic>)],
+  );
 }
 
 /// 코스 목록 응답

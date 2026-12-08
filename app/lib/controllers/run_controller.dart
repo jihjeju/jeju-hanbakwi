@@ -148,7 +148,8 @@ class RunController extends ChangeNotifier with SafeNotifier {
     offCourse = false;
     toCourseM = null;
     completed = isCourseFinished(lapRatio: lapRatio, runM: distance, courseM: course.distanceM);
-    if (completed) onCompleted?.call(course.id);
+    // 줄인 코스(왕복)는 원래 코스를 다 달린 게 아니라서 원래 코스의 ✓ 완주는 찍지 않음
+    if (completed && course.shortKm == null) onCompleted?.call(course.id);
     phase = RunPhase.finished;
     _say(completed ? '완주했어요! ${formatRunKm(distance)}' : '달리기를 끝냈어요');
     notifyListeners();
@@ -179,7 +180,7 @@ class RunController extends ChangeNotifier with SafeNotifier {
     if (phase == RunPhase.starting) {
       _begin();
       // 코스에서 멀어도 기록은 바로: 코스까지 가는 길도 달린 거리. 한 바퀴는 코스에 들어선 뒤 지난 길로 셈
-      if (toCourseM != null) _say('코스까지 ${formatDistance(toCourseM!)} 떨어져 있어요. 코스 어디서든 한 바퀴 돌면 완주예요');
+      if (toCourseM != null) _say('코스까지 ${formatDistance(toCourseM!)} 떨어져 있어요. ${finishHint(course.shortKm)}');
     }
     if (phase == RunPhase.paused) {
       notifyListeners();
