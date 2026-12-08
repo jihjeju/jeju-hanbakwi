@@ -207,15 +207,23 @@ void main() {
 
       await tester.tap(find.text('원래 4.8km · 보통 · 오르막 96m'));
       await tester.pump();
-      expect(find.text('2.0km · 쉬움 · 오르막 10m'), findsOneWidget);
-      expect(find.text('3.0km · 쉬움 · 오르막 15m'), findsOneWidget);
-      expect(find.text('원래 4.8km · 보통 · 오르막 96m'), findsOneWidget); // 고른 것은 한 번만
+      // 펼친 목록: 거리 짧은 순 한 줄에 하나(2km → 3km → 원래), 지금 고른 원래 코스에 ✓
+      final row2 = find.byKey(const ValueKey('short-row-2'));
+      final row3 = find.byKey(const ValueKey('short-row-3'));
+      final rowOrig = find.byKey(const ValueKey('short-row-0'));
+      expect(row2, findsOneWidget);
+      expect(tester.getTopLeft(row2).dy, lessThan(tester.getTopLeft(row3).dy));
+      expect(tester.getTopLeft(row3).dy, lessThan(tester.getTopLeft(rowOrig).dy));
+      expect(tester.getTopLeft(row2).dx, tester.getTopLeft(rowOrig).dx); // 열 맞춤
+      expect(find.descendant(of: row2, matching: find.text('오르막 10m')), findsOneWidget);
+      expect(find.descendant(of: rowOrig, matching: find.byIcon(Icons.check)), findsOneWidget);
+      expect(find.descendant(of: row2, matching: find.byIcon(Icons.check)), findsNothing);
 
-      await tester.tap(find.text('2.0km · 쉬움 · 오르막 10m'));
+      await tester.tap(row2);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
       expect(find.text('2.0km · 쉬움 · 오르막 10m'), findsOneWidget); // 한 줄이 고른 것으로
-      expect(find.text('3.0km · 쉬움 · 오르막 15m'), findsNothing); // 다시 접힘
+      expect(row3, findsNothing); // 다시 접힘
       expect(find.text('원래 4.8km · 보통 · 오르막 96m'), findsNothing);
       expect(find.text('달리기 시작 · 2km 왕복'), findsOneWidget);
       expect(find.text('10m'), findsOneWidget); // 오르막 합계 칸
@@ -223,7 +231,7 @@ void main() {
 
       await tester.tap(find.text('2.0km · 쉬움 · 오르막 10m'));
       await tester.pump();
-      await tester.tap(find.text('원래 4.8km · 보통 · 오르막 96m'));
+      await tester.tap(rowOrig);
       await tester.pump();
       expect(find.text('달리기 시작'), findsOneWidget);
       expect(find.text('96m'), findsOneWidget);
@@ -241,7 +249,7 @@ void main() {
         ..shortFail = true);
       await tester.tap(find.text('원래 4.8km · 보통 · 오르막 96m'));
       await tester.pump();
-      await tester.tap(find.text('3.0km · 쉬움 · 오르막 15m'));
+      await tester.tap(find.byKey(const ValueKey('short-row-3')));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
       expect(find.textContaining('짧은 코스를 받지 못했어요'), findsOneWidget);
