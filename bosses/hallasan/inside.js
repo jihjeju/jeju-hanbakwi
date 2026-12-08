@@ -303,6 +303,8 @@ export function createInside(scene) {
   beam.visible = false;
   g.add(beam);
   let beamLen = 0;
+  let fullT = 0; // 에너지파를 다 모은 뒤 구슬이 커지는 정도(0~1)
+  const BEAM_W = 1.6; // 에너지파 굵기(멀리 있는 화산까지 굵게 보이게)
   let beamFade = 0;
   let beamX = 0;
 
@@ -498,7 +500,7 @@ export function createInside(scene) {
       if (beam.visible) {
         const w = Math.min(1, beamFade / 0.45) * (1 + Math.sin(t * 50) * 0.08);
         beam.position.set(beamX, FLOOR_Y + 1.7, -0.8);
-        beam.scale.set(w, w, Math.max(0.1, beamLen));
+        beam.scale.set(w * BEAM_W, w * BEAM_W, Math.max(0.1, beamLen));
       }
 
       // 에너지볼
@@ -533,8 +535,11 @@ export function createInside(scene) {
         const lv = charge.level;
         orb.material.color.copy(SHOT_COLOR[lv]);
         orbHalo.material.color.copy(SHOT_COLOR[lv]);
-        orb.position.set(heroX, FLOOR_Y + 3.4 + k * 0.4, -0.3); // 두 팔을 든 머리 위
-        orb.scale.setScalar((0.18 + k * 0.55) * (1 + Math.sin(t * (lv >= 3 ? 40 : 20)) * 0.07));
+        // 에너지파(100)를 다 모으면 구슬이 훨씬 커짐
+        fullT = lv >= 4 ? Math.min(1, fullT + dt * 4) : 0;
+        const full = 1 + 0.4 * fullT;
+        orb.position.set(heroX, FLOOR_Y + 3.4 + k * 0.4 + fullT * 0.3, -0.3); // 두 팔을 든 머리 위
+        orb.scale.setScalar((0.18 + k * 0.55) * full * (1 + Math.sin(t * (lv >= 3 ? 40 : 20)) * 0.07));
       }
       return { spat, landed };
     },
