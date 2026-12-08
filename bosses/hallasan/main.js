@@ -383,17 +383,16 @@ function runInside() {
   hud.hideBoss();
   inside.resetBoss();
   chargeBar.classList.remove('final');
-  hud.toast('꾹 눌러 기를 모았다가 떼면 에너지볼!', 2200);
   mode = 'inside';
   if (TEST.has('final')) { startFinal(s2); onFinal(); } // 시험용: 마지막 화산부터
 }
 // 끝까지 달리면: 보라 눈알 화산이 다가와 최후의 화산폭발
 let lastSec = 99;
+let camLift = 0; // 마지막 화산을 올려다보는 정도(0~1)
 function onFinal() {
   // 화산 체력은 막대 없이 화산 머리 위 숫자만(inside.js)
   chargeBar.classList.add('final');
   sfx.roar();
-  stage.shake(0.8);
   lastSec = 99;
 }
 // 마지막 폭발부터 다시
@@ -608,6 +607,8 @@ function updateInside(dt, t) {
         count: big ? 80 : 14, color: big ? [0x9af6ff, 0xffffff, 0xb48ae0] : [0xffd21a, 0xb48ae0], speed: big ? 18 : 6, up: big ? 10 : 3, life: big ? 1.2 : 0.5, size: big ? 3 : 1.4, gravity: 4,
       });
     }
+    // 화산이 꾹 참으며 기를 모으는 동안 땅이 우르르(조금만), 그 뒤엔 더 살살, 끝이 다가오면 조금 더
+    if (s2.final && !s2.done && !s2.over) stage.shake(s2.final.intro > 0 ? 0.14 : s2.final.t < 3 ? 0.1 : 0.05);
     // 남은 시간은 글자 없이 소리로만: 3초 남으면 째깍
     if (s2.final && s2.final.intro <= 0 && !s2.done) {
       const sec = Math.ceil(s2.final.t);
@@ -690,7 +691,9 @@ function updateInside(dt, t) {
 
   // 카메라: 귤봇 뒤 위에서 앞쪽 길(굴러오는 분화구)을 봄
   // 세로 화면(휴대폰)은 조금 더 높이서 내려다봐서 앞길이 화면을 채우게
+  // 마지막엔 고개를 들어 제자리에서 기를 모으는 화산(과 머리 위 체력 숫자)을 화면에 담음
   const tall = camera.aspect < 1;
-  camera.position.set(ORIGIN.x + heroX * 0.5, ORIGIN.y + FLOOR_Y + (tall ? 10 : 7.5), ORIGIN.z + (tall ? 12 : 11));
-  camera.lookAt(ORIGIN.x + heroX * 0.4, ORIGIN.y + FLOOR_Y, ORIGIN.z - (tall ? 16 : 22));
+  camLift += ((s2?.final && !s2.done ? 1 : 0) - camLift) * Math.min(1, dt * 2.5);
+  camera.position.set(ORIGIN.x + heroX * 0.5, ORIGIN.y + FLOOR_Y + (tall ? 10 : 7.5) - camLift * 1.5, ORIGIN.z + (tall ? 12 : 11));
+  camera.lookAt(ORIGIN.x + heroX * 0.4, ORIGIN.y + FLOOR_Y + camLift * (tall ? 11 : 8), ORIGIN.z - (tall ? 16 : 22) - camLift * 20);
 }
