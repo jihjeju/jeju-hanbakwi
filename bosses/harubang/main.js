@@ -10,6 +10,7 @@ import { makeCourse, newRunner, stepRunner, speedAt, MAX_HP, LENGTH, DISPLAY_LEN
 import { buildCave } from './cave.js';
 import { makeBall } from './ball.js';
 import { makeShield } from './shield.js';
+import { controlsKind, createControlsGuide } from './guide.js';
 import './style.css';
 
 // 동굴 분위기: 어두운 보라빛, 용암 쪽에서 오는 주황빛
@@ -134,17 +135,20 @@ function reset() {
   hud.setHearts(s.hp, MAX_HP);
   updateInfo();
 }
+const guide = createControlsGuide(controlsKind((q) => window.matchMedia(q)));
 function start() {
   if (mode === 'play') return;
   if (mode !== 'paused') reset();
   hud.hideCard();
   mode = 'play';
   sfx.start();
-  hud.toast('용암을 피해 끝까지 달려라', 1800);
+  hud.toast('용암을 피해 끝까지 달려라!', 3200);
+  guide.show(3200); // 웹: W 점프 · S 슬라이드 / 휴대폰: 왼쪽 꾹 슬라이드 · 오른쪽 톡 점프
 }
 function togglePause() {
   if (mode === 'play') {
     mode = 'paused';
+    guide.hide();
     hud.card({
       kicker: '잠깐 멈춤',
       title: '쉬는 중',
@@ -181,6 +185,7 @@ function reachEnd() {
   stage.shake(0.5);
 }
 function finish(won) {
+  guide.hide();
   mode = won ? 'clear' : 'dead';
   if (won) {
     sfx.win();
