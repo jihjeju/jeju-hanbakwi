@@ -97,3 +97,14 @@ export const MY_LOCATION = {
 export const TODAY_PICK = {
   title: "오늘 달리기 좋은 코스",
 };
+
+/** 기준 안내 "자료 출처" 밑 게임 배너 (앱 brand.dart GameBanner 와 같은 문구).
+ * 게임은 따로 만든 "제주를 찾아서"의 빌드 결과(dist)를 public/game 에 복사해 둔 것이라 같은 사이트 안 주소예요.
+ * Next.js 는 폴더 주소(/game/)에 index.html 을 붙여 주지 않아서 파일 이름까지 적어요. */
+export const GAME_BANNER = {
+  title: "제주를 찾아서",
+  alt: "제주를 찾아서 — 제주도를 배경으로 한 보스전 게임 하러 가기 (새 탭에서 열려요)",
+  url: "/game/index.html",
+  wideImage: "/banner/jeju-game-wide.webp", // 4:1, 넓은 화면(PC)
+  mobileImage: "/banner/jeju-game-mobile.webp", // 3:1, 휴대폰
+};

@@ -3,10 +3,11 @@
 import 'package:flutter/material.dart';
 
 import '../theme.dart';
+import '../widgets/game_banner.dart';
 import '../widgets/home_button.dart';
 import '../widgets/state_views.dart';
 
-/// 기준 안내 (웹 /about 과 같은 내용): 코스 만드는 방법 · 숫자 계산 기준 · 달리기 전 주의 · 자료 출처
+/// 기준 안내 (웹 /about 과 같은 내용): 코스 만드는 방법 · 숫자 계산 기준 · 달리기 전 주의 · 자료 출처 · 게임 배너
 class AboutScreen extends StatelessWidget {
   const AboutScreen({super.key});
 
@@ -88,6 +89,8 @@ class AboutScreen extends StatelessWidget {
               ),
               const SizedBox(height: 12),
             ],
+            // 자료 출처(마지막 칸) 바로 밑
+            const GameBanner(),
           ],
         ),
       ),

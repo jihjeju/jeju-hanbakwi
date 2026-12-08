@@ -84,6 +84,10 @@ flutter:
         - asset: assets/fonts/Pretendard-Bold.otf
           weight: 700
 
+  # 기준 안내의 "제주를 찾아서" 게임 배너 그림 (휴대폰 3:1 · 넓은 화면 4:1)
+  assets:
+    - assets/banner/
+
   # To add assets to your application, add an assets section, like this:
   # assets:
   #   - images/a_dot_burr.jpeg

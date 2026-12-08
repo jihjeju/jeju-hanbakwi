@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#ff8a1f" />
+    <title>제주를 찾아서</title>
+    <script type="module" crossorigin src="./assets/main-C947FHZ_.js"></script>
+    <link rel="modulepreload" crossorigin href="./assets/stage-BpvvGSMS.js">
+    <link rel="modulepreload" crossorigin href="./assets/clears-mVYanIyH.js">
+    <link rel="modulepreload" crossorigin href="./assets/lowpoly-BKgxLnN4.js">
+    <link rel="stylesheet" crossorigin href="./assets/stage-pLWVRcze.css">
+    <link rel="stylesheet" crossorigin href="./assets/main-C8pKUfzg.css">
+  </head>
+  <body>
+    <div id="app"></div>
+
+    <!-- 첫 화면 -->
+    <section id="title-screen" class="screen">
+      <div class="title-top">
+      <h1 class="logo" aria-label="제주를 찾아서">
+        <span>제</span><span>주</span><span>를</span>
+        <span class="gap"></span>
+        <span>찾</span><span>아</span><span>서</span>
+      </h1>
+      </div>
+      <div class="title-bottom">
+        <button id="start-btn" class="start-btn primary">GAME START</button>
+        <p class="hint">Enter 또는 Space 로도 시작할 수 있어요</p>
+      </div>
+    </section>
+
+    <!-- 보스 고르기 -->
+    <section id="select-screen" class="screen hidden">
+      <h2 class="select-title">어디로 떠날까요?</h2>
+      <div class="select-pages" data-page="1">
+        <div class="select-page" data-page="1">
+          <div class="boss-list">
+            <a class="boss-card" href="./bosses/harubang/index.html" style="--c: #8bc34a" data-boss="harubang" data-clear-img="./img/boss-harubang-clear.png">
+              <img class="boss-img" src="./img/boss-harubang.png" alt="" aria-hidden="true" />
+              <strong>용암을 피해라</strong>
+              <span class="boss-place">만장굴</span>
+            </a>
+            <a class="boss-card" href="./bosses/tewak/index.html" style="--c: #2bb6c9" data-boss="tewak" data-clear-img="./img/boss-tewak-clear.png">
+              <img class="boss-img" src="./img/boss-tewak.png" alt="" aria-hidden="true" />
+              <strong>바다 생물을 넘어서</strong>
+              <span class="boss-place">협재 해수욕장</span>
+            </a>
+            <a class="boss-card" href="./bosses/dongbaek/index.html" style="--c: #e8283a" data-boss="dongbaek" data-clear-img="./img/boss-dongbaek-clear.png">
+              <img class="boss-img" src="./img/boss-dongbaek.png" alt="" aria-hidden="true" />
+              <strong>오름을 오르다</strong>
+              <span class="boss-place">성산일출봉</span>
+            </a>
+            <a class="boss-card" href="./bosses/gamgyul/index.html" style="--c: #ff8c1a" data-boss="gamgyul" data-clear-img="./img/boss-gamgyul-clear.png">
+              <img class="boss-img" src="./img/boss-gamgyul.png" alt="" aria-hidden="true" />
+              <strong>감귤을 지켜라</strong>
+              <span class="boss-place">특산물</span>
+            </a>
+          </div>
+        </div>
+        <!-- 두 번째 쪽: 앞의 네 칸을 다 깨면 빨간 화살표가 생겨 넘어올 수 있음 -->
+        <div class="select-page" data-page="2" aria-hidden="true">
+          <div class="final-slot">
+            <a class="boss-card boss-card--final" href="./bosses/hallasan/index.html" style="--c: #d9b3ff" data-boss="hallasan" data-clear-img="./img/boss-hallasan-clear.png" tabindex="-1">
+              <img class="boss-img" src="./img/boss-hallasan.png" alt="" aria-hidden="true" />
+              <strong>제주도를 지켜라</strong>
+              <span class="boss-place">한라산</span>
+            </a>
+          </div>
+        </div>
+      </div>
+      <button class="page-arrow page-next hidden" type="button" aria-label="다음 쪽으로">
+        <svg viewBox="0 0 60 70" aria-hidden="true"><path d="M8 7 L54 35 L8 63 Z" /></svg>
+      </button>
+      <button class="page-arrow page-prev hidden" type="button" aria-label="앞 쪽으로">
+        <svg viewBox="0 0 60 70" aria-hidden="true"><path d="M52 7 L6 35 L52 63 Z" /></svg>
+      </button>
+      <button id="back-btn">← 처음으로</button>
+    </section>
+
+  </body>
+</html>
