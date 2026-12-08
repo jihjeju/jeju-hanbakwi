@@ -186,7 +186,20 @@ finalCard?.addEventListener('click', (e) => {
 window.addEventListener('pageshow', (e) => { if (e.persisted && flight) location.reload(); });
 
 // 보스 페이지에서 돌아왔을 때(#select) 바로 고르기 화면으로.
-if (location.hash === '#select') {
+if (location.hash === '#ending') {
+  // 한라산을 깨고 「엔딩 보기」 → 엔딩 만화 → 보스 고르기(두 번째 쪽)
+  mode = 'cutscene';
+  titleEl.classList.add('hidden');
+  setHash('');
+  playCutscene(stage, {
+    ending: true,
+    onDone: () => {
+      document.documentElement.classList.remove('to-ending');
+      setPage(2, { focus: false, sound: false });
+      showSelect();
+    },
+  });
+} else if (location.hash === '#select') {
   mode = 'select';
   titleEl.classList.add('hidden');
   selectEl.classList.remove('hidden');

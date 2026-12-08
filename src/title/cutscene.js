@@ -29,7 +29,6 @@ const PANELS = [
 const DURATION = [7.5, 4, 5, 5, 7.2];
 // 칸 하늘색: 맑음 / 악령이 올 때 / 화남
 const SKY = { calm: [0x8fdcf7, 0xeaf9ff], dusk: [0x8a78c0, 0xe6c8e0], angry: [0xff7a5a, 0xffd2a8] };
-const LAST = PANELS.length - 1;
 const BORDER = 4; // 칸 테두리 두께(px)
 
 const ease = {
@@ -690,6 +689,303 @@ function buildPanels(env) {
   return panels;
 }
 
+// ── 엔딩 만화(4칸): 한라산을 구한 뒤 ─────────────────────
+// ① 보라 연기(악령)가 걷히고 한라산이 다시 웃음  ② 검게 물들었던 제주의 보물이 제 색으로 돌아옴
+// ③ 도망갔던 친구 귤봇들이 마을로 돌아와 만세  ④ 주인공 귤봇이 웃는 한라산 앞에서 손 흔들고 「끝」
+const END_PANELS = [
+  [[0, 0], [0.56, 0], [0.49, 0.47], [0, 0.49]],
+  [[0.58, 0], [1, 0], [1, 0.45], [0.51, 0.47]],
+  [[0, 0.51], [0.49, 0.49], [0.43, 1], [0, 1]],
+  [[0.51, 0.49], [1, 0.47], [1, 1], [0.45, 1]],
+];
+const END_DURATION = [5.5, 5, 5, 5];
+const SPARKLE = [0xffffff, 0xffe08a, 0xfff6c8, 0x9fe8ff];
+const CONFETTI = [0xffd23f, 0xff6f91, 0x4fc3f7, 0x8bc34a, 0xffffff, 0xff8a1f];
+
+// 「끝」 글자 판(만화 종이색 동그라미에 굵은 글씨)
+function endSprite() {
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 256;
+  const g = c.getContext('2d');
+  g.beginPath();
+  g.arc(128, 128, 112, 0, Math.PI * 2);
+  g.fillStyle = '#fff3c8';
+  g.fill();
+  g.lineWidth = 12;
+  g.strokeStyle = '#1a1420';
+  g.stroke();
+  g.font = '900 132px system-ui, sans-serif';
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.lineWidth = 10;
+  g.strokeStyle = '#1a1420';
+  g.strokeText('끝', 128, 136);
+  g.fillStyle = '#ff8a1f';
+  g.fillText('끝', 128, 136);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false, toneMapped: false }));
+  sp.renderOrder = 10;
+  return sp;
+}
+
+function buildEndingPanels(env) {
+  const panels = [];
+
+  // ① 악령이 한라산에서 빠져나와 반짝이며 사라지고, 화났던 한라산이 다시 웃음
+  {
+    const P = makePanelScene(env, SKY.angry);
+    P.scene.add(makeIsland({ radius: 13 }));
+    const glow = glowSprite();
+    glow.scale.set(26, 26, 1);
+    glow.position.set(0, 5, -8);
+    P.scene.add(glow);
+    const h = createHallasan({ anger: 1 });
+    h.root.scale.setScalar(0.35);
+    P.scene.add(h.root);
+    const spirit = createSpirit();
+    spirit.root.visible = false;
+    P.scene.add(spirit.root);
+    const fog = createFog(P.scene);
+    const top = h.craterTop();
+    let nextPuff = 0;
+    let popped = false;
+    let smiled = false;
+    let nextTwinkle = 3.4;
+    P.camera.position.set(0, 4.6, 15);
+    P.camera.lookAt(0, 5.2, 0);
+    panels.push({
+      ...P,
+      update(dt, t) {
+        h.update(dt, t);
+        spirit.update(t);
+        // 1) 아직 화난 채 연기를 뿜음
+        if (t < 1.2) {
+          if (t >= nextPuff) {
+            nextPuff = t + 0.5;
+            h.erupt();
+            P.particles.burst(top, { count: 14, color: [0x1a0f22, 0x3a1a4a, 0xff8a2a], speed: 2, up: 4, life: 0.9, size: 1.2, gravity: 4 });
+          }
+          if (Math.random() < 0.6) fog.emit(top, 1.4);
+        }
+        // 2) 악령이 분화구에서 쑥 빠져나와 위로 떠오르며 작아짐
+        const rise = seg(t, 1.2, 2.4);
+        spirit.root.visible = t >= 1.2 && !popped;
+        if (spirit.root.visible) {
+          spirit.root.position.set(Math.sin(t * 9) * 0.25, top.y + 0.5 + ease.out(rise) * 5, top.z);
+          spirit.root.scale.setScalar(Math.max(0.05, 0.9 - rise * 0.6));
+          spirit.root.lookAt(P.camera.position);
+          if (Math.random() < 0.7) fog.emit(spirit.root.position, 0.8);
+        }
+        // 3) 펑! 반짝이 가루가 되어 사라짐
+        if (!popped && t >= 2.4) {
+          popped = true;
+          sfx.whoosh();
+          P.particles.burst(spirit.root.position, { count: 60, color: SPARKLE, speed: 6, up: 3, life: 1.3, size: 1.4, gravity: 1 });
+          P.particles.burst(spirit.root.position, { count: 20, color: [0x3a1a4a, 0x6a4a8a], speed: 3, up: 1, life: 0.6, size: 1.6, gravity: -1 });
+        }
+        // 4) 화가 풀리며 하늘이 맑아지고 활짝 웃음
+        const calm = ease.inOut(seg(t, 2.2, 3.6));
+        h.setAnger(1 - calm);
+        P.lerpBg(SKY.angry, SKY.calm, calm);
+        glow.material.opacity = 0.2 + calm * 0.7;
+        if (!smiled && calm >= 1) {
+          smiled = true;
+          sfx.win();
+          P.particles.burst(top.clone().add(new THREE.Vector3(0, 1, 0)), { count: 40, color: SPARKLE, speed: 4, up: 5, life: 1.2, size: 1.2, gravity: 3 });
+        }
+        if (smiled && t >= nextTwinkle) {
+          nextTwinkle = t + 0.9;
+          const at = new THREE.Vector3((Math.random() - 0.5) * 8, 3 + Math.random() * 5, 2 + Math.random() * 2);
+          P.particles.burst(at, { count: 6, color: SPARKLE, speed: 1, up: 1, life: 0.8, size: 1, gravity: 0 });
+        }
+        h.lookDir(t < 2.4 ? 0 : Math.sin(t * 0.9) * 0.5, t < 2.4 ? 0.9 * rise : 0);
+        fog.update(dt);
+        const shake = t < 1.2 ? 0.06 : 0;
+        P.camera.position.set((Math.random() - 0.5) * shake, 4.6 + (Math.random() - 0.5) * shake, 15);
+        P.camera.lookAt(0, 5.2, 0);
+      },
+    });
+  }
+
+  // ② 검게 물들었던 제주의 보물이 하나씩 제 색으로 돌아오고 "?"가 사라짐
+  {
+    const P = makePanelScene(env, SKY.dusk);
+    const isle = makeIsland({ radius: 7, seed: 9 });
+    isle.position.set(0, -2, -8);
+    P.scene.add(isle);
+    const items = [
+      [jejuTangerine(), -3.4, 3.9, 0],
+      [jejuCamellia(), -1.1, 2.3, 1],
+      [jejuTewak(), 1.2, 4.0, 0],
+      [jejuHareubang(), 3.4, 2.6, 0.6],
+    ].map(([item, x, y, z], i) => {
+      item.root.position.set(x, y, z);
+      item.blacken(1);
+      P.scene.add(item.root);
+      const q = questionSprite();
+      q.scale.setScalar(0.8);
+      P.scene.add(q);
+      return { ...item, base: new THREE.Vector3(x, y, z), q, i, done: false };
+    });
+    P.camera.position.set(0, 3, 9.5);
+    P.camera.lookAt(0, 2.8, 0);
+    panels.push({
+      ...P,
+      update(dt, t) {
+        let back = 0;
+        for (const it of items) {
+          const { root, base, q, i } = it;
+          const k = ease.inOut(seg(t, 0.7 + i * 0.45, 1.3 + i * 0.45));
+          // 돌아오면 신나서 더 크게 통통
+          const hop = it.done ? Math.abs(Math.sin(t * 4 + i)) * 0.35 : 0;
+          root.position.set(base.x + Math.sin(t * 0.9 + i) * 0.2, base.y + Math.sin(t * 1.7 + i * 1.3) * 0.25 + hop, base.z);
+          root.rotation.y = Math.sin(t * 0.8 + i) * 0.6 + (it.done ? Math.sin(t * 3 + i) * 0.3 : 0);
+          root.rotation.z = Math.sin(t * 1.1 + i * 2) * 0.12;
+          it.blacken(1 - k);
+          back += k / items.length;
+          const gone = ease.inOut(seg(t, 0.5 + i * 0.45, 0.8 + i * 0.45));
+          q.scale.setScalar(Math.max(0.001, 0.8 * (1 - gone)));
+          q.position.copy(root.position).add(it.center);
+          if (k >= 1 && !it.done) {
+            it.done = true;
+            sfx.tick();
+            P.particles.burst(root.position.clone().add(it.center), { count: 28, color: SPARKLE, speed: 4, up: 3, life: 0.9, size: 1.1, gravity: 2 });
+          }
+        }
+        P.lerpBg(SKY.dusk, SKY.calm, back);
+      },
+    });
+  }
+
+  // ③ 도망갔던 친구 귤봇들이 마을로 돌아와 펄쩍펄쩍 만세(뒤에는 웃는 한라산)
+  {
+    const P = makePanelScene(env, SKY.calm);
+    const ground = mesh(new THREE.PlaneGeometry(80, 40), toy(0x7ccd5a));
+    ground.rotation.x = -Math.PI / 2;
+    P.scene.add(ground);
+    const path = mesh(new THREE.PlaneGeometry(9, 40), toy(0xf2dcae));
+    path.rotation.x = -Math.PI / 2;
+    path.position.set(0.3, 0.01, -6);
+    P.scene.add(path);
+    for (const [x, z, s] of [[-7, -4, 1.1], [-6.5, -10, 1], [7, -5, 1.15], [6.8, -11, 0.9], [-7.5, 1, 1], [7.5, 0.5, 1.05]]) P.scene.add(house(x, z, s));
+    const h = createHallasan({ anger: 0 });
+    h.root.scale.setScalar(0.62);
+    h.root.position.set(3, 0, -40);
+    P.scene.add(h.root);
+    const accents = [0x4fc3f7, 0xffd23f, 0x8bc34a, 0xff6f91, 0xb388ff];
+    const LANES = [-2.6, 1.8, -0.6, 3.2, 0.6];
+    const STOP = [1.4, 2.2, 2.8, 0.6, -0.2];
+    const friends = accents.map((c, i) => {
+      const f = createHero({ accent: c });
+      f.root.rotation.y = Math.PI;
+      f.lane = LANES[i];
+      f.delay = i * 0.35;
+      f.speed = 5 + (i % 3) * 0.6;
+      f.stop = STOP[i];
+      f.root.position.set(f.lane, 0, -14);
+      f.root.visible = false;
+      f.run(true);
+      f.cheer = false;
+      P.scene.add(f.root);
+      return f;
+    });
+    let nextConfetti = 0;
+    P.camera.position.set(0.3, 2.6, 7.5);
+    P.camera.lookAt(0.3, 2.4, -4);
+    panels.push({
+      ...P,
+      update(dt, t) {
+        h.update(dt, t);
+        h.lookDir(Math.sin(t * 0.7) * 0.4, -0.2);
+        let anyCheer = false;
+        for (const [i, f] of friends.entries()) {
+          if (t < f.delay) { f.root.visible = false; continue; }
+          f.root.visible = true;
+          const k = t - f.delay;
+          const z = Math.min(f.stop, -14 + k * f.speed);
+          if (z >= f.stop && !f.cheer) {
+            f.cheer = true;
+            f.run(false);
+            f.armsUp(1);
+            if (i === 0) sfx.win();
+          }
+          // 도착하면 제자리에서 펄쩍펄쩍
+          const jump = f.cheer ? Math.abs(Math.sin(t * 5 + i * 1.3)) * 0.6 : 0;
+          f.root.position.set(f.lane, jump, z);
+          f.root.rotation.y = Math.PI + (f.cheer ? Math.sin(t * 3 + i) * 0.3 : 0);
+          f.update(dt, t + i);
+          if (!f.cheer && Math.random() < dt * 6) P.particles.burst(f.root.position, { count: 1, color: [0xc8b08a, 0xa89070], speed: 0.6, up: 0.8, life: 0.5, size: 0.9 });
+          anyCheer ||= f.cheer;
+        }
+        // 꽃가루
+        if (anyCheer && t >= nextConfetti) {
+          nextConfetti = t + 0.35;
+          const at = new THREE.Vector3((Math.random() - 0.5) * 7, 4 + Math.random() * 1.5, -2 - Math.random() * 3);
+          P.particles.burst(at, { count: 14, color: CONFETTI, speed: 2.5, up: 2, life: 1.4, size: 0.9, gravity: 3 });
+        }
+      },
+    });
+  }
+
+  // ④ 주인공 귤봇이 웃는 한라산 앞에서 신나게 손 흔들고 「끝」
+  {
+    const P = makePanelScene(env, SKY.calm);
+    P.scene.add(makeIsland({ radius: 13, seed: 7 }));
+    const glow = glowSprite();
+    glow.scale.set(26, 26, 1);
+    glow.position.set(0, 5, -8);
+    P.scene.add(glow);
+    const h = createHallasan({ anger: 0 });
+    h.root.scale.setScalar(0.35);
+    P.scene.add(h.root);
+    const hero = createHero();
+    hero.root.position.set(-1.3, 0.2, 10.5);
+    hero.root.rotation.y = Math.PI;
+    P.scene.add(hero.root);
+    const end = endSprite();
+    end.position.set(2.1, 3.1, 9);
+    end.scale.setScalar(0.001);
+    P.scene.add(end);
+    let nextFire = 0.6;
+    let shown = false;
+    P.camera.position.set(0, 1.6, 15);
+    P.camera.lookAt(0, 2.6, 0);
+    panels.push({
+      ...P,
+      update(dt, t) {
+        h.update(dt, t);
+        h.lookDir(0, -0.4);
+        // 신나게 두 팔을 흔들며 몸을 좌우로
+        hero.armsUp(0.6 + 0.4 * Math.sin(t * 9));
+        hero.root.rotation.z = Math.sin(t * 4.5) * 0.12;
+        hero.root.position.y = 0.2 + Math.abs(Math.sin(t * 4.5)) * 0.15;
+        hero.lookAt(P.camera.position);
+        hero.update(dt, t);
+        // 한라산 위로 불꽃놀이
+        if (t >= nextFire) {
+          nextFire = t + 0.7 + Math.random() * 0.4;
+          const at = new THREE.Vector3((Math.random() < 0.5 ? -1 : 1) * (3 + Math.random() * 3.5), 5.5 + Math.random() * 2.5, -1 + Math.random() * 2);
+          P.particles.burst(at, { count: 36, color: [CONFETTI[Math.floor(Math.random() * CONFETTI.length)], 0xffffff], speed: 5, up: 1, life: 1.1, size: 1.2, gravity: 2 });
+          sfx.tick();
+        }
+        // 「끝」이 톡 튀어나옴
+        const pop = ease.back(seg(t, 1.6, 2.1));
+        end.scale.setScalar(Math.max(0.001, pop * 1.3));
+        end.material.rotation = Math.sin(t * 2) * 0.08;
+        if (!shown && pop > 0) {
+          shown = true;
+          sfx.win();
+        }
+      },
+    });
+  }
+
+  for (const p of panels) lowPoly(p.scene);
+  return panels;
+}
+
 // ── 만화 페이지 합성 ────────────────────────────────
 function polyGeometry() {
   const g = new THREE.BufferGeometry();
@@ -728,10 +1024,13 @@ function offsetPoly(pts, d) {
   });
 }
 
-export function playCutscene(stage, { onDone } = {}) {
+// ending: true 면 엔딩 만화(4칸), 아니면 오프닝 만화(5칸)
+export function playCutscene(stage, { onDone, ending = false } = {}) {
   const { world } = stage;
   const renderer = world.renderer;
-  const panels = buildPanels(world.scene.environment);
+  const panels = ending ? buildEndingPanels(world.scene.environment) : buildPanels(world.scene.environment);
+  const SHAPES = ending ? END_PANELS : PANELS;
+  const DUR = ending ? END_DURATION : DURATION;
   const lowEnd = world.low;
 
   // 합성용 장면(화면 픽셀 좌표, y 는 위로 → 점은 -y 로 넣음)
@@ -763,7 +1062,7 @@ export function playCutscene(stage, { onDone } = {}) {
   root.innerHTML = `
     <div class="comic-fx"><div class="fx-speed"></div><div class="fx-flash"></div></div>
     <button class="comic-skip" type="button">건너뛰기 ▶▶</button>
-    <button class="comic-go primary" type="button">모험 시작! ▶</button>`;
+    <button class="comic-go primary" type="button">${ending ? '돌아가기 ▶' : '모험 시작! ▶'}</button>`;
   document.body.appendChild(root);
   const goBtn = root.querySelector('.comic-go');
   const fxEl = root.querySelector('.comic-fx');
@@ -829,9 +1128,9 @@ export function playCutscene(stage, { onDone } = {}) {
     if (!running) return;
     t += dt;
     if (cur < 0 && t >= SPLIT) start(0);
-    if (cur >= 0 && cur < panels.length - 1 && t - startedAt[cur] >= DURATION[cur]) start(cur + 1);
+    if (cur >= 0 && cur < panels.length - 1 && t - startedAt[cur] >= DUR[cur]) start(cur + 1);
     const last = cur === panels.length - 1;
-    if (last && t - startedAt[cur] > DURATION[cur]) goBtn.classList.add('show');
+    if (last && t - startedAt[cur] > DUR[cur]) goBtn.classList.add('show');
 
     const L = layout();
     compCam.left = 0; compCam.right = L.W; compCam.top = 0; compCam.bottom = -L.H;
@@ -861,7 +1160,7 @@ export function playCutscene(stage, { onDone } = {}) {
       const shown = split > 0;
       v.outline.visible = v.fill.visible = shown;
       if (!shown) return;
-      const pts = PANELS[i].map(([x, y]) => [L.px + x * L.pw, L.py + y * L.ph]);
+      const pts = SHAPES[i].map(([x, y]) => [L.px + x * L.pw, L.py + y * L.ph]);
       const xs = pts.map((q) => q[0]);
       const ys = pts.map((q) => q[1]);
       v.bbox.x = Math.min(...xs);
@@ -895,7 +1194,7 @@ export function playCutscene(stage, { onDone } = {}) {
         }
       }
       // 마지막 칸의 2D 효과: 칸 모양으로 잘라 집중선·번쩍임을 겹침
-      if (i === LAST && p.fx) {
+      if (i === SHAPES.length - 1 && p.fx) {
         fxEl.style.clipPath = `polygon(${sp.map(([x, y]) => `${x}px ${y}px`).join(',')})`;
         ndc.copy(p.fx.focus).project(p.camera);
         const fx = v.bbox.x + ((ndc.x + 1) / 2) * v.bbox.w;
