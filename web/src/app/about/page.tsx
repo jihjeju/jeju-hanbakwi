@@ -1,7 +1,6 @@
 // 기준 안내: 코스를 어떻게 만들었는지, 숫자는 어떻게 계산했는지, 달리기 전 주의할 점, 자료 출처, 게임 배너
 import type { Metadata } from "next";
 import { card } from "@/components/ui";
-import { AppDownload } from "@/components/AppDownload";
 import { GameBanner } from "@/components/GameBanner";
 
 export const metadata: Metadata = { title: "기준 안내" };
@@ -62,7 +61,6 @@ export default function AboutPage() {
       ))}
       {/* 자료 출처(마지막 칸) 바로 밑 */}
       <GameBanner />
-      <AppDownload />
     </div>
   );
 }

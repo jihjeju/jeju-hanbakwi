@@ -107,7 +107,7 @@ export const TODAY_PICK = {
 /** 기준 안내 "자료 출처" 밑 게임 배너 (앱 brand.dart GameBanner 와 같은 문구).
  * 게임은 따로 만든 "제주를 찾아서"의 빌드 결과(dist)를 public/game 에 복사해 둔 것이라 같은 사이트 안 주소예요.
  * Next.js 는 폴더 주소(/game/)에 index.html 을 붙여 주지 않아서 파일 이름까지 적어요. */
-// 안드로이드 앱 받기: 이 사이트를 앱처럼 여는 설치 파일(public/download/). 프로필 메뉴 · 기준 안내에 버튼
+// 안드로이드 앱 받기: 이 사이트를 앱처럼 여는 설치 파일(public/download/). 프로필 메뉴에 버튼
 export const APP_DOWNLOAD = {
   href: "/download/jeju-oreum.apk",
   fileName: "jeju-oreum.apk",
